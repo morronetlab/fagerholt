@@ -181,7 +181,7 @@
 
 /* The companion is no longer part of the school-day flow. */
 #child-ready{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))}
-#companion-launcher.companion-launcher{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;width:68px;height:68px;min-width:44px;min-height:44px;display:grid;place-items:center;padding:3px;border:2px solid #fff;border-radius:50%;background:#edf5df;box-shadow:0 3px 13px #254b3940;cursor:pointer;color:#254b39}
+#child-app #companion-launcher.companion-launcher{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;width:68px;height:68px;min-width:44px;min-height:44px;display:grid;place-items:center;padding:3px;border:2px solid #fff;border-radius:50%;background:#edf5df;box-shadow:0 3px 13px #254b3940;cursor:pointer;color:#254b39}
 .companion-launcher .adventure-mascot{width:100%;height:100%;display:block}
 .companion-launcher-new{position:absolute;right:0;top:0;border-radius:50%;width:20px;height:20px;background:#286b53;color:white;font-weight:800;font-size:16px;line-height:20px}
 #companion-launcher:focus-visible,#companion-dialog-close:focus-visible{outline:3px solid #b87c2e;outline-offset:3px}
@@ -190,10 +190,10 @@ dialog.companion-dialog[open]{display:flex;flex-direction:column}
 dialog.companion-dialog::backdrop{background:#173a2db3}
 .companion-dialog-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto;padding:8px 14px;border-bottom:1px solid #d5e3cb;background:#f8faf3}
 .companion-dialog-bar h2{font-size:17px;margin:0}
-#companion-dialog-close{width:44px;height:44px;flex:0 0 44px;border:1px solid #c5d9bb;border-radius:50%;background:white;color:#254b39;font-size:20px;cursor:pointer}
+#child-app #companion-dialog-close{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;flex:0 0 44px;border:1px solid #c5d9bb;border-radius:50%;background:white;color:#254b39;font-size:20px;cursor:pointer}
 #companion-dialog #child-adventure{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px;margin:0}
 .companion-onboarding{padding:8px 6px}
 .companion-onboarding h2{font-size:24px;margin:6px 0}
 .companion-onboarding p{font-size:14px;line-height:1.5}
-@media(max-width:650px){dialog.companion-dialog{inset:auto 0 0;width:100%;max-width:100%;max-height:94dvh;margin:0;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}#companion-launcher.companion-launcher{width:60px;height:60px;right:calc(10px + env(safe-area-inset-right,0px))}}
+@media(max-width:650px){dialog.companion-dialog{inset:auto 0 0;width:100%;max-width:100%;max-height:94dvh;margin:0;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}#child-app #companion-launcher.companion-launcher{width:60px;height:60px;right:calc(10px + env(safe-area-inset-right,0px))}}
 body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):focus) #companion-launcher{visibility:hidden}
