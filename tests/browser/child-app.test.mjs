@@ -981,3 +981,16 @@ test('Homework read aloud is opt-in and stops when dialog closes',async t=>{
  assert.equal((await page.evaluate(()=>window.__voiceEvents))[0][1],'Finn et nøkkelord.');
  await page.locator('#child-helper-close').click();assert.deepEqual((await page.evaluate(()=>window.__voiceEvents)).at(-1),['cancel']);assert.equal(requests,1);assert.deepEqual(errors,[]);
 });
+
+test('Homework entrance uses the chosen avatar and actual stage, with safe fallback at mobile widths',async t=>{
+ for(const figure of ['birk','luna','flamme','pixel']){
+  const sharedCompanion={profile:{exists:true,enabled:true,figure,accessory:'scarf',unlocked:['scarf','leaf'],xp:130,name:'Min kompis'},earned:new Set(Array.from({length:26},(_,i)=>'h:prior-'+i))};
+  const {page,errors}=await open(t,'?pair='+pair,{sharedCompanion});
+  const button=page.locator('#child-homework [data-child-help-task="1"]');
+  await button.locator('img[src="/barn/avatar-assets/'+figure+'-03.webp"]').waitFor();assert.equal(await button.getAttribute('aria-label'),'Få leksehjelp med Min kompis');
+  assert.equal(await page.locator('#child-homework [data-child-help-task="0"]').count(),0);
+  for(const width of [320,390,768]){await page.setViewportSize({width,height:790});const rect=await button.boundingBox();assert.ok(rect.height>=44);assert.ok(rect.x>=0&&rect.x+rect.width<=width+1);}
+  await button.click();assert.equal(await page.locator('#child-helper-title').innerText(),'Min kompis – leksehjelp');assert.deepEqual(errors,[]);await page.close();
+ }
+ const {page}=await open(t,'?pair='+pair);const button=page.locator('#child-homework [data-child-help-task="1"]');await button.locator('.child-help-entry-copy').waitFor();assert.equal(await button.getAttribute('aria-label'),'Få leksehjelp');assert.equal(await button.locator('img').count(),0);await button.click();assert.equal(await page.locator('#child-helper').isVisible(),true);
+});
