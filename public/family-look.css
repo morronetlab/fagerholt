@@ -99,3 +99,20 @@
 .family-checklist input{accent-color:#348764;min-width:18px;width:18px;height:18px;margin:1px 0 0;flex-shrink:0}
 .family-checklist input:checked+span{text-decoration:line-through;opacity:.65}
 .family-checklist span{min-width:0;overflow-wrap:anywhere}
+
+/* Guardian preview is independent of QR onboarding. */
+.family-demo-trigger{display:block;align-self:flex-start;margin:8px 16px;padding:8px 12px;border:1px solid #b9d1be;border-radius:10px;background:#f5faf4;color:#285b41;font-size:13px;font-weight:750;min-height:44px;cursor:pointer}
+.guardian-preview-dialog{box-sizing:border-box;width:min(94vw,920px);height:min(92dvh,950px);max-width:none;max-height:none;padding:0;border:1px solid #b9d1be;border-radius:16px;overflow:hidden;background:#f7f9f2;color:#254b35}
+.guardian-preview-dialog[open]{display:flex;flex-direction:column}
+.guardian-preview-dialog::backdrop{background:#17251dcc}
+.guardian-preview-banner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;flex-shrink:0;background:#fae9b9;padding:12px 16px;border-bottom:1px solid #d6ba76}
+.guardian-preview-banner h2{font-size:18px;margin:0 0 3px;color:#704e13}
+.guardian-preview-banner p{font-size:13px;margin:0;color:#654a1b}
+.guardian-preview-actions{display:flex;gap:8px;flex-wrap:wrap}
+.guardian-preview-actions button{min-height:44px;padding:8px 12px;border:1px solid #b99a55;border-radius:10px;background:#fffaf0;color:#654a1b;font-weight:700;cursor:pointer}
+.guardian-preview-actions [data-preview-close]{background:#76551d;color:#fff}
+.guardian-preview-actions button:disabled{opacity:.55;cursor:default}
+.guardian-preview-dialog [data-preview-status]{padding:12px 16px}
+.guardian-preview-frame{flex:1;min-height:0;overflow:hidden}
+.guardian-preview-frame iframe{border:0;width:100%;height:100%;display:block}
+@media(max-width:650px){.guardian-preview-dialog{width:100%;height:100dvh;max-width:100%;max-height:100%;border:0;border-radius:0;margin:0}.guardian-preview-banner{padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));gap:6px}.family-demo-trigger{margin:0 10px 8px;font-size:12px}}

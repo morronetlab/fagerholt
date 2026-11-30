@@ -8,7 +8,7 @@ function close(){
  if($('child-helper').open)$('child-helper').close();
  focused?.focus?.({preventScroll:true});focused=null;
 }
-export function initChildHelper(){
+export function initChildHelper({demo=false}={}){
  $('child-helper-close').addEventListener('click',close);
  $('child-helper').addEventListener('click',event=>{
   if(event.target===$('child-helper'))close();
@@ -18,6 +18,8 @@ export function initChildHelper(){
   const button=event.target.closest('[data-child-help]');if(!button||!active)return;
   const mode=button.dataset.childHelp;
   if(!['hint','explain'].includes(mode))return;
+  if(demo){$('child-helper-status').textContent='Demomodus – ingen AI-forespørsel sendt.';
+   $('child-helper-result').textContent=mode==='hint'?'Prøv å finne nøkkelordene i oppgaven.':'Les oppgaven rolig og del den opp i mindre steg.';return;}
   controller?.abort();const ctrl=controller=new AbortController();
   $('child-helper-status').textContent='✨ Finner en god forklaring …';
   $('child-helper-result').textContent='';

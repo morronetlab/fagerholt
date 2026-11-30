@@ -129,12 +129,12 @@ function fixture({authStatus=200,planError=false}={}){
  const handler=createChildAccessHandler({env,fetchImpl,now,secret});
  const request=(action,body=null,{token=jwt,origin='https://skoleuka.no',cookie=null}={})=>
   handler(new Request('https://skoleuka.no/api/child-access'+
-    (body===null?'?action='+action+'&childId='+child+(['child','progress','packing'].includes(action)?'&year=2026&week=45':''):''),{
+    (body===null?'?action='+action+'&childId='+child+(['child','progress','packing','guardian-preview'].includes(action)?'&year=2026&week=45':''):''),{
    method:body===null?'GET':'POST',
    headers:{Origin:origin,Authorization:'Bearer '+token,...(cookie?{Cookie:cookie}:{}), ...(body!==null?{'Content-Type':'application/json'}:{})},
    body:body===null?undefined:JSON.stringify({action,...body})
   }));
- return {request,pairs,devices,calls,progress,packing};
+ return {request,handler,pairs,devices,calls,progress,packing};
 }
 test('A confirmed guardian may mint one-use 10-minute QR; data and QR SVG never expose service key',async()=>{
  const f=fixture(),r=await f.request('create',{childId:child});
@@ -434,5 +434,33 @@ test('iPadOS handoff rejects invalid cookies and cross-origin requests',async()=
  assert.equal((await f.request('restore-install',{}, {
   origin:'https://other.example',cookie:'__Secure-skoleuka-child-install='+('b'.repeat(64))
  })).status,403);
+ assert.equal(f.devices.length,0);
+});
+
+test('Guardian preview returns a scoped, read-only snapshot without creating device sessions',async()=>{
+ const f=fixture();
+ f.progress.push({child_id:child,family_id:family,school_year:2026,school_week:45,task_key:taskKey,completed:true});
+ f.packing.push({child_id:child,family_id:family,task_key:packingKey,completed:true});
+ const response=await f.request('guardian-preview');
+ assert.equal(response.status,200);
+ const data=await response.json();
+ assert.equal(data.child.id,child);assert.equal(data.week,45);
+ assert.deepEqual(data.progress,[{key:taskKey,completed:true}]);
+ assert.deepEqual(data.packing,[{key:packingKey,completed:true}]);
+ assert.ok(data.activities.every(x=>x.child_id===null||x.child_id===child));
+ assert.equal(data.session,undefined);assert.equal(response.headers.get('set-cookie'),null);
+ assert.ok(f.calls.every(c=>c.method==='GET'));assert.equal(f.devices.length,0);assert.equal(f.pairs.length,0);
+ const denied=await f.request('guardian-preview',null,{token:'invalid'});
+ assert.equal(denied.status,403);
+ const write=await f.request('guardian-preview',{childId:child});
+ assert.ok(write.status>=400);
+});
+
+test('Guardian preview rejects a child outside guardian RLS before reading private progress',async()=>{
+ const f=fixture();
+ const r=await f.handler(new Request('https://skoleuka.no/api/child-access?action=guardian-preview&childId='+other+'&year=2026&week=45',
+  {headers:{Origin:'https://skoleuka.no',Authorization:'Bearer '+jwt}}));
+ assert.equal(r.status,403);
+ assert.ok(f.calls.every(c=>c.path==='/auth/v1/user'||c.path==='/rest/v1/children'));
  assert.equal(f.devices.length,0);
 });

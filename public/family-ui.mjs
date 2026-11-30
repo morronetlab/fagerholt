@@ -2,6 +2,7 @@
 import {siteConfig} from './site-config.mjs';
 import {initSchoolWeather} from './shared/school-weather-ui.mjs';
 import {initChildPairingUI} from './child-pairing-ui.mjs';
+import {initGuardianPreview} from './guardian-preview.mjs';
 import {childSetupInfo} from './shared/child-setup-state.mjs';
 import {planAvailability} from './shared/plan-availability.mjs';
 import {activityOccurrences} from './shared/family-activities.mjs';
@@ -68,6 +69,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  let firstRunFamilyId='';
  try{firstRunFamilyId=sessionStorage.getItem(FIRST_RUN_KEY)||'';}catch{}
  let cloud=null,cloudChecks=new Map(),bagChecks=new Map(),focus='next',lastSynced=null,syncError='';
+ const guardianPreview=initGuardianPreview({getCloud:()=>cloud,getCalendar:()=>calendar()});
  let initialProgressPending=false;
  // A stale read must not overwrite optimistic child/guardian writes.
  let cloudReadSequence=0,cloudWriteRevision=0,cloudWrites=0,cloudResyncPending=false;
@@ -652,6 +654,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    '<div><h3>'+escape(p.name)+'</h3><p>'+escape(school?.name||'Skole')+' · '+escape(p.grade)+'. klasse'+(p.group?' · '+escape(p.group):'')+'</p>'+
    '<span class="family-child-week">UKE '+now.week+' · '+now.year+(now.upcoming?' · NESTE UKE':'')+'</span></div></div>'+
    childSetupMarkup(p)+
+   (cloud?'<button type="button" class="family-demo-trigger sk-action sk-action--modal" data-family-demo="'+
+    escape(p.id)+'" aria-label="Forhåndsvis barneappen til '+escape(p.name)+'">👁 Forhåndsvis barneappen</button>':'')+
    (aiLabel?'<p class="family-ai-label" role="status">'+escape(aiLabel)+'</p>':'')+
    details+'<div class="family-child-actions">'+
    (plan?.aiStatus==='failed'?'<button type="button" class="family-soft sk-action sk-action--utility" data-family-retry="'+escape(pairOf(p))+'">Prøv AI-tolkning igjen</button>':'')+
@@ -1152,6 +1156,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     await updateBag(p,item,day,checked);
   },
   setCloud:async(client,familyId,remoteChildren)=>{
+    if(cloud?.familyId!==familyId)guardianPreview.close();
     cloud={client,familyId};cloudReadSequence++;cloudWriteRevision++;cloudResyncPending=false;
     syncCloudChrome();
     profiles=remoteChildren.map(x=>({id:x.id,name:x.nickname,school:x.school_id,
@@ -1166,6 +1171,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     void childPairingUI.loadStatuses(profiles);
   },
   clearCloud:()=>{
+    guardianPreview.close();
     cloud=null;
     cloudReadSequence++;cloudWriteRevision++;cloudResyncPending=false;
     initialProgressPending=false;syncCloudChrome();childPairingUI.clearStatuses();cloudChecks.clear();bagChecks.clear();lastSynced=null;syncError='';profiles=readFamily(read(FAMILY_STORAGE_KEY),siteConfig.schools);
@@ -1436,6 +1442,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   }
   const open=e.target.closest('[data-family-compact-open], [data-family-open]');
   if(open){const p=byId(open.dataset.familyCompactOpen||open.dataset.familyOpen);if(p)openChildProfile(p);return;}
+  const demo=e.target.closest('[data-family-demo]');
+  if(demo){const p=byId(demo.dataset.familyDemo);if(p&&cloud)void guardianPreview.open(p);return;}
   const help=e.target.closest('[data-family-help]');
   if(help){const p=byId(help.dataset.familyHelp);if(p&&cloud)childPairingUI.open(p,{showHelp:true});return;}
   const pair=e.target.closest('[data-family-pair]');
