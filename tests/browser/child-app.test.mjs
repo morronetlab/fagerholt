@@ -890,7 +890,7 @@ test('New room collection claims server-confirmed rewards, equips and unequips w
  const launcher=page.locator('#companion-launcher'),host=page.locator('#child-adventure');
  await launcher.locator('[data-companion-figure="luna"]').waitFor();await launcher.click();await host.getByRole('button',{name:'Rommet mitt'}).click();
  assert.equal(await host.getByText('Garderoben',{exact:true}).count(),0);
- await host.locator('[data-room-claim]').click();await host.getByText('Mine skatter · 2 samlet',{exact:true}).waitFor();
+ await host.locator('[data-room-claim]').click();await page.waitForFunction(()=>document.querySelector('[data-room-collection]')?.textContent.includes('Mine skatter · 2 samlet'));
  await host.locator('[data-room-collection]').click();const item=host.locator('[data-room-equip="2026-w49-a"]');
  await item.click();await host.locator('[data-room-decor="2026-w49-a"]').waitFor();
  assert.equal(await item.getAttribute('aria-pressed'),'true');await item.click();await host.locator('[data-room-decor="2026-w49-a"]').waitFor({state:'detached'});
