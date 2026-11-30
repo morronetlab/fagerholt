@@ -16,7 +16,7 @@ const demo=new URL(location.href).searchParams.get('demo')==='1';
 const [{renderChildQuiz,initChildQuiz},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v1':'./child-quiz.mjs'),
  import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
- import(demo?'./child-adventure.mjs?guardian-preview=v2':'./child-adventure.mjs')
+ import(demo?'./child-adventure.mjs?guardian-preview=v3':'./child-adventure.mjs')
 ]);
 const demoData=new Map();
 const demoStorage={getItem:key=>demoData.get(key)??null,setItem:(key,value)=>demoData.set(key,String(value)),
@@ -33,6 +33,7 @@ const state={child:null,plan:null,planError:null,activities:[],municipal:null,da
  homework:[],bag:[],progress:null,progressBusy:false,progressError:'',
  packing:null,packingBusy:false,packingError:'',companion:null,companionBusy:false,companionError:''};
 const adventure=initChildAdventure({host:$('child-adventure'),storage:demo?demoStorage:undefined,demo,onPrefs:patch=>void syncCompanion(patch),
+ onToggleMission:toggleAdventureMission,
  onSelectDay:day=>{if(Number.isInteger(day)&&day>=0&&day<5){state.day=day;render();}},
  onOpenChecklist:kind=>{const target=$(kind==='homework'?'child-homework-heading':'child-bag-heading');target?.scrollIntoView({block:'start'});target?.setAttribute('tabindex','-1');target?.focus({preventScroll:true});}});
 const getToken=()=>{if(demo)return null;try{return localStorage.getItem(KEY);}catch{return null;}};
@@ -221,7 +222,7 @@ function render(){
      '" type="button">✨ Få leksehjelp</button>':'')+'</article>';
   }).join('')+'</div>':empty('Ingen lekser registrert for denne uka.');
  adventure.render({child,calendar,plan:ok?plan:null,progress:state.progress,packing:state.packing,
-  day:state.day,busy:state.progressBusy||state.packingBusy,companion:state.companion,
+  day:state.day,busy:state.progressBusy||state.packingBusy,missionError:state.progressError||state.packingError,companion:state.companion,
   companionBusy:state.companionBusy,companionError:state.companionError});
  renderChildQuiz(ok?vocabularyForProfile(plan?.vocabulary,child):[],{child,school:child.school,grade:child.grade,
   year:calendar.year,week:calendar.week});
@@ -359,15 +360,18 @@ $('child-install-dismiss').addEventListener('click',()=>{
  if(demo)return;
  sessionStorage.setItem('child-install-dismissed','1');$('child-install-box').hidden=true;
 });
-$('child-bag').addEventListener('change',async event=>{
- const el=event.target.closest('[data-child-bag]');
- if(!el||!state.child||!state.calendar||state.packingBusy)return;
- const item=state.bag.find(x=>x.key===el.dataset.childBag);
+$('child-bag').addEventListener('change',event=>{
+ const el=event.target.closest('[data-child-bag]');if(!el)return;
+ void setPackingItem(state.bag.find(x=>x.key===el.dataset.childBag),el.checked);
+});
+async function setPackingItem(item,completed){
+ if(!state.child||!state.calendar||state.packingBusy)return;
  if(!item||!(state.packing instanceof Map)){render();return;}
  const {child,calendar,session}=state,day=DAYS[state.day];
  const key=packingFingerprint({school:child.school,grade:child.grade,
   year:calendar.year,week:calendar.week,day,item});
- const previous=state.packing.get(key),completed=el.checked;
+ const previous=state.packing.get(key);
+ state.packingError='';
  if(demo){state.packing.set(key,completed);render();return;}
  state.packingBusy=true;state.packing.set(key,completed);render();
  try{
@@ -378,14 +382,16 @@ $('child-bag').addEventListener('change',async event=>{
   if(previous===undefined)state.packing.delete(key);else state.packing.set(key,previous);
   state.packingError='Pakkestatus ble ikke delt med foreldrene. Prøv igjen.';
  }finally{state.packingBusy=false;if(state.child){render();if(state.companion?.enabled)void syncCompanion();}}
+}
+$('child-homework').addEventListener('change',event=>{
+ const el=event.target.closest('[data-child-homework]');if(!el)return;
+ void setHomeworkItem(state.homework.find(x=>x.index===Number(el.dataset.childHomework)),el.checked);
 });
-$('child-homework').addEventListener('change',async event=>{
- const el=event.target.closest('[data-child-homework]');
- if(!el||!state.child||!state.calendar||state.progressBusy)return;
- const item=state.homework.find(x=>x.index===Number(el.dataset.childHomework));
+async function setHomeworkItem(item,checked){
+ if(!state.child||!state.calendar||state.progressBusy)return;
  if(!item||!(state.progress instanceof Map)){render();return;}
  const key=childTaskKey(state.child,state.calendar,item),previous=state.progress.get(key);
- const checked=el.checked,year=state.calendar.year,week=state.calendar.week,token=state.session;
+ const year=state.calendar.year,week=state.calendar.week,token=state.session;
  if(demo){state.progress.set(key,checked);render();return;}
  state.progressBusy=true;state.progressError='';state.progress.set(key,checked);render();
  try{
@@ -399,7 +405,19 @@ $('child-homework').addEventListener('change',async event=>{
   if(previous===undefined)state.progress.delete(key);else state.progress.set(key,previous);
   state.progressError='Endringen ble ikke lagret i familiekontoen. Prøv igjen.';
  }finally{state.progressBusy=false;if(state.child){render();if(state.companion?.enabled)void syncCompanion();}}
-});
+}
+// The illustrated map delegates to exactly the same verified checklist writes.
+function toggleAdventureMission(key,completed){
+ if(!state.child||!state.calendar||state.progressBusy||state.packingBusy||typeof completed!=='boolean')return;
+ if(key.startsWith('homework:')){
+  const item=state.homework.find(x=>childTaskKey(state.child,state.calendar,x)===key.slice(9));
+  if(item)void setHomeworkItem(item,completed);
+ }else if(key.startsWith('packing:')){
+  const {child,calendar}=state,day=DAYS[state.day];
+  const item=state.bag.find(x=>packingFingerprint({school:child.school,grade:child.grade,year:calendar.year,week:calendar.week,day,item:x})===key.slice(8));
+  if(item)void setPackingItem(item,completed);
+ }
+}
 $('child-import-homework').addEventListener('click',async()=>{
  if(demo)return;
  if(!(state.progress instanceof Map)||state.progressBusy||!state.child)return;

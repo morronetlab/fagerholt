@@ -426,7 +426,7 @@ test('Optional Skolekompisen and adventure reuse the existing synced checklist',
  assert.doesNotMatch(await host.innerText(),/hemmelige lekse/);
  await host.getByRole('button',{name:'Vis lekser'}).click();
  await page.locator('#child-homework [data-child-homework]').first().check();
- await host.getByText(/1 av \d+ oppdrag/).waitFor();
+ await host.locator('.adventure-meter').getByText(/1 av \d+ oppdrag/).waitFor();
  assert.equal([...progress.values()].filter(Boolean).length,1);
  await host.getByRole('button',{name:'Rommet mitt'}).click();
  assert.equal(await host.locator('[data-adventure-accessory="leaf"]').isDisabled(),true);
@@ -502,8 +502,16 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  const demo=page.frameLocator('iframe');
  await demo.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  await demo.locator('#child-adventure').getByRole('button',{name:'Prøv',exact:true}).click();
- await demo.locator('#child-homework [data-child-homework]').first().check();
- await demo.locator('#child-bag [data-child-bag]').first().check();
+ await demo.locator('[data-adventure-day="4"]').click();
+ const demoTask=demo.locator('[data-adventure-mission^="homework:"]').first();
+ await demoTask.click();
+ assert.equal(await demoTask.getAttribute('aria-checked'),'true');
+ await demo.locator('[data-adventure-day="2"]').click();
+ const demoBag=demo.locator('[data-adventure-mission^="packing:"]').first();
+ await demoBag.click();
+ assert.equal(await demoBag.getAttribute('aria-checked'),'true');
+ assert.equal(await demo.locator('#child-homework input:checked').count(),1);
+ assert.equal(await demo.locator('#child-bag input:checked').count(),1);
  await demo.locator('#child-demo-complete').click();
  assert.match(await demo.locator('#child-homework-progress').innerText(),/2 av 2/);
  assert.match(await demo.locator('#child-adventure').innerText(),/12 XP/);
@@ -580,4 +588,58 @@ test('Illustrated companion and wardrobe remain usable at mobile and desktop wid
  assert.equal(await host.locator('.birk-character').first().evaluate(el=>getComputedStyle(el).animationName),'none');
  assert.equal(await host.locator('[data-adventure-accessory="leaf"]').isDisabled(),true);
  assert.deepEqual(errors,[]);
+});
+
+test('Illustrated destinations navigate all five days and toggle the original checklists',async t=>{
+ const {page,calls,errors,progress,packing}=await open(t,'?pair='+pair);
+ const host=page.locator('#child-adventure');
+ await host.getByRole('button',{name:'Prøv',exact:true}).click();
+ assert.equal(await host.locator('.adventure-landscape').count(),1);
+ for(let i=0;i<5;i++){
+  const stop=host.locator('[data-adventure-day="'+i+'"]');
+  await stop.click();
+  assert.equal(await stop.getAttribute('aria-pressed'),'true');
+  assert.equal(await host.locator('.adventure-destination-scene').count(),1);
+ }
+ const task=host.locator('[data-adventure-mission^="homework:"]').first();
+ await task.click();await page.waitForFunction(()=>document.querySelector('[data-adventure-mission^="homework:"]')?.getAttribute('aria-disabled')==='false');
+ assert.equal(await task.getAttribute('aria-checked'),'true');
+ assert.equal([...progress.values()].filter(Boolean).length,1);
+ assert.equal(await page.locator('#child-homework input:checked').count(),1);
+ await task.click();await page.waitForFunction(()=>document.querySelector('[data-adventure-mission^="homework:"]')?.getAttribute('aria-disabled')==='false');
+ assert.equal(await task.getAttribute('aria-checked'),'false');
+ await host.locator('[data-adventure-day="2"]').click();
+ const bag=host.locator('[data-adventure-mission^="packing:"]').first();
+ await bag.click();await page.waitForFunction(()=>document.querySelector('[data-adventure-mission^="packing:"]')?.getAttribute('aria-disabled')==='false');
+ assert.equal(await bag.getAttribute('aria-checked'),'true');
+ assert.equal([...packing.values()].filter(Boolean).length,1);
+ assert.equal(await page.locator('#child-bag input:checked').count(),1);
+ assert.equal(calls.filter(c=>c.body?.action==='set-progress').length,2);
+ assert.equal(calls.filter(c=>c.body?.action==='set-packing').length,1);
+ for(const width of [320,390,768,1064]){
+  await page.setViewportSize({width,height:790});
+  const bounds=await host.locator('.adventure-map').evaluate(el=>{
+   const box=el.getBoundingClientRect();
+   return {overflow:el.scrollWidth>el.clientWidth+1,buttons:[...el.querySelectorAll('button')].map(b=>{
+    const r=b.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom,inside:r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom};
+   })};
+  });
+  assert.equal(bounds.overflow,false);
+  assert.ok(bounds.buttons.every(b=>b.width>=44&&b.height>=44&&b.inside),'usable map stops at '+width);
+  for(let i=1;i<bounds.buttons.length;i++)assert.ok(bounds.buttons[i].top>=bounds.buttons[i-1].bottom,'stops do not overlap at '+width);
+ }
+ assert.deepEqual(errors,[]);
+});
+
+test('Rejected mission update restores both map and original checklist',async t=>{
+ const {page,progress,errors}=await open(t,'?pair='+pair,{saveReject:true});
+ const host=page.locator('#child-adventure');
+ await host.getByRole('button',{name:'Prøv',exact:true}).click();
+ await host.locator('[data-adventure-day="4"]').click();
+ const mission=host.locator('[data-adventure-mission^="homework:"]').first();
+ await mission.click();
+ await host.getByText('Endringen ble ikke lagret i familiekontoen. Prøv igjen.',{exact:true}).waitFor();
+ assert.equal(await mission.getAttribute('aria-checked'),'false');
+ assert.equal(await page.locator('#child-homework input:checked').count(),0);
+ assert.equal(progress.size,0);assert.deepEqual(errors,[]);
 });
