@@ -20,7 +20,8 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  if(!demo){try{motionAllowed=(storage??window.localStorage).getItem(motionKey)!=='off';}catch{}}
  function updateMotion(){
   const chosen=Boolean(prefs?.enabled&&launcher?.dataset.figure);
-  const enabled=Boolean(motionToggle&&chosen&&motionAllowed&&!motionQuery.matches&&!document.hidden);
+  const enabled=Boolean(chosen&&motionAllowed&&!motionQuery.matches&&!document.hidden);
+  host.dataset.demoIdleEnabled=String(demo&&enabled&&Boolean(dialog?.open));
   if(launcher)launcher.dataset.idleEnabled=String(enabled);
   if(motionToggle){motionToggle.hidden=!chosen;motionToggle.disabled=motionQuery.matches;
    motionToggle.setAttribute('aria-pressed',String(motionAllowed&&!motionQuery.matches));
@@ -38,10 +39,10 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  const stickyFeedback=createCompanionFeedback({launcher,live:document.getElementById('companion-feedback-live'),dialogStatus:document.getElementById('companion-feedback-dialog')});
  function celebrate(kind){if(prefs?.enabled&&last?.child)stickyFeedback.show(kind);}
  function close(){if(dialog?.open)dialog.close();}
- launcher?.addEventListener('click',()=>{if(dialog&&!dialog.open){dialog.showModal();launcher.setAttribute('aria-expanded','true');}});
+ launcher?.addEventListener('click',()=>{if(dialog&&!dialog.open){dialog.showModal();launcher.setAttribute('aria-expanded','true');updateMotion();}});
  document.getElementById('companion-dialog-close')?.addEventListener('click',close);
  dialog?.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
- dialog?.addEventListener('close',()=>{launcher?.setAttribute('aria-expanded','false');if(document.activeElement===document.body&&launcher&&!launcher.hidden&&!document.querySelector('dialog[open]'))launcher.focus({preventScroll:true});});
+ dialog?.addEventListener('close',()=>{updateMotion();launcher?.setAttribute('aria-expanded','false');if(document.activeElement===document.body&&launcher&&!launcher.hidden&&!document.querySelector('dialog[open]'))launcher.focus({preventScroll:true});});
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
  function render(input){
@@ -67,7 +68,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const chosen=Boolean(input.companion?.exists||prefs.chosen||prefs.enabled);
   if(launcher){launcher.hidden=false;const key=chosen?character.id+':'+prefs.accessory+':'+stage:'unselected';if(key!==launcherKey){stickyFeedback.clear();launcher.dataset.idleEnabled='false';launcher.innerHTML=chosen?characterArt(character.id,prefs.accessory,stage,'sticky'):characterArt('birk','scarf',1,'sticky');fitStickyCharacter(launcher.querySelector('svg'));launcherKey=key;}launcher.dataset.figure=chosen?character.id:'';launcher.dataset.level=String(chosen?stage:1);launcher.setAttribute('aria-label',chosen?'Åpne Skolekompisen '+(prefs.name||character.name):'Velg din skolekompis');launcher.hidden=false;}
   updateMotion();
-  const portrait=()=>characterLandscape(character.id)+characterArt(character.id,prefs.accessory,stage);
+  const portrait=()=>characterLandscape(character.id)+characterArt(character.id,prefs.accessory,stage,demo&&prefs.enabled?'demo-motion':'scene');
   if(!prefs.enabled){
    stickyFeedback.clear();
    host.innerHTML=chosen?'<div class="adventure-invite"><div class="companion-invite-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Møt '+displayName+'!</h2><p>Fortsett eventyret med skolekompisen din.</p><button type="button" class="child-outline companion-primary" data-adventure-action="enable" '+(input.companionBusy?'disabled':'')+'>Fortsett</button></div><div class="companion-portrait">'+portrait()+'</div></div>':

@@ -576,7 +576,10 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  }
  assert.match(await demo.locator('#child-adventure').innerText(),/Nivå 12 · 1750 XP/);
  assert.equal(await demo.locator('#companion-launcher svg').getAttribute('data-idle-clip'),'birk-12');
+ const portraitMotion=demo.locator('.companion-portrait .companion-idle-motion');
+ assert.equal(await portraitMotion.evaluate(el=>getComputedStyle(el).animationName),'companion-idle-birk-12');
  const motion=demo.locator('#companion-motion-toggle');await motion.click();assert.equal(await motion.getAttribute('aria-pressed'),'false');
+ assert.equal(await portraitMotion.evaluate(el=>getComputedStyle(el).animationName),'none');
  assert.equal(await xpPanel.locator('button:disabled').count(),3);
  await demo.locator('#companion-dialog-close').click();
  await demo.locator('[data-child-quiz-language="en"]').click();
@@ -838,6 +841,14 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   await page.waitForFunction(()=>!document.hidden&&!document.querySelector('#companion-launcher')?.hasAttribute('data-feedback'));
   await page.waitForFunction(id=>{const el=document.querySelector('#companion-launcher .companion-idle-motion');return el&&getComputedStyle(el).animationName==='companion-idle-'+id;},clip);
   assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationIterationCount),'infinite');
+  // Measure the actual screen-space motion of the artwork, not just a CSS animation name.
+  const lift=await launcher.locator('.companion-idle-motion').evaluate(async el=>{
+   const anim=el.getAnimations().find(a=>a.animationName?.startsWith('companion-idle-'));
+   if(!anim)return 0;anim.pause();await anim.ready;const duration=Number(anim.effect.getTiming().duration);
+   anim.currentTime=0;const start=el.getBoundingClientRect().top;
+   anim.currentTime=duration*.28;const peak=el.getBoundingClientRect().top;anim.play();return start-peak;
+  });
+  assert.ok(lift>=5,'The sticky figure must visibly lift at least five screen pixels within the first third of its loop: '+lift);
   await launcher.click();assert.equal(await host.locator('[data-demo-xp]').count(),0);
   assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationName),'none');
   const toggle=page.locator('#companion-motion-toggle');await toggle.click();assert.equal(await toggle.getAttribute('aria-pressed'),'false');

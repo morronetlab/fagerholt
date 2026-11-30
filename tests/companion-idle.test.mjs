@@ -19,3 +19,5 @@ test('48 distinct, allowlisted idle clips use exact existing stage and original 
  assert.equal(idleClip('unknown',1),null);assert.equal(idleClip('birk',13),null);
  assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/:not\(\[data-feedback\]\)/);
 });
+
+test('Guardian preview uses the current clip without discarding scene growth',()=>{const art=evolvedCharacterArt('luna','scarf',4,'demo-motion');assert.match(art,/data-idle-clip="luna-04"/);assert.match(art,/class="companion-art-body" transform=/);assert.match(css,/data-demo-idle-enabled="true"/);});

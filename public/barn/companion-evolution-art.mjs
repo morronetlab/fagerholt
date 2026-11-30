@@ -14,7 +14,7 @@ export function evolvedCharacterArt(id,accessory='scarf',requestedLevel=1,presen
  const emblem=safe==='scarf'?'':safe==='leaf'?'<path d="M130 137Q127 121 149 120Q151 141 130 137Z" fill="#76b95c" stroke="#245d3c" stroke-width="1.8"/><path d="M130 137L143 126" stroke="#eaf6c8" stroke-width="1.5"/>':'<path d="M141 119L145 127L154 128L147 134L149 143L141 139L133 143L135 134L128 128L137 127Z" fill="#ffd76b" stroke="#9a681c" stroke-width="1.8"/>';
  const badge=emblem?'<g aria-hidden="true"><circle cx="141" cy="132" r="15" fill="#fffdf4" stroke="#a6ad91" stroke-width="1.4"/>'+emblem+'</g>':'';
  const art='<image href="'+avatarAssetPath(c.id,n)+'" x="15" y="1" width="150" height="150" preserveAspectRatio="xMidYMid meet"/>'+badge;
- const clip=sticky?idleClip(c.id,n):null;
+ const clip=(sticky||presentation==='demo-motion')?idleClip(c.id,n):null;
  return '<svg class="adventure-mascot" viewBox="0 0 180 165" role="img" aria-label="'+c.name+', nivå '+n+'" data-companion-figure="'+c.id+'" data-companion-level="'+n+'" data-birk-accessory="'+safe+'"'+(clip?' data-idle-clip="'+clip+'"':'')+'">'+
  '<g class="birk-character"><g class="companion-art-body"'+(sticky?'':' transform="translate('+x+' '+offset+') scale('+size+')"')+'>'+(clip?'<g class="companion-idle-motion">'+art+'</g>':art)+'</g>'+(clip?idleEffects(c.id,n):'')+'</g></svg>';
 }
