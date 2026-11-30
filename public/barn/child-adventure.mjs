@@ -8,6 +8,7 @@ const figure=accessory=>'<svg class="adventure-mascot" viewBox="0 0 180 140" rol
  (accessory==='leaf'?'<path d="M90 44Q67 12 54 27Q57 48 90 44Q102 14 126 23Q120 44 90 44" fill="#39885a" stroke="#256344" stroke-width="2"/>':accessory==='star'?'<path d="M90 10L96 23L111 25L100 35L103 49L90 42L77 49L80 35L69 25L84 23Z" fill="#f4c46b" stroke="#a87620" stroke-width="2"/>':'')+'</svg>';
 
 export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage}){
+ if(!host)return {render(){}}; // Older cached app shells must continue to work.
  let last=null,prefs=null,view='map';
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
