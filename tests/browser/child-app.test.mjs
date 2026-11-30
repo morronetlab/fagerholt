@@ -429,6 +429,8 @@ test('Optional Skolekompisen and adventure reuse the existing synced checklist',
  await host.locator('[data-adventure-day="0"]').click();
  assert.equal(await host.locator('.adventure-mission-list[aria-label="Ukens oppdrag"] li').count(),3);
  assert.equal(await host.getByRole('button',{name:'Vis pakkeliste'}).count(),0);
+ assert.equal(await host.locator('.adventure-card').evaluate(el=>el.firstElementChild.classList.contains('adventure-tabs')),true);
+ assert.equal(await page.locator('.companion-launcher-new').count(),0);
  await host.locator('[data-adventure-day="4"]').click();
  assert.match(await host.locator('.adventure-missions').innerText(),/Les en bok/);
  assert.doesNotMatch(await host.innerText(),/hemmelige lekse/);
@@ -598,9 +600,9 @@ test('Persistent companion earns once and restores profile on another device',as
  await a.page.waitForFunction(()=>document.querySelector('#child-adventure')?.textContent.includes('Nivå 1 · 5 XP'));
  assert.match(await adventure.locator('.companion-feedback').textContent(),/\+5 XP/);
  await task.uncheck();
- await a.page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-accessory="scarf"]')?.disabled);
+ await a.page.waitForFunction(()=>document.querySelector('#child-adventure .adventure-card')?.dataset.companionBusy==='false');
  await task.check();
- await a.page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-accessory="scarf"]')?.disabled);
+ await a.page.waitForFunction(()=>document.querySelector('#child-adventure .adventure-card')?.dataset.companionBusy==='false');
  assert.equal(sharedCompanion.profile.xp,5);
  await a.page.locator('#companion-launcher').click();
  await adventure.getByRole('button',{name:'Rommet mitt'}).click();
@@ -779,7 +781,7 @@ test('Sticky milestones use confirmed XP and wardrobe snapshots, not optimistic 
   const launcher=page.locator('#companion-launcher');
   await launcher.waitFor();
   await page.waitForFunction(x=>document.querySelector('#child-adventure')?.textContent.includes(x+' XP'),baseline);
-  await page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-accessory="scarf"]')?.disabled);
+  await page.waitForFunction(()=>document.querySelector('#child-adventure .adventure-card')?.dataset.companionBusy==='false');
   assert.equal(await launcher.getAttribute('data-feedback'),null,'restored progress must not celebrate');
   await page.locator('#child-homework [data-child-homework]').first().check();
   await page.locator('#companion-launcher[data-feedback="'+(baseline===45?'level':'reward')+'"]').waitFor();

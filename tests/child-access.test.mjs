@@ -29,7 +29,7 @@ const otherPackingKey=packingFingerprint({school:'fagerholt',grade:'3',year:2026
  day:'Mandag',item:schoolPlan.days.Mandag.bring[1]});
 const ok=(payload,status=200)=>new Response(payload==null?null:JSON.stringify(payload),{
  status,headers:{'Content-Type':'application/json'}});
-function fixture({authStatus=200,planError=false,companionEnabled=false}={}){
+function fixture({authStatus=200,planError=false,companionEnabled=false,clock=now}={}){
  const pairs=[],devices=[],calls=[],progress=[],packing=[];let sequence=0;
  const secret=()=>String(++sequence).padStart(64,'a');
  const fetchImpl=async(raw,options={})=>{
@@ -40,7 +40,7 @@ function fixture({authStatus=200,planError=false,companionEnabled=false}={}){
    assert.equal(url.origin,'https://skoleuka.no');
    assert.equal(params.get('school'),'fagerholt');
    assert.equal(params.get('grade'),'3');
-   assert.equal(params.get('nextWeek'),'1');
+   assert.equal(params.get('nextWeek'),clock===now?'1':null);
    return planError?ok({error:'Ukeplan ikke klar'},503):ok(schoolPlan);
   }
   if(pathname==='/auth/v1/user')return authStatus===200?ok({
@@ -89,6 +89,12 @@ function fixture({authStatus=200,planError=false,companionEnabled=false}={}){
     (!params.get('child_id')||params.get('child_id')==='eq.'+x.child_id)));
   }
   if(pathname==='/rest/v1/child_reward_events')return ok([]);
+  if(pathname==='/rest/v1/rpc/claim_completed_child_finale'){
+   const body=JSON.parse(options.body);assert.ok(companionEnabled);
+   assert.equal(body.p_child,child);assert.equal(body.p_family,family);
+   assert.deepEqual(body.p_homework,[taskKey]);assert.deepEqual(body.p_packing,[packingKey]);
+   return ok({exists:true,enabled:true,figure:'birk',accessory:'scarf',unlocked:['scarf'],xp:15});
+  }
   if(pathname==='/rest/v1/rpc/claim_child_companion_bonus'){
    const body=JSON.parse(options.body);assert.ok(companionEnabled);
    assert.equal(body.p_child,child);assert.equal(body.p_family,family);
@@ -153,7 +159,7 @@ function fixture({authStatus=200,planError=false,companionEnabled=false}={}){
   }
   throw Error('Unexpected mocked URL '+pathname);
  };
- const handler=createChildAccessHandler({env,fetchImpl,now,secret});
+ const handler=createChildAccessHandler({env,fetchImpl,now:clock,secret});
  const request=(action,body=null,{token=jwt,origin='https://skoleuka.no',cookie=null}={})=>
   handler(new Request('https://skoleuka.no/api/child-access'+
     (body===null?'?action='+action+'&childId='+child+(['child','progress','packing','guardian-preview'].includes(action)?'&year=2026&week=45':''):''),{
@@ -554,4 +560,21 @@ test('Custom avatar name is normalized and sent only to authenticated onboarding
  assert.equal((await f.request('companion-sync',{...input,name:'a'.repeat(33)},{token:redeemed.session})).status,400);
  assert.equal((await f.request('companion-sync',input,{token:redeemed.session})).status,200);
  assert.equal(f.calls.find(c=>c.path==='/rest/v1/rpc/onboard_named_child_companion').body.p_name,'Måne');
+});
+
+test('Friday finale requires every scoped checklist item, independent of client claims',async()=>{
+ const f=fixture({companionEnabled:true,clock:()=>new Date('2026-11-06T10:00:00Z')});
+ const created=await (await f.request('create',{childId:child})).json();
+ const token=new URL(created.link).searchParams.get('pair');
+ const redeemed=await (await f.request('redeem',{token})).json();
+ const input={year:2026,week:45,bonus:'finale',completed:true,homework:[],packing:[]};
+ const auth={token:redeemed.session};
+ assert.equal((await f.request('companion-bonus',input,auth)).status,400);
+ f.progress.push({child_id:child,family_id:family,school_year:2026,school_week:45,task_key:taskKey,completed:true});
+ assert.equal((await f.request('companion-bonus',input,auth)).status,400);
+ f.packing.push({child_id:child,family_id:family,school_year:2026,school_week:45,task_key:packingKey,completed:true});
+ assert.equal((await f.request('companion-bonus',input,auth)).status,200);
+ assert.equal(f.calls.filter(c=>c.path==='/rest/v1/rpc/claim_completed_child_finale').length,1);
+ f.progress[0].completed=false;
+ assert.equal((await f.request('companion-bonus',input,auth)).status,400);
 });
