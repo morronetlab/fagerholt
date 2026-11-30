@@ -143,3 +143,18 @@
 .adventure-actions button{min-height:44px;white-space:normal}
 @media(min-width:760px){.adventure-map-layout{grid-template-columns:minmax(280px,1fr) minmax(0,1fr);align-items:start}.adventure-map{min-height:460px}.adventure-map .adventure-node{width:43px;height:43px;flex-basis:43px}.adventure-map .adventure-destination-icon{width:40px;height:35px}}
 @media(max-width:360px){.adventure-map{padding:6px;gap:0 6px;min-height:420px}.adventure-map .adventure-stop{padding:4px;gap:3px}.adventure-map .adventure-node{width:27px;height:30px;flex-basis:27px}.adventure-map .adventure-destination-icon{width:26px;height:25px}.adventure-map .adventure-stop strong{font-size:11px}.adventure-map .adventure-count{font-size:10px}.adventure-mission-state{display:none}}
+
+/* Quiz missions and weekly finale, deliberately separate from required school tasks. */
+.adventure-bonus-panel,.adventure-finale-panel{border:1px solid #d5e3cb;border-radius:16px;margin:12px 0 0;padding:13px;background:#f8fbf4;color:#28573f}
+.adventure-bonus-panel h3,.adventure-finale-panel h3{margin:3px 0 5px;font-size:18px;line-height:1.2;color:#23583f}
+.adventure-bonus-panel p,.adventure-finale-panel p{font-size:13px;line-height:1.4;margin:4px 0 9px}
+.adventure-quiz-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.adventure-quiz-cards .adventure-quiz-card{min-height:58px;display:flex;align-items:center;text-align:left;gap:10px;padding:9px;background:#fff;color:#28573f;border:1px solid #c9ddc0;border-radius:12px;white-space:normal;overflow-wrap:anywhere}
+.adventure-quiz-card>span:first-child{font-size:23px}.adventure-quiz-card strong,.adventure-quiz-card small{display:block;line-height:1.35}.adventure-quiz-card small{font-size:11px;color:#526b51}
+.adventure-finale-panel{display:grid;grid-template-columns:minmax(72px,30%) minmax(0,1fr);align-items:center;gap:12px;background:#fff6df;border-color:#e7d3a0;color:#684a20}
+.adventure-finale-art{min-width:0;overflow:hidden;border-radius:12px;aspect-ratio:1}
+.adventure-finale-art svg{display:block;width:100%;height:100%;object-fit:cover}
+.adventure-finale-panel h3{color:#684a20}
+.adventure-finale-panel button{min-height:44px;white-space:normal;background:#886126;color:#fff;border-color:#886126}
+.adventure-finale-panel button:disabled{background:#f3e5c4;color:#6f5731;border-color:#dfc99a;opacity:1}
+@media(max-width:360px){.adventure-finale-panel{grid-template-columns:1fr}.adventure-finale-art{aspect-ratio:3/1}}

@@ -18,6 +18,7 @@ alter table public.packing_progress add foreign key(child_id,family_id) referenc
 grant usage on schema public to service_role;
 grant select on public.child_device_sessions,public.homework_progress,public.packing_progress to service_role;
 \ir ../../supabase/migrations/20261130092234_child_companion_progress_v1.sql
+\ir ../../supabase/companion_bonus_v1.sql
 insert into public.children values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010'),
  ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000010');
@@ -83,6 +84,53 @@ begin
  result:=public.sync_child_companion('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000003',2026,49,array['aaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbb'],array['aaaaaaaaaaaaaaaa'],null,null,'{}');
  if (result->>'xp')::int<>12 then raise exception 'Undo removed earned XP';end if;
 end;$$;
+reset role;
+do $ begin
+ if has_function_privilege('authenticated','public.claim_child_companion_bonus(uuid,uuid,uuid,integer,integer,text)','EXECUTE')
+ or has_function_privilege('anon','public.claim_child_companion_bonus(uuid,uuid,uuid,integer,integer,text)','EXECUTE')
+ then raise exception 'Unexpected bonus client grant'; end if;
+end;$;
+set role service_role;
+do $
+declare
+ c uuid:='00000000-0000-4000-8000-000000000001';
+ sibling uuid:='00000000-0000-4000-8000-000000000002';
+ f uuid:='00000000-0000-4000-8000-000000000010';
+ d1 uuid:='00000000-0000-4000-8000-000000000003';
+ d2 uuid:='00000000-0000-4000-8000-000000000004';
+ revoked uuid:='00000000-0000-4000-8000-000000000005';
+ y int:=extract(isoyear from now() at time zone 'Europe/Oslo');
+ w int:=extract(week from now() at time zone 'Europe/Oslo');
+ result jsonb;
+begin
+ result:=public.claim_child_companion_bonus(c,f,d1,y,w,'en');
+ if (result->>'xp')::int<>22 then raise exception 'Quiz bonus incorrect %',result;end if;
+ result:=public.claim_child_companion_bonus(c,f,d2,y,w,'en');
+ if (result->>'xp')::int<>22 then raise exception 'Duplicate quiz XP';end if;
+ result:=public.claim_child_companion_bonus(c,f,d2,y,w,'nb');
+ if (result->>'xp')::int<>32 then raise exception 'Second language not independent';end if;
+ result:=public.sync_child_companion(c,f,d1,2026,49,array['aaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbb'],array['aaaaaaaaaaaaaaaa'],null,null,'{}');
+ if (result->>'xp')::int<>32 or result->'unlocked' ? 'star' then raise exception 'Quiz altered ordinary reconciliation';end if;
+ if extract(isodow from now() at time zone 'Europe/Oslo')>=5 then
+  result:=public.claim_child_companion_bonus(c,f,d1,y,w,'finale');
+  if (result->>'xp')::int<>47 then raise exception 'Finale award failed';end if;
+  result:=public.claim_child_companion_bonus(c,f,d2,y,w,'finale');
+  if (result->>'xp')::int<>47 then raise exception 'Duplicate finale';end if;
+ else
+  begin
+   perform public.claim_child_companion_bonus(c,f,d1,y,w,'finale');
+   raise exception 'Early finale accepted' using errcode='P9999';
+  exception when sqlstate 'P0001' then null;end;
+ end if;
+ begin
+  perform public.claim_child_companion_bonus(c,f,revoked,y,w,'en');
+  raise exception 'Revoked accepted' using errcode='P9999';
+ exception when sqlstate 'P0001' then null;end;
+ begin
+  perform public.claim_child_companion_bonus(sibling,f,d1,y,w,'en');
+  raise exception 'Cross-child accepted' using errcode='P9999';
+ exception when sqlstate 'P0001' then null;end;
+end;$;
 reset role;
 delete from public.children where id='00000000-0000-4000-8000-000000000001';
 do $$begin

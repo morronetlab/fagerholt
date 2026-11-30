@@ -1,11 +1,12 @@
 import {adventureProgress,readAdventurePrefs,saveAdventurePrefs,unlockAdventureDecor,companionLevel,missionXP} from './child-adventure-core.mjs';
 
 import {destinations,destinationIcon,adventureLandscape,destinationScene} from './adventure-art.mjs';
+import {quizMission} from './companion-bonus-core.mjs';
 import {wardrobe,birkArt,forestArt,roomArt,accessoryArt} from './companion-art.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
-export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{}}){
+export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{},onQuiz=()=>{},onFinale=()=>{}}){
  if(!host)return {render(){}}; // Older cached app shells must continue to work.
  let last=null,prefs=null,view='map',demoXP=0,demoSeen=new Set(),lastXP=null,lastAccessory=null,lastUnlocked=null,undatedOpen=false;
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
@@ -49,6 +50,16 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    (input.missionError?'<p class="adventure-note" role="status">'+esc(input.missionError)+'</p>':'')+
    '<div class="adventure-actions"><button type="button" class="child-outline" data-adventure-action="homework">Vis lekser</button><button type="button" class="child-outline" data-adventure-action="packing">Vis pakkeliste</button></div></div></div></div>':'<p class="adventure-note">Eventyret vises når ukeplanen og synkroniseringen er tilgjengelige.</p>';
 
+  const quizzes=['en','nb'].filter(lang=>quizMission(input.vocabulary,lang));
+  const quizCards=quizzes.length?'<section class="adventure-bonus-panel"><p class="companion-kicker">BONUSOPPDRAG</p><h3>Ordskattene</h3><p>Øv på ukas ord. Du får belønning for innsatsen, ikke for å svare perfekt.</p><div class="adventure-quiz-cards">'+quizzes.map(lang=>{
+   const done=input.bonus?.visible?.[lang],name=lang==='en'?'Engelsk quiz':'Norsk ordøving';
+   return '<button type="button" class="adventure-quiz-card child-outline" data-adventure-action="quiz-'+lang+'" '+(!demo&&!input.companion?.enabled?'disabled':'')+'><span aria-hidden="true">'+(lang==='en'?'🇬🇧':'🇳🇴')+'</span><span><strong>'+name+'</strong><small>'+ (done?'✓ Belønning hentet · øv igjen':'+10 XP · fullfør øvingen')+'</small></span></button>';
+  }).join('')+'</div></section>':'';
+  const finaleData=input.bonus?.finale;
+  const finaleOpen=demo||Boolean(finaleData);
+  const finaleDone=Boolean(finaleData?.finale);
+  const summary=finaleData&&finaleData.week!==input.calendar.week?'Uke '+finaleData.week+' · '+finaleData.missions+' belønnede skoleoppdrag':model?model.done+' av '+model.total+' skoleoppdrag fullført':'Ukens innsats';
+  const finale='<section class="adventure-finale-panel"><div class="adventure-finale-art" aria-hidden="true">'+destinationScene(4)+'</div><div class="adventure-finale-copy"><p class="companion-kicker">UKENS FINALE</p><h3>'+ (finaleDone?'Skattekisten er åpnet!':'Ukens skattekiste')+'</h3><p>'+summary+'. '+(finaleDone?'Flott jobbet denne uka!':'Alle kan feire innsatsen, også når noen oppgaver gjenstår.')+'</p><button type="button" class="child-outline companion-primary" data-adventure-action="finale" '+(!finaleOpen||finaleDone||input.companionBusy||(!demo&&!input.companion?.enabled)?'disabled':'')+'>'+ (finaleDone?'✓ +15 XP hentet':finaleOpen?'Åpne skattekisten · +15 XP':'Åpner fredag')+'</button></div></section>';
   const next=wardrobe.find(item=>!prefs.unlocked.includes(item.id));
   const room='<div class="adventure-room"><div class="companion-room-heading"><div><p class="companion-kicker">MITT EGET STED</p><h3>Birks skogshytte</h3></div><span class="companion-owned">'+prefs.unlocked.length+' / '+wardrobe.length+' samlet</span></div>'+
    '<div class="adventure-room-scene">'+roomArt()+birkArt(prefs.accessory)+'</div>'+
@@ -62,7 +73,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
 
   const focus=document.activeElement?.closest('#child-adventure')?document.activeElement:null;
   const selector=focus?.dataset.adventureMission?'[data-adventure-mission="'+CSS.escape(focus.dataset.adventureMission)+'"]':focus?.matches('summary')?'.adventure-undated summary':focus?.dataset.adventureDay!==undefined?'[data-adventure-day="'+focus.dataset.adventureDay+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
-  const xp=demo?demoXP:input.companion?.xp;
+  const xp=demo?demoXP+(input.demoBonusXP||0):input.companion?.xp;
   const hasXP=Number.isSafeInteger(xp);
   // Observe only settled snapshots: a response can be rendered while saving is still active.
   const settled=!input.busy&&!input.companionBusy;
@@ -76,7 +87,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   host.innerHTML='<div class="adventure-card'+(gained||changedAccessory||newUnlock?' companion-celebrate':'')+'"><div class="adventure-header"><div class="companion-hero-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Hei, jeg er Birk!</h2><p>'+message+'</p>'+level+'</div><div class="companion-portrait">'+forestArt()+birkArt(prefs.accessory)+(feedback?'<span class="companion-feedback" role="status">'+feedback+'</span>':'')+'</div></div>'+
    (model?'<div class="adventure-meter"><div class="companion-week-line"><strong>🗺️ Ukens eventyr</strong><span>'+model.done+' av '+model.total+' oppdrag</span></div><progress max="100" value="'+percent+'" aria-label="Ukens fullførte oppdrag"></progress></div>':'')+
    '<div class="adventure-tabs"><button type="button" class="child-outline" data-adventure-action="map" aria-pressed="'+(view==='map')+'"><span aria-hidden="true">🗺️ </span>Ukekart</button><button type="button" class="child-outline" data-adventure-action="room" aria-pressed="'+(view==='room')+'"><span aria-hidden="true">🏡 </span>Rommet mitt</button></div>'+
-   (view==='room'?room:map)+'<button type="button" class="adventure-off child-link" data-adventure-action="disable">Skjul eventyret</button></div>';
+   (view==='room'?room:map+quizCards+finale)+'<button type="button" class="adventure-off child-link" data-adventure-action="disable">Skjul eventyret</button></div>';
 
   if(input.companionError)host.insertAdjacentHTML('beforeend','<p role="status" class="adventure-note">'+esc(input.companionError)+'</p>');
   if(input.companionBusy)host.querySelectorAll('[data-adventure-accessory],[data-adventure-action="enable"],[data-adventure-action="disable"]').forEach(b=>b.disabled=true);
@@ -90,6 +101,8 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const action=button.dataset.adventureAction;
   if(action==='enable'||action==='disable'){if(last.companionBusy)return;if(remote){onPrefs({enabled:action==='enable'});return;}prefs={...prefs,enabled:action==='enable'};persist();render(last);}
   else if(action==='map'||action==='room'){view=action;render(last);}
+  else if(action==='quiz-en'||action==='quiz-nb')onQuiz(action.slice(5));
+  else if(action==='finale'&&!button.disabled)onFinale();
   else if(action==='homework'||action==='packing')onOpenChecklist(action);
   else if(button.dataset.adventureDay!==undefined)onSelectDay(Number(button.dataset.adventureDay));
   else if(button.dataset.adventureMission&&!last.busy){
