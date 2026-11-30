@@ -931,10 +931,10 @@ test('Guardian room demo simulates weeks and collection without writes; reset re
 });
 
 test('Chosen companion appears in homework help; only cosmetic ID is sent',async t=>{
- const sharedCompanion={profile:{exists:true,enabled:true,figure:'luna',accessory:'scarf',unlocked:['scarf'],xp:130},earned:new Set()};
+ const sharedCompanion={profile:{exists:true,enabled:true,figure:'luna',accessory:'scarf',unlocked:['scarf','leaf'],xp:130},earned:new Set(Array.from({length:26},(_,i)=>'h:prior-'+i))};
  const {page,errors}=await open(t,'?pair='+pair,{sharedCompanion});const requests=[];
  await page.route('**/api/homework-helper',route=>{requests.push(route.request().postDataJSON());return route.fulfill({contentType:'application/json',body:JSON.stringify({help:'Prøv å finne nøkkelord.'})});});
- await page.locator('#companion-launcher [data-companion-figure="luna"]').waitFor();
+ await page.locator('#companion-launcher [data-companion-figure="luna"][data-companion-level="3"]').waitFor();
  await page.locator('#child-homework [data-child-help-task="1"]').click();
  await page.locator('#child-helper-companion').waitFor({state:'visible'});assert.match(await page.locator('#child-helper-title').innerText(),/Luna/);assert.match(await page.locator('#child-helper-portrait').getAttribute('src'),/luna-03\.webp$/);
  await page.locator('[data-child-help="hint"]').click();await page.locator('#child-helper-result').getByText('Prøv å finne nøkkelord.').waitFor();
