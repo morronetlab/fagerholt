@@ -19,3 +19,9 @@ test('48 distinct, allowlisted idle clips use exact existing stage and original 
  assert.equal(idleClip('unknown',1),null);assert.equal(idleClip('birk',13),null);
  assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/:not\(\[data-feedback\]\)/);
 });
+
+test('Guardian preview uses the current clip without discarding scene growth',()=>{const art=evolvedCharacterArt('luna','scarf',4,'demo-motion');assert.match(art,/data-idle-clip="luna-04"/);assert.match(art,/class="companion-art-body" transform=/);assert.match(css,/data-demo-idle-enabled="true"/);});
+
+test('All clips have generous early lift and a neutral resting phase',()=>{
+ for(const id of IDLE_CLIPS){const line=css.split('\n').find(l=>l.startsWith('@keyframes companion-idle-'+id+'{'));const match=line.match(/28%\{transform:translate\([\d.]+px,-([\d.]+)px\)\}/);assert.ok(match&&Number(match[1])>=30,id+' needs sufficient lift at the designed peak');assert.match(line,/0%,5%,65%,100%\{transform:none\}/);}
+});

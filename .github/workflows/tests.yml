@@ -51,6 +51,8 @@ jobs:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      - name: Fast companion motion preflight (48 levels at phone and desktop widths)
+        run: npm run test:companion-motion
       - run: npm run test:browser
 
   child-cross-browser:
@@ -71,6 +73,8 @@ jobs:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Fast companion motion preflight (48 levels at phone and desktop widths)
+        run: npm run test:companion-motion
       - name: Child QR, progress and responsive regression
         run: node --test tests/browser/child-app.test.mjs tests/browser/responsive-shell.test.mjs tests/browser/family-mobile-controls.test.mjs tests/browser/tomorrow-layout.test.mjs
 

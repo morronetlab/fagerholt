@@ -12,6 +12,7 @@
     "check": "npm run check:syntax && npm test",
     "check:syntax": "node scripts/check-syntax.mjs",
     "test:browser": "node --test tests/browser/*.test.mjs",
+    "test:companion-motion": "node --test tests/browser/companion-motion.preflight.mjs",
     "pretest": "node scripts/generate-child-icons.mjs",
     "pretest:browser": "node scripts/generate-child-icons.mjs"
   },
