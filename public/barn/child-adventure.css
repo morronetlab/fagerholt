@@ -354,3 +354,11 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 .adventure-room-scene[data-room-theme=pixel] .room-decor-treasure{--room-x:22.5000%;--room-y:51.0000%}
 .adventure-room-scene[data-room-theme=pixel] .room-decor-display{--room-x:77.9167%;--room-y:50.6667%}
 @media(max-width:360px){.room-week-rewards,.room-collection{padding:9px}.room-reward-card{padding:7px 4px}.room-teaser{flex-wrap:wrap}.room-filters button{white-space:normal;overflow-wrap:anywhere}}
+
+/* Collection 2.0: compact overview and explicit preview before equip. */
+.room-collection-summary{display:grid;gap:6px;margin:12px 0;padding:10px;border-radius:10px;background:#eef3e7;font-size:13px}
+.room-collection-summary progress{width:100%;accent-color:#448355}
+.room-item-preview{display:grid;grid-template-columns:minmax(64px,30%) minmax(0,1fr);align-items:center;gap:12px;padding:12px;margin:10px 0;border:1px solid #d6e2d1;border-radius:12px;background:#fff}
+.room-item-preview button{min-height:44px;white-space:normal;margin:4px 4px 0 0}
+.room-item-preview p{margin:4px 0;font-size:12px}
+.room-item-preview svg{width:100%;height:auto}
