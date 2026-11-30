@@ -56,7 +56,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  document.addEventListener('focusin',e=>{if(isTypingTarget(e.target)||isTypingTarget(e.relatedTarget))updateMotion();});
  document.addEventListener('focusout',e=>{if(isTypingTarget(e.target)||isTypingTarget(e.relatedTarget))queueMicrotask(updateMotion);});
  if(motionQuery.addEventListener)motionQuery.addEventListener('change',updateMotion);else motionQuery.addListener?.(updateMotion);
- let launcherKey='',nameDraft='',demoTestXP=0,roomDemo=null,collectionOpen=false,roomFilter='all';
+ let launcherKey='',nameDraft='',demoTestXP=0,roomDemo=null,collectionOpen=false,roomFilter='all',roomPreview='';
  const stickyFeedback=createCompanionFeedback({launcher,live:document.getElementById('companion-feedback-live'),dialogStatus:document.getElementById('companion-feedback-dialog'),onChange:updateMotion});
  function celebrate(kind){if(prefs?.enabled&&last?.child)stickyFeedback.show(kind);}
  function close(){if(dialog?.open)dialog.close();}
@@ -67,8 +67,8 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
  function render(input){
-  if(!input?.child){stickyFeedback.clear();close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;updateMotion();return;}
-  if(last?.child?.id!==input.child.id){stickyFeedback.clear();close();launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';
+  if(!input?.child){stickyFeedback.clear();close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';roomPreview='';host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;updateMotion();return;}
+  if(last?.child?.id!==input.child.id){stickyFeedback.clear();close();launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';roomPreview='';
    prefs=readAdventurePrefs(store(),input.child.id);view='map';demoSeen=new Set();demoXP=0;lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;
    if(demo&&input.companion?.exists){prefs={...input.companion};demoXP=input.companion.xp;
     const initial=adventureProgress(input);for(const m of [...(initial?.days.flatMap(d=>d.missions)||[]),...(initial?.undated||[])])if(m.done)demoSeen.add(m.key);}
@@ -143,9 +143,9 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    (next?'<div class="companion-next-reward"><span class="companion-next-art">'+accessoryArt(next.id)+'</span><div><strong>Neste belønning: '+next.label+'</strong><p>'+next.description+'. Låses opp ved '+next.threshold+' belønnede oppdrag i samme uke.</p></div></div>':'<p class="companion-next-reward">Du har samlet alt tilbehøret som er tilgjengelig nå!</p>')+
    '<p class="adventure-note">'+(demo?'Tilbehør og oppdrag gjelder bare denne demoen.':remote?'Tilbehør og XP synkroniseres mellom enhetene.':'Tilbehør lagres lokalt inntil felles progresjon er tilgjengelig.')+'</p></div>';
 
-  const room=activeRoom?'<div class="adventure-room"><div class="companion-room-heading"><div><p class="companion-kicker">MITT MAGISKE HJEM</p><h3>'+character.home+'</h3></div><span class="companion-owned">'+activeRoom.items.length+' samlet</span></div><div class="adventure-room-scene" data-room-theme="'+character.id+'">'+characterRoom(character.id)+characterArt(character.id,prefs.accessory,stage)+roomDecorLayers(character.id,activeRoom.items)+'</div>'+roomCollectionMarkup({room:activeRoom,figure:character.id,open:collectionOpen,filter:roomFilter,busy:Boolean(input.roomBusy),error:input.roomError,demo})+'</div>':legacyRoom;
+  const room=activeRoom?'<div class="adventure-room"><div class="companion-room-heading"><div><p class="companion-kicker">MITT MAGISKE HJEM</p><h3>'+character.home+'</h3></div><span class="companion-owned">'+activeRoom.items.length+' samlet</span></div><div class="adventure-room-scene" data-room-theme="'+character.id+'">'+characterRoom(character.id)+characterArt(character.id,prefs.accessory,stage)+roomDecorLayers(character.id,activeRoom.items)+'</div>'+roomCollectionMarkup({room:activeRoom,figure:character.id,open:collectionOpen,filter:roomFilter,previewId:roomPreview,busy:Boolean(input.roomBusy),error:input.roomError,demo})+'</div>':legacyRoom;
   const focus=document.activeElement?.closest('#child-adventure')?document.activeElement:null;
-  const selector=focus?.hasAttribute('data-room-collection')?'[data-room-collection]':focus?.dataset.roomEquip?'[data-room-equip="'+CSS.escape(focus.dataset.roomEquip)+'"]':focus?.dataset.roomFilter?'[data-room-filter="'+CSS.escape(focus.dataset.roomFilter)+'"]':focus?.dataset.demoXp?'[data-demo-xp="'+focus.dataset.demoXp+'"]':focus?.dataset.adventureFigure?'[data-adventure-figure="'+focus.dataset.adventureFigure+'"]':focus?.dataset.adventureMission?'[data-adventure-mission="'+CSS.escape(focus.dataset.adventureMission)+'"]':focus?.matches('summary')?'.adventure-undated summary':focus?.dataset.adventureDay!==undefined?'[data-adventure-day="'+focus.dataset.adventureDay+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
+  const selector=focus?.hasAttribute('data-room-collection')?'[data-room-collection]':focus?.dataset.roomPreview?'[data-room-preview="'+CSS.escape(focus.dataset.roomPreview)+'"]':focus?.dataset.roomEquip?'[data-room-equip="'+CSS.escape(focus.dataset.roomEquip)+'"]':focus?.dataset.roomFilter?'[data-room-filter="'+CSS.escape(focus.dataset.roomFilter)+'"]':focus?.dataset.demoXp?'[data-demo-xp="'+focus.dataset.demoXp+'"]':focus?.dataset.adventureFigure?'[data-adventure-figure="'+focus.dataset.adventureFigure+'"]':focus?.dataset.adventureMission?'[data-adventure-mission="'+CSS.escape(focus.dataset.adventureMission)+'"]':focus?.matches('summary')?'.adventure-undated summary':focus?.dataset.adventureDay!==undefined?'[data-adventure-day="'+focus.dataset.adventureDay+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
 
   const gained=settled&&hasXP&&lastXP!==null&&xp>lastXP;
   const levelUp=gained&&companionLevel(xp)>companionLevel(lastXP);
@@ -173,8 +173,10 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const remote=!demo&&Boolean(last.companion);
   const action=button.dataset.adventureAction;
   const activeRoom=demo?roomDemo:last.room;
-  if(activeRoom&&button.hasAttribute('data-room-collection')){collectionOpen=!collectionOpen;render(last);return;}
-  if(activeRoom&&button.dataset.roomFilter){const filter=button.dataset.roomFilter;if(filter==='all'||Object.hasOwn(ROOM_CATEGORIES,filter)){roomFilter=filter;render(last);}return;}
+  if(activeRoom&&button.hasAttribute('data-room-collection')){collectionOpen=!collectionOpen;roomPreview='';render(last);return;}
+  if(activeRoom&&button.dataset.roomFilter){const filter=button.dataset.roomFilter;if(['all','equipped','weekly'].includes(filter)||Object.hasOwn(ROOM_CATEGORIES,filter)){roomFilter=filter;roomPreview='';render(last);}return;}
+  if(activeRoom&&button.dataset.roomPreview){if(activeRoom.items.some(i=>i.item_id===button.dataset.roomPreview)){roomPreview=button.dataset.roomPreview;render(last);}return;}
+  if(activeRoom&&button.hasAttribute('data-room-preview-close')){const previous=roomPreview;roomPreview='';render(last);host.querySelector('[data-room-preview="'+CSS.escape(previous)+'"]')?.focus({preventScroll:true});return;}
   if(activeRoom&&button.dataset.roomEquip){const item=activeRoom.items.find(i=>i.item_id===button.dataset.roomEquip);if(!item||last.roomBusy||button.disabled)return;
    if(demo){roomDemo=demoRoomEquip(roomDemo,item.item_id,!item.equipped);render(last);}else onRoomAction({action:'room-equip',item:item.item_id,equipped:!item.equipped});return;
   }
