@@ -57,7 +57,8 @@ test('Family and child app have separate visible-entry points using same weather
 });
 test('Child PWA caches weather shell but not forecast API',()=>{
  const sw=read('public/barn/sw.js');
- assert.match(sw,/skoleuka-child-shell-v10/);
+ const cacheVersion=Number(sw.match(/const CACHE='skoleuka-child-shell-v(\d+)'/)?.[1]);
+ assert.ok(Number.isInteger(cacheVersion)&&cacheVersion>=10,'Child shell cache must retain or advance the post-Feide cache generation');
  assert.match(sw,/shared\/school-weather-ui\.mjs/);
  assert.match(sw,/shared\/school-weather\.css/);
  assert.match(sw,/url\.pathname\.startsWith\('\/api\/'\)/);
