@@ -759,11 +759,11 @@ test('Rejected homework and packing never trigger sticky feedback',async t=>{
  await launcher.click();await page.locator('[data-adventure-onboard="luna"]').click();
  await page.locator('#companion-dialog-close').click();
  await page.locator('#child-homework [data-child-homework]').first().click();
- await page.getByText('Endringen ble ikke lagret i familiekontoen. Prøv igjen.',{exact:true}).first().waitFor();
+ await page.locator('#child-homework-sync').filter({hasText:'Endringen ble ikke lagret i familiekontoen. Prøv igjen.'}).waitFor({state:'visible'});
  assert.equal(await launcher.getAttribute('data-feedback'),null);
  assert.equal(await page.locator('#child-homework input:checked').count(),0);
  await page.locator('#child-bag input').first().click();
- await page.getByText('Pakkestatus ble ikke delt med foreldrene. Prøv igjen.',{exact:true}).first().waitFor();
+ await page.locator('#child-status').filter({hasText:'Pakkestatus ble ikke delt med foreldrene. Prøv igjen.'}).waitFor({state:'visible'});
  assert.equal(await launcher.getAttribute('data-feedback'),null);
  assert.equal(await page.locator('#child-bag input:checked').count(),0);
  assert.deepEqual(errors,[]);
