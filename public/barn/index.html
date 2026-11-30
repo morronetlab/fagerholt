@@ -119,6 +119,11 @@
    <p id="child-helper-status" role="status" aria-live="polite"></p>
    <div id="child-helper-history" class="child-helper-history" aria-label="Tidligere hjelp"></div>
    <div id="child-helper-result" class="child-helper-result" tabindex="-1" aria-live="polite"></div>
+   <div id="child-helper-voice" class="child-helper-voice" hidden>
+    <button type="button" id="child-helper-read" class="child-outline sk-action sk-action--utility">🔊 Les opp svaret</button>
+    <button type="button" id="child-helper-stop" class="child-outline sk-action sk-action--utility" hidden>■ Stopp opplesning</button>
+    <small id="child-helper-voice-status" role="status" aria-live="polite"></small>
+   </div>
    <div id="child-helper-followup" class="child-helper-actions child-helper-followup" hidden>
     <button type="button" data-child-help="simpler" class="child-outline sk-action sk-action--utility">Forklar enklere</button>
     <button type="button" data-child-help="next" class="child-outline sk-action sk-action--utility">Et lite hint til</button>
