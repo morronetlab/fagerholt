@@ -907,30 +907,7 @@ test('All four homes fit six furnished slots and touch controls at phone and des
   const {page,errors}=await open(t,'?pair='+pair,{sharedCompanion,sharedRoom});await page.bringToFront();
   await page.locator('#companion-launcher [data-companion-figure="'+figure+'"]').waitFor();await page.locator('#companion-launcher').click();const host=page.locator('#child-adventure');await host.getByRole('button',{name:'Rommet mitt'}).click();await host.locator('[data-room-collection]').click();
   assert.equal(await host.locator('.room-decor').count(),6);assert.equal(await host.locator('[data-room-preview]').count(),6);assert.equal(await host.locator('.companion-room-art').getAttribute('data-room-theme'),figure);
-  const background=host.locator('.room-background img');await background.evaluate(img=>img.decode());assert.ok(await background.evaluate(img=>img.naturalWidth>=960));assert.match(await background.evaluate(img=>img.currentSrc),new RegExp('room-'+figure+'(?:-mobile)?\\.webp
-  for(const width of [320,390,768,1064]){
-   await page.setViewportSize({width,height:790});const m=await host.locator('.adventure-room').evaluate(el=>{const scene=el.querySelector('.adventure-room-scene'),s=scene.getBoundingClientRect();return {overflow:el.scrollWidth>el.clientWidth+1,decor:[...scene.querySelectorAll('.room-decor')].map(d=>{const b=d.getBoundingClientRect();return b.width>0&&b.left>=s.left-1&&b.right<=s.right+1&&b.top>=s.top-1&&b.bottom<=s.bottom+1;}),buttons:[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)};});
-   assert.equal(m.overflow,false,figure+' width '+width);assert.ok(m.decor.every(Boolean),figure+' clipped '+width);assert.ok(m.buttons.every(h=>h>=44));
-  }
-  await page.emulateMedia({reducedMotion:'reduce'});const effects=host.locator('.room-decor-magical .room-treasure-object');for(let i=0;i<await effects.count();i++)assert.equal(await effects.nth(i).evaluate(el=>getComputedStyle(el).animationName),'none');
-  assert.deepEqual(errors,[]);await page.close();
- }
-});
-test('Guardian room demo simulates weeks and collection without writes; reset restores original snapshot',async t=>{
- const {page,calls,errors}=await open(t,'?demo=1');await page.getByText('Åpne demomodus fra Min familie.').waitFor();
- const before=await page.evaluate(()=>JSON.stringify({...localStorage}));const requests=[];
- await page.route('**/api/child-access**',route=>{
-  const req=route.request(),url=new URL(req.url());requests.push([req.method(),url.searchParams.get('action')]);
-  if(req.method()!=='GET'||url.searchParams.get('action')!=='guardian-preview')return route.abort();
-  return route.fulfill({contentType:'application/json',body:JSON.stringify({child:{id:child,name:'Barn A',school:'fagerholt',grade:'3',group:'Rød'},year:plan.year,week:plan.week,activities:[],progress:[],packing:[],companion:{exists:true,enabled:true,figure:'flamme',accessory:'scarf',unlocked:['scarf'],xp:0},room:{year:2026,week:49,items:[]}})});
- });
- await page.route('**/demo-test-host',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><button id="open-demo">Forhåndsvis</button>'}));await page.goto(server.baseURL+'/demo-test-host');
- await page.evaluate(async({child,year,week})=>{const {initGuardianPreview}=await import('/guardian-preview.mjs');const ui=initGuardianPreview({getCloud:()=>({familyId:'family',client:{isSignedIn:()=>true,ensureSession:async()=>{},session:{access_token:'guardian-test-token'}}}),getCalendar:()=>({year,week})});document.querySelector('#open-demo').onclick=()=>ui.open({id:child,name:'Barn A'});},{child,year:plan.year,week:plan.week});
- await page.locator('#open-demo').click();const demo=page.frameLocator('iframe');await demo.locator('#companion-launcher [data-companion-figure="flamme"]').waitFor();await demo.locator('#companion-launcher').click();await demo.getByRole('button',{name:'Rommet mitt'}).click();await demo.locator('[data-room-demo="gift"]').click();await demo.locator('[data-room-collection]').click();await demo.locator('[data-room-preview="2026-w49-a"]').click();await demo.locator('[data-room-equip="2026-w49-a"]').click();await demo.locator('[data-room-decor="2026-w49-a"]').waitFor();
- await demo.locator('[data-room-demo="next"]').click();await demo.locator('[data-room-demo="gift"]').click();assert.equal(await demo.locator('[data-room-preview]').count(),4);
- await page.locator('[data-preview-reset]').click();await demo.locator('#companion-launcher [data-companion-figure="flamme"]').waitFor();await demo.locator('#companion-launcher').click();await demo.getByRole('button',{name:'Rommet mitt'}).click();await demo.locator('[data-room-collection]').click();assert.equal(await demo.locator('[data-room-preview]').count(),0);assert.deepEqual(requests,[['GET','guardian-preview']]);assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),before);assert.deepEqual(errors,[]);
-});
-));
+  const background=host.locator('.room-background img');await background.evaluate(img=>img.decode());assert.ok(await background.evaluate(img=>img.naturalWidth>=960));const src=await background.evaluate(img=>img.currentSrc);assert.ok(src.endsWith('room-'+figure+'.webp')||src.endsWith('room-'+figure+'-mobile.webp'));
   for(const width of [320,390,768,1064]){
    await page.setViewportSize({width,height:790});const m=await host.locator('.adventure-room').evaluate(el=>{const scene=el.querySelector('.adventure-room-scene'),s=scene.getBoundingClientRect();return {overflow:el.scrollWidth>el.clientWidth+1,decor:[...scene.querySelectorAll('.room-decor')].map(d=>{const b=d.getBoundingClientRect();return b.width>0&&b.left>=s.left-1&&b.right<=s.right+1&&b.top>=s.top-1&&b.bottom<=s.bottom+1;}),buttons:[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)};});
    assert.equal(m.overflow,false,figure+' width '+width);assert.ok(m.decor.every(Boolean),figure+' clipped '+width);assert.ok(m.buttons.every(h=>h>=44));
