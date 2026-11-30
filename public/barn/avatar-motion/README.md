@@ -1,0 +1,1 @@
+Upload all 48 WebP assets from skoleuka-avatar-motion-48.zip directly into this directory (not avatar-assets). 12 stages for each of Birk, Luna, Flamme and Pixel. Transparent 384x384, infinite looping, 40–48 frames, 3.6–4.32 seconds per loop. CI rejects missing, duplicate, static or finite-loop files.
