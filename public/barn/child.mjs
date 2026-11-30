@@ -7,13 +7,20 @@ import {groupColorClass,vocabularyForProfile} from '../shared/group-scope.mjs';
 import {needsHomeworkHelp} from '../shared/homework-help-eligibility.mjs';
 import {scopedHomeworkItems,scopedPackingItems,childSchoolDayDetails,
  childCheckedKey,readChildChecks,setChildCheck,homeworkItemKey} from './child-learning.mjs';
-import {renderChildQuiz,initChildQuiz} from './child-quiz.mjs';
 import {childTaskKey,checkedProgress,importCandidates} from './child-progress.mjs';
 import {packingFingerprint} from '../shared/packing-fingerprint.mjs';
-import {initChildHelper,openChildHelper} from './child-helper.mjs';
 import {activityOccurrences,activityTimeLabel} from '../shared/family-activities.mjs';
 import {contentCategoryLabel} from '../shared/content-categories.mjs';
-import {initChildAdventure} from './child-adventure.mjs';
+import {adventureProgress} from './child-adventure-core.mjs';
+const demo=new URL(location.href).searchParams.get('demo')==='1';
+const [{renderChildQuiz,initChildQuiz},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
+ import(demo?'./child-quiz.mjs?guardian-preview=v1':'./child-quiz.mjs'),
+ import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
+ import(demo?'./child-adventure.mjs?guardian-preview=v1':'./child-adventure.mjs')
+]);
+const demoData=new Map();
+const demoStorage={getItem:key=>demoData.get(key)??null,setItem:(key,value)=>demoData.set(key,String(value)),
+ removeItem:key=>demoData.delete(key)};
 
 const $=id=>document.getElementById(id);
 const KEY='skoleuka.child.device.v1';
@@ -25,11 +32,12 @@ const safeURL=raw=>{try{const u=new URL(raw);return u.protocol==='https:'?u.href
 const state={child:null,plan:null,planError:null,activities:[],municipal:null,day:0,calendar:null,session:null,installer:null,
  homework:[],bag:[],progress:null,progressBusy:false,progressError:'',
  packing:null,packingBusy:false,packingError:''};
-const adventure=initChildAdventure({host:$('child-adventure'),
+const adventure=initChildAdventure({host:$('child-adventure'),storage:demo?demoStorage:undefined,demo,
  onSelectDay:day=>{if(Number.isInteger(day)&&day>=0&&day<5){state.day=day;render();}},
  onOpenChecklist:kind=>{const target=$(kind==='homework'?'child-homework-heading':'child-bag-heading');target?.scrollIntoView({block:'start'});target?.setAttribute('tabindex','-1');target?.focus({preventScroll:true});}});
-const getToken=()=>{try{return localStorage.getItem(KEY);}catch{return null;}};
+const getToken=()=>{if(demo)return null;try{return localStorage.getItem(KEY);}catch{return null;}};
 function setToken(token){
+ if(demo)return;
  try{if(token)localStorage.setItem(KEY,token);else localStorage.removeItem(KEY);}catch{}
 }
 function status(message){$('child-status').textContent=message||'';}
@@ -37,7 +45,7 @@ const empty=message=>'<p class="child-empty">'+esc(message)+'</p>';
 const groupBadge=group=>group?'<span class="child-group '+groupColorClass(group)+'">'+esc(group)+'</span>':'';
 const packStore=()=>childCheckedKey(state.child,state.calendar.year,state.calendar.week,'bag',DAYS[state.day]);
 const homeworkStore=()=>childCheckedKey(state.child,state.calendar.year,state.calendar.week,'homework');
-const checks=key=>{try{return readChildChecks(localStorage,key);}catch{return {};}};
+const checks=key=>{try{return readChildChecks(demo?demoStorage:localStorage,key);}catch{return {};}};
 const timeline=events=>events.map(block=>
  '<div class="child-timeblock content-kind-practical">'+(block.time?'<time class="child-time">'+esc(block.time)+'</time>':'<span class="child-time">📌</span>')+
  '<div class="child-timeentries">'+block.entries.map(item=>
@@ -48,11 +56,13 @@ const timeline=events=>events.map(block=>
    (item.description?'<small>'+esc(item.description)+'</small>':'')+
    '</div>').join('')+'</div></div>').join('');
 async function get(path,{method='GET',body,token=null}={}){
+ // No demo capability, private API, or mutation can leave this transport.
+ if(demo&&(method!=='GET'||token||!/^\/api\/(plan|school-calendar)\?/.test(path)))throw Error('Demomodus er skrivebeskyttet.');
  const headers={Accept:'application/json'};
  if(token)headers.Authorization='Bearer '+token;
  if(body!==undefined)headers['Content-Type']='application/json';
  const r=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',
-  credentials:'same-origin',referrerPolicy:'no-referrer'});
+  credentials:demo?'omit':'same-origin',referrerPolicy:'no-referrer'});
  const data=await r.json().catch(()=>null);
  if(!r.ok)throw Object.assign(Error(data?.error||'Kunne ikke hente ukeplanen.'),{status:r.status});
  return data;
@@ -73,7 +83,7 @@ let confirmedToken=null;
 async function reportInstalled(fromInstallEvent=false){
  // A QR scan only activates access. Installation is confirmed when launched
  // from the standalone home-screen app or the OS fires appinstalled.
- if(!state.child||(!fromInstallEvent&&!isPresent()))return;
+ if(demo||!state.child||(!fromInstallEvent&&!isPresent()))return;
  const token=getToken();
  if(!token||token===confirmedToken||!/^[a-f0-9]{64}$/u.test(token))return;
  try{
@@ -161,10 +171,10 @@ function render(){
   oldChecks[homeworkItemKey(task)]===true;
  const homeworkDone=state.homework.filter(isDone).length;
  const imports=importCandidates(state.homework,child,calendar,state.progress,oldChecks);
- $('child-import-homework').hidden=!shared||!imports.length||state.progressBusy;
+ $('child-import-homework').hidden=demo||!shared||!imports.length||state.progressBusy;
  $('child-import-homework').textContent='Overfør '+imports.length+
   ' tidligere '+(imports.length===1?'avkrysning':'avkrysninger')+' fra denne enheten';
- $('child-homework-sync').textContent=state.progressBusy?'☁️ Lagrer lekseprogresjon …':
+ $('child-homework-sync').textContent=demo?'👁 Avkrysninger gjelder bare denne demoen.':state.progressBusy?'☁️ Lagrer lekseprogresjon …':
   state.progressError?'⚠️ '+state.progressError:
   shared?'☁️ Lekseprogresjon deles med foresatte og andre enheter.':
    '⚠️ Kun tidligere lokale avkrysninger vises. Felles lekseprogresjon kan ikke hentes akkurat nå.';
@@ -200,6 +210,7 @@ function render(){
   availability.label+'. '+availability.detail);
 }
 async function load(){
+ if(demo){if(state.child)render();return;}
  if(state.progressBusy)return; // Keep in-flight writes from being overwritten by a refresh.
  state.session=getToken();
  state.planError=null;state.progress=null;state.progressError='';state.packing=null;state.packingError='';state.municipal=null;
@@ -276,6 +287,7 @@ async function load(){
  }
 }
 async function activate(token){
+ if(demo)return;
  history.replaceState(null,'','/barn/');
  if(!/^[a-f0-9]{64}$/u.test(token)){setup('QR-koden er ugyldig.');return;}
  status('Aktiverer din ukeplan …');
@@ -286,6 +298,7 @@ async function activate(token){
  }catch(e){setup(e.message||'Be en foresatt lage en ny QR-kode.');}
 }
 function showInstall(){
+ if(demo){$('child-install-box').hidden=true;return;}
  const installed=isPresent(),box=$('child-install-box');
  box.hidden=installed||sessionStorage.getItem('child-install-dismissed')==='1';
  const ios=/iphone|ipad|ipod/iu.test(navigator.userAgent);
@@ -295,7 +308,7 @@ function showInstall(){
  $('child-install-button').hidden=ios;
 }
 window.addEventListener('beforeinstallprompt',event=>{
- event.preventDefault();state.installer=event;showInstall();
+ event.preventDefault();if(demo)return;state.installer=event;showInstall();
 });
 window.addEventListener('appinstalled',()=>{
  $('child-install-box').hidden=true;
@@ -309,6 +322,7 @@ $('child-install-button').addEventListener('click',async()=>{
  await state.installer.prompt();state.installer=null;
 });
 $('child-install-dismiss').addEventListener('click',()=>{
+ if(demo)return;
  sessionStorage.setItem('child-install-dismissed','1');$('child-install-box').hidden=true;
 });
 $('child-bag').addEventListener('change',async event=>{
@@ -320,6 +334,7 @@ $('child-bag').addEventListener('change',async event=>{
  const key=packingFingerprint({school:child.school,grade:child.grade,
   year:calendar.year,week:calendar.week,day,item});
  const previous=state.packing.get(key),completed=el.checked;
+ if(demo){state.packing.set(key,completed);render();return;}
  state.packingBusy=true;state.packing.set(key,completed);render();
  try{
   await get('/api/child-access',{method:'POST',token:session,body:{action:'set-packing',
@@ -337,6 +352,7 @@ $('child-homework').addEventListener('change',async event=>{
  if(!item||!(state.progress instanceof Map)){render();return;}
  const key=childTaskKey(state.child,state.calendar,item),previous=state.progress.get(key);
  const checked=el.checked,year=state.calendar.year,week=state.calendar.week,token=state.session;
+ if(demo){state.progress.set(key,checked);render();return;}
  state.progressBusy=true;state.progressError='';state.progress.set(key,checked);render();
  try{
   await get('/api/child-access',{method:'POST',token,
@@ -351,6 +367,7 @@ $('child-homework').addEventListener('change',async event=>{
  }finally{state.progressBusy=false;if(state.child)render();}
 });
 $('child-import-homework').addEventListener('click',async()=>{
+ if(demo)return;
  if(!(state.progress instanceof Map)||state.progressBusy||!state.child)return;
  const items=importCandidates(state.homework,state.child,state.calendar,
   state.progress,checks(homeworkStore()));
@@ -378,8 +395,8 @@ $('child-homework').addEventListener('click',event=>{
  const item=state.homework.find(x=>x.index===Number(btn.dataset.childHelpTask));
  if(item)openChildHelper(item,state.child.grade);
 });
-initChildQuiz();
-initChildHelper();
+initChildQuiz({storage:demo?demoStorage:undefined,demo});
+initChildHelper({demo});
 $('child-days').addEventListener('click',e=>{
  const button=e.target.closest('[data-child-day]');if(!button)return;
  const value=Number(button.dataset.childDay);if(value<0||value>4)return;
@@ -388,6 +405,7 @@ $('child-days').addEventListener('click',e=>{
 $('child-refresh').addEventListener('click',()=>void load());
 $('child-retry').addEventListener('click',()=>void load());
 $('child-remove').addEventListener('click',async()=>{
+ if(demo)return;
  if(!confirm('Fjerne denne enhetens tilgang? Du trenger en ny QR-kode for å bruke appen igjen.'))return;
  const token=getToken();
  $('child-remove').disabled=true;
@@ -407,7 +425,52 @@ document.addEventListener('visibilitychange',()=>{
 });
 // Re-check guardian revocations while the app stays open.
 setInterval(()=>{if(document.visibilityState==='visible'&&getToken())void load();},15*60_000);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/barn/sw.js',{scope:'/barn/'}).catch(()=>{});
-const pair=new URL(location.href).searchParams.get('pair');
-if(pair)void activate(pair);
-else void load();
+async function demoSnapshot(data){
+ const cal=familyWeekCalendar(new Date(),'Europe/Oslo'),child=data?.child;
+ if(!child?.id||!siteConfig.schools[child.school]||!/^[1-7](?:[A-F])?$/iu.test(child.grade)||
+    data.year!==cal.year||data.week!==cal.week)throw Error('Ugyldig eller utløpt demodata.');
+ state.calendar=cal;state.child=child;state.activities=Array.isArray(data.activities)?data.activities:[];
+ state.day=cal.weekday;state.progress=checkedProgress(data.progress);state.packing=checkedProgress(data.packing);
+ const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
+ try{state.plan=await get(url);}catch(error){state.plan=null;state.planError=error.message;}
+ render();
+ $('child-demo-complete').disabled=!adventureProgress(state);
+ void get('/api/school-calendar?school='+encodeURIComponent(child.school)+'&year='+cal.year+'&week='+cal.week)
+  .then(result=>{if(result?.schoolId===child.school){state.municipal=result;render();}}).catch(()=>{});
+}
+function initDemo(){
+ $('child-demo-banner').hidden=false;$('child-install-box').hidden=true;
+ $('child-remove').hidden=true;$('child-refresh').hidden=true;
+ document.querySelector('.child-brand')?.removeAttribute('href');
+ document.querySelector('link[rel="manifest"]')?.remove();
+ for(const note of document.querySelectorAll('.child-local-note')){
+  if(/Pakkestatus deles|Lekser og pakkeliste synkroniseres|Quizfremdrift lagres/.test(note.textContent))
+   note.textContent='Endringer er midlertidige og forsvinner når demoen avsluttes.';
+ }
+ $('child-demo-complete').addEventListener('click',()=>{
+  const model=adventureProgress(state);if(!model)return;
+  for(const mission of [...model.days.flatMap(day=>day.missions),...model.undated]){
+   const target=mission.kind==='homework'?state.progress:state.packing;
+   target.set(mission.key.slice(mission.kind==='homework'?9:8),true);
+  }
+  render();
+ });
+ if(window.parent===window){status('Åpne demomodus fra Min familie.');return;}
+ let received=false;
+ window.addEventListener('message',event=>{
+  if(received||event.source!==window.parent||event.origin!==location.origin||
+     event.data?.type!=='skoleuka:guardian-demo-snapshot')return;
+  received=true;
+  void demoSnapshot(event.data.snapshot).catch(()=>{state.child=null;state.progress=null;state.packing=null;
+   $('child-ready').hidden=true;status('Kunne ikke vise demodata. Avslutt demoen og prøv igjen.');});
+ });
+ status('Henter demodata …');
+ window.parent.postMessage({type:'skoleuka:guardian-demo-ready'},location.origin);
+}
+if(demo)initDemo();
+else{
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('/barn/sw.js',{scope:'/barn/'}).catch(()=>{});
+ const pair=new URL(location.href).searchParams.get('pair');
+ if(pair)void activate(pair);
+ else void load();
+}

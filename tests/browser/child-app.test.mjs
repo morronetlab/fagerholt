@@ -417,3 +417,40 @@ test('Optional Skolekompisen and adventure reuse the existing synced checklist',
  await host.getByRole('button',{name:'Prøv',exact:true}).waitFor();
  assert.deepEqual(errors,[]);
 });
+
+test('Guardian demo is isolated from existing QR session, checklist and local cosmetics',async t=>{
+ const {page,calls,errors,progress,packing}=await open(t,'?demo=1&pair='+pair);
+ await page.getByText('Åpne demomodus fra Min familie.').waitFor();
+ assert.equal(calls.length,0);
+ await page.evaluate(({session,child})=>{
+  localStorage.setItem('skoleuka.child.device.v1',session);
+  localStorage.setItem('skoleuka.child.adventure.v1.'+child,JSON.stringify({enabled:false,accessory:'scarf',unlocked:['scarf']}));
+ },{session,child});
+ const before=await page.evaluate(()=>JSON.stringify({...localStorage}));
+ await page.route('**/demo-test-host',route=>route.fulfill({contentType:'text/html',body:'<main id="host"></main>'}));
+ await page.goto(server.baseURL+'/demo-test-host');
+ await page.evaluate(({child,plan})=>{
+  const frame=document.createElement('iframe');frame.src='/barn/?demo=1';
+  window.addEventListener('message',event=>{
+   if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='skoleuka:guardian-demo-ready')
+    frame.contentWindow.postMessage({type:'skoleuka:guardian-demo-snapshot',snapshot:{
+     child:{id:child,name:'Barn A',school:'fagerholt',grade:'3',group:'Rød'},year:plan.year,week:plan.week,activities:[],progress:[],packing:[]
+    }},location.origin);
+  });
+  document.getElementById('host').append(frame);
+ },{child,plan});
+ const demo=page.frameLocator('iframe');
+ await demo.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
+ await demo.locator('#child-adventure').getByRole('button',{name:'Prøv',exact:true}).click();
+ await demo.locator('#child-homework [data-child-homework]').first().check();
+ await demo.locator('#child-bag [data-child-bag]').first().check();
+ await demo.locator('#child-demo-complete').click();
+ assert.match(await demo.locator('#child-homework-progress').innerText(),/2 av 2/);
+ assert.equal(await demo.locator('#child-remove').isVisible(),false);
+ assert.equal(await demo.locator('#child-install-box').isVisible(),false);
+ assert.equal(await demo.locator('#child-import-homework').isVisible(),false);
+ assert.equal(progress.size,0);assert.equal(packing.size,0);
+ assert.ok(calls.every(x=>!x.url.startsWith('/api/child-access')));
+ assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),before);
+ assert.deepEqual(errors,[]);
+});

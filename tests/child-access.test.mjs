@@ -129,7 +129,7 @@ function fixture({authStatus=200,planError=false}={}){
  const handler=createChildAccessHandler({env,fetchImpl,now,secret});
  const request=(action,body=null,{token=jwt,origin='https://skoleuka.no',cookie=null}={})=>
   handler(new Request('https://skoleuka.no/api/child-access'+
-    (body===null?'?action='+action+'&childId='+child+(['child','progress','packing'].includes(action)?'&year=2026&week=45':''):''),{
+    (body===null?'?action='+action+'&childId='+child+(['child','progress','packing','guardian-preview'].includes(action)?'&year=2026&week=45':''):''),{
    method:body===null?'GET':'POST',
    headers:{Origin:origin,Authorization:'Bearer '+token,...(cookie?{Cookie:cookie}:{}), ...(body!==null?{'Content-Type':'application/json'}:{})},
    body:body===null?undefined:JSON.stringify({action,...body})
@@ -435,4 +435,23 @@ test('iPadOS handoff rejects invalid cookies and cross-origin requests',async()=
   origin:'https://other.example',cookie:'__Secure-skoleuka-child-install='+('b'.repeat(64))
  })).status,403);
  assert.equal(f.devices.length,0);
+});
+
+test('Guardian preview returns a scoped, read-only snapshot without creating device sessions',async()=>{
+ const f=fixture();
+ f.progress.push({child_id:child,family_id:family,school_year:2026,school_week:45,task_key:taskKey,completed:true});
+ f.packing.push({child_id:child,family_id:family,task_key:packingKey,completed:true});
+ const response=await f.request('guardian-preview');
+ assert.equal(response.status,200);
+ const data=await response.json();
+ assert.equal(data.child.id,child);assert.equal(data.week,45);
+ assert.deepEqual(data.progress,[{key:taskKey,completed:true}]);
+ assert.deepEqual(data.packing,[{key:packingKey,completed:true}]);
+ assert.ok(data.activities.every(x=>x.child_id===null||x.child_id===child));
+ assert.equal(data.session,undefined);assert.equal(response.headers.get('set-cookie'),null);
+ assert.ok(f.calls.every(c=>c.method==='GET'));assert.equal(f.devices.length,0);assert.equal(f.pairs.length,0);
+ const denied=await f.request('guardian-preview',null,{token:'invalid'});
+ assert.equal(denied.status,403);
+ const write=await f.request('guardian-preview',{childId:child});
+ assert.ok(write.status>=400);
 });

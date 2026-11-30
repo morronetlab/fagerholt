@@ -25,6 +25,11 @@
 <header class="child-top"><a class="child-brand" href="/barn/" aria-label="Min Skoleuka hjem"><img class="child-brand-icon" src="/brand/skoleuka-icon.svg" alt="" width="40" height="40"> <span class="child-brand-title">Min Skoleuka</span></a>
  <span id="child-badge" class="child-badge">Min uke</span></header>
 <main id="child-app" class="child-shell">
+ <section id="child-demo-banner" class="child-panel" hidden aria-label="Demomodus">
+  <strong>👁 Demomodus – ingenting lagres</strong>
+  <p>Prøv lekser, pakkeliste, quiz og belønninger uten å endre barnets data.</p>
+  <button id="child-demo-complete" type="button" class="child-outline sk-action sk-action--utility" disabled>Simuler fullført uke</button>
+ </section>
  <section id="child-setup" class="child-setup" hidden>
   <span class="child-sun">☀️</span><p class="eyebrow">DIN HELT EGEN UKEPLAN</p>
   <h1>Hei! Klar for skoleuka?</h1>
@@ -117,5 +122,11 @@
  <p class="child-status" id="child-status" role="status" aria-live="polite"></p>
 </main>
 <script type="module" src="/mobile-keyboard.mjs"></script>
-<script type="module" src="/barn/child.mjs"></script>
+<script type="module">
+ const demo=new URL(location.href).searchParams.get('demo')==='1';
+ // Preview modules must not fall back to an older cached child app.
+ import(demo?'/barn/child.mjs?guardian-preview=v1':'/barn/child.mjs').catch(()=>{
+  if(demo)document.getElementById('child-status').textContent='Demoen kunne ikke lastes. Avslutt og prøv igjen.';
+ });
+</script>
 </body></html>

@@ -6,7 +6,9 @@ import {practiceKey,practiceRoundId,newPractice,restorePractice,practiceAnswer,p
 
 const $=id=>document.getElementById(id);
 let state={items:[],rounds:[],session:null,language:'',key:''},peekTimer=null;
-const store=()=>{try{if(state.key&&state.session)localStorage.setItem(state.key,JSON.stringify(state.session));}catch{}};
+let quizStorage=null,demoMode=false;
+const storage=()=>quizStorage??localStorage;
+const store=()=>{try{if(state.key&&state.session)storage().setItem(state.key,JSON.stringify(state.session));}catch{}};
 const byRound=id=>state.rounds.find(round=>practiceRoundId(round)===id);
 function hidePeek(){if(peekTimer)clearTimeout(peekTimer);peekTimer=null;$('child-quiz-preview').hidden=true;}
 function getRound(){return state.session?byRound(state.session.queue[state.session.index]):null;}
@@ -35,7 +37,7 @@ function paint(){
  $('child-quiz-next').textContent=ended?'Start på nytt':'Neste oppgave →';
  $('child-quiz-feedback').textContent=answered?
   (s.answers.at(-1)?.ok?'✅ Riktig! Bra jobbet!':'Prøv å huske: '+quizExpected(round)):
-  ended?'Økten er lagret på denne enheten.':'';
+  ended?(demoMode?'Økten gjelder bare denne demoen.':'Økten er lagret på denne enheten.'):'';
  if(round&&!answered&&!ended){
   $('child-quiz-answer').value='';
   $('child-quiz-answer').placeholder=round.kind==='vowels'?'Skriv vokalene':'Skriv ditt svar';
@@ -52,7 +54,8 @@ function saveAnswer(value){
  state.session=practiceAnswer(state.session,isQuizAnswerCorrect(round,value));
  store();hidePeek();paint();
 }
-export function initChildQuiz(){
+export function initChildQuiz({storage:provided,demo=false}={}){
+ quizStorage=provided??null;demoMode=demo;
  $('child-quiz-choose').addEventListener('click',event=>{
   const button=event.target.closest('[data-child-quiz-language]');
   if(!button)return;
@@ -62,7 +65,7 @@ export function initChildQuiz(){
   const context=state.context;
   state.key=practiceKey(context,lang,state.items);
   let saved=null;
-  try{saved=restorePractice(localStorage.getItem(state.key),state.rounds);}catch{}
+  try{saved=restorePractice(storage().getItem(state.key),state.rounds);}catch{}
   state.session=saved?.phase==='done'?newPractice(state.rounds,saved.weak):saved||newPractice(state.rounds);
   store();paint();
  });
