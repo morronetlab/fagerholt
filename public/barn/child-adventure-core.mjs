@@ -56,3 +56,13 @@ export function unlockAdventureDecor(prefs,done){
   (x==='leaf'&&done>=3)||(x==='star'&&done>=6));
  return {...prefs,unlocked};
 }
+
+export function companionSnapshot(value){
+ if(!value||typeof value.exists!=='boolean'||typeof value.enabled!=='boolean'||value.figure!=='birk'||
+  !Number.isSafeInteger(value.xp)||value.xp<0||!Array.isArray(value.unlocked))return null;
+ const unlocked=options.filter(x=>x==='scarf'||value.unlocked.includes(x));
+ if(!unlocked.includes(value.accessory))return null;
+ return {exists:value.exists,enabled:value.enabled,figure:value.figure,xp:value.xp,accessory:value.accessory,unlocked};
+}
+export const companionLevel=xp=>1+Math.floor(xp/50);
+export const missionXP=kind=>kind==='homework'?5:kind==='packing'?2:0;

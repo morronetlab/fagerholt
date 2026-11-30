@@ -73,3 +73,30 @@ jobs:
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - name: Child QR, progress and responsive regression
         run: node --test tests/browser/child-app.test.mjs tests/browser/responsive-shell.test.mjs tests/browser/family-mobile-controls.test.mjs tests/browser/tomorrow-layout.test.mjs
+
+  companion-postgres:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: companion_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d companion_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGDATABASE: companion_ci
+      PGPASSWORD: local-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run actual migration and reward authorization tests in isolated PostgreSQL
+        run: |
+          command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          psql -X -v ON_ERROR_STOP=1 -f tests/sql/companion-progress.sql
