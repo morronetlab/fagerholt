@@ -8,13 +8,20 @@ const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'
 
 
 export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{},onQuiz=()=>{},onFinale=()=>{}}){
- if(!host)return {render(){}}; // Older cached app shells must continue to work.
+ if(!host)return {render(){},close(){}}; // Older cached app shells must continue to work.
  let last=null,prefs=null,view='map',demoXP=0,demoSeen=new Set(),lastXP=null,lastAccessory=null,lastUnlocked=null,undatedOpen=false;
+ const launcher=document.getElementById('companion-launcher'),dialog=document.getElementById('companion-dialog');
+ let launcherKey='';
+ function close(){if(dialog?.open)dialog.close();}
+ launcher?.addEventListener('click',()=>{if(dialog&&!dialog.open){dialog.showModal();launcher.setAttribute('aria-expanded','true');}});
+ document.getElementById('companion-dialog-close')?.addEventListener('click',close);
+ dialog?.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
+ dialog?.addEventListener('close',()=>{launcher?.setAttribute('aria-expanded','false');if(document.activeElement===document.body&&launcher&&!launcher.hidden&&!document.querySelector('dialog[open]'))launcher.focus({preventScroll:true});});
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
  function render(input){
-  if(!input?.child){host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;return;}
-  if(last?.child?.id!==input.child.id){
+  if(!input?.child){close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;return;}
+  if(last?.child?.id!==input.child.id){close();launcherKey='';
    prefs=readAdventurePrefs(store(),input.child.id);view='map';demoSeen=new Set();demoXP=0;lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;
    if(demo&&input.companion?.exists){prefs={...input.companion};demoXP=input.companion.xp;
     const initial=adventureProgress(input);for(const m of [...(initial?.days.flatMap(d=>d.missions)||[]),...(initial?.undated||[])])if(m.done)demoSeen.add(m.key);}
@@ -28,9 +35,12 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    if(updated.unlocked.length!==prefs.unlocked.length){prefs=updated;persist();}
   }
   const character=figureFor(prefs.figure);
+  const chosen=Boolean(input.companion?.exists||prefs.chosen||prefs.enabled);
+  if(launcher){const key=chosen?character.id+':'+prefs.accessory:'unselected';if(key!==launcherKey){launcher.innerHTML=chosen?characterArt(character.id,prefs.accessory):characterArt('birk','scarf')+'<span class="companion-launcher-new" aria-hidden="true">+</span>';launcherKey=key;}launcher.dataset.figure=chosen?character.id:'';launcher.setAttribute('aria-label',chosen?'Åpne Skolekompisen '+character.name:'Velg din skolekompis');launcher.hidden=false;}
   const portrait=()=>characterLandscape(character.id)+characterArt(character.id,prefs.accessory);
   if(!prefs.enabled){
-   host.innerHTML='<div class="adventure-invite"><div class="companion-invite-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Møt '+character.name+'!</h2><p>Ta med en skolekompis på eventyr. Velg mellom fire figurer, besøk rommet ditt og lås opp tilbehør.</p><button type="button" class="child-outline companion-primary" data-adventure-action="enable" '+(input.companionBusy?'disabled':'')+'>Prøv</button><small>Helt valgfritt. Ukeplanen er alltid tilgjengelig.</small></div><div class="companion-portrait">'+portrait()+'</div></div>';
+   host.innerHTML=chosen?'<div class="adventure-invite"><div class="companion-invite-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Møt '+character.name+'!</h2><p>Fortsett eventyret med skolekompisen din.</p><button type="button" class="child-outline companion-primary" data-adventure-action="enable" '+(input.companionBusy?'disabled':'')+'>Fortsett</button></div><div class="companion-portrait">'+portrait()+'</div></div>':
+    '<section class="companion-onboarding"><p class="companion-kicker">KLAR FOR EVENTYR?</p><h2>Velg din skolekompis</h2><p>Velg den du liker best. Du kan bytte senere, og ukeplanen er alltid tilgjengelig.</p><div class="companion-character-grid">'+characters.map(c=>'<button type="button" class="child-outline companion-character-option" data-adventure-onboard="'+c.id+'" '+(input.companionBusy?'disabled':'')+'><span class="companion-character-picture">'+characterLandscape(c.id)+characterArt(c.id)+'</span><strong>'+c.name+'</strong><small>'+c.description+'</small></button>').join('')+'</div><p class="adventure-note">Helt valgfritt. Du kan lukke vinduet og velge senere.</p></section>';
    if(input.companionError)host.insertAdjacentHTML('beforeend','<p role="status" class="adventure-note">'+esc(input.companionError)+'</p>');
    return;
   }
@@ -103,12 +113,13 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   if(!button||!last?.child||!prefs)return;
   const remote=!demo&&Boolean(last.companion);
   const action=button.dataset.adventureAction;
-  if(action==='enable'||action==='disable'){if(last.companionBusy)return;if(remote){onPrefs({enabled:action==='enable'});return;}prefs={...prefs,enabled:action==='enable'};persist();render(last);}
+  if(validFigure(button.dataset.adventureOnboard)){if(last.companionBusy)return;if(remote){onPrefs({figure:button.dataset.adventureOnboard,onboard:true});return;}prefs={...prefs,figure:button.dataset.adventureOnboard,enabled:true,chosen:true};persist();render(last);}
+  else if(action==='enable'||action==='disable'){if(last.companionBusy)return;if(action==='disable')close();if(remote){onPrefs({enabled:action==='enable'});return;}prefs={...prefs,enabled:action==='enable',chosen:true};persist();render(last);}
   else if(action==='map'||action==='room'){view=action;render(last);}
   else if(validFigure(button.dataset.adventureFigure)){if(last.companionBusy)return;if(remote){onPrefs({figure:button.dataset.adventureFigure});return;}prefs={...prefs,figure:button.dataset.adventureFigure};persist();render(last);}
-  else if(action==='quiz-en'||action==='quiz-nb')onQuiz(action.slice(5));
+  else if(action==='quiz-en'||action==='quiz-nb'){close();onQuiz(action.slice(5));}
   else if(action==='finale'&&!button.disabled)onFinale();
-  else if(action==='homework'||action==='packing')onOpenChecklist(action);
+  else if(action==='homework'||action==='packing'){close();onOpenChecklist(action);}
   else if(button.dataset.adventureDay!==undefined)onSelectDay(Number(button.dataset.adventureDay));
   else if(button.dataset.adventureMission&&!last.busy){
    const model=adventureProgress(last),selected=Math.min(4,Math.max(0,last.day||0));
@@ -117,5 +128,5 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   }
   else if(prefs.unlocked.includes(button.dataset.adventureAccessory)){if(last.companionBusy)return;if(remote){onPrefs({accessory:button.dataset.adventureAccessory});return;}prefs={...prefs,accessory:button.dataset.adventureAccessory};persist();render(last);}
  });
- return {render};
+ return {render,close};
 }
