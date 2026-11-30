@@ -941,3 +941,12 @@ test('Chosen companion appears in homework help; only cosmetic ID is sent',async
  await page.locator('[data-child-help="hint"]').click();await page.locator('#child-helper-result').getByText('Prøv å finne nøkkelord.').waitFor();
  assert.equal(requests.length,1);assert.equal(requests[0].figure,'luna');assert.deepEqual(Object.keys(requests[0]).sort(),['figure','grade','mode','subject','text']);assert.doesNotMatch(JSON.stringify(requests),/Barn A|Bearer/);assert.deepEqual(errors,[]);
 });
+
+test('Guided homework dialog keeps task context, limits turns and clears on close',async t=>{
+ const {page,errors}=await open(t,'?pair='+pair);const requests=[];
+ await page.route('**/api/homework-helper',route=>{requests.push(route.request().postDataJSON());return route.fulfill({contentType:'application/json',body:JSON.stringify({help:'Hint nummer '+requests.length})});});
+ await page.locator('#child-homework [data-child-help-task="1"]').click();await page.locator('[data-child-help="hint"]').click();await page.locator('#child-helper-result').getByText('Hint nummer 1',{exact:true}).waitFor();
+ for(let n=2;n<=5;n++){await page.locator('[data-child-help="simpler"]').click();await page.locator('#child-helper-result').getByText('Hint nummer '+n,{exact:true}).waitFor();assert.deepEqual(requests[n-1].followup,{choice:'simpler',step:n,previous:'Hint nummer '+(n-1)});assert.equal(requests[n-1].text,requests[0].text);}
+ assert.equal(await page.locator('[data-child-help="next"]').isDisabled(),true);assert.equal(await page.locator('#child-helper-limit').isVisible(),true);await page.locator('[data-child-help="understood"]').click();assert.equal(requests.length,5);assert.match(await page.locator('#child-helper-status').innerText(),/Ingen lekser/);
+ await page.locator('#child-helper-close').click();await page.locator('#child-homework [data-child-help-task="1"]').click();assert.equal(await page.locator('#child-helper-history').innerText(),'');assert.equal(await page.locator('[data-child-help="hint"]').isVisible(),true);assert.deepEqual(errors,[]);
+});
