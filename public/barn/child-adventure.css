@@ -314,3 +314,16 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 .room-decor-wall{width:15%}
 .room-reward-card>span:has(.room-treasure-art){display:block;width:64px;max-width:100%;height:64px}
 .room-reward-card{min-height:122px}
+
+/* Quiet room-only effects: no pressure, countdowns, or continuous flashing. */
+.room-decor-magical .room-treasure-object{transform-box:fill-box;transform-origin:center;animation:room-magic-breathe 5s ease-in-out infinite}
+.room-decor-magical .room-treasure-art{filter:drop-shadow(0 1px 3px #f4d38b70)}
+@keyframes room-magic-breathe{0%,70%,100%{transform:translateY(0)}35%{transform:translateY(-3px)}}
+.room-teaser,.room-reunion{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px;background:#eef3e7;border:1px solid #d2dfc8;border-radius:12px}
+.room-reunion{display:block;background:#f3ecdf;border-color:#e1cfa9}
+.room-return-notice{padding:9px;border-radius:10px;background:#e2efda;color:#286b53;font-weight:750;font-size:12px}
+.room-teaser-silhouettes{display:flex;gap:5px;flex:none;width:84px}
+.room-teaser-silhouettes svg{width:40px;filter:brightness(0) opacity(.25)}
+.room-teaser strong,.room-reunion strong{font-size:13px}
+.room-teaser p,.room-reunion p{margin:4px 0 0}
+@media(prefers-reduced-motion:reduce){.room-decor-magical .room-treasure-object{animation:none!important}}

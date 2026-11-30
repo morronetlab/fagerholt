@@ -1,4 +1,4 @@
-import {schoolCalendar} from '../shared/calendar.mjs';
+import {schoolCalendar,dayDate} from '../shared/calendar.mjs';
 // Fixed, versioned first year. Never recycle identifiers to represent new objects.
 export const ROOM_CATALOG=Object.freeze([
  {
@@ -862,3 +862,8 @@ export function roomScopeUsable(scope){
  // A failed or partial parse must not be treated as a complete list.
  return Boolean(scope&&['ok','ready'].includes(scope.plan?.status)&&scope.plan.parsedFromPdf===true&&['ready','disabled'].includes(scope.plan.aiStatus)&&Array.isArray(scope.homework)&&Array.isArray(scope.packing));
 }
+
+export function roomWeekOffset(year,week){return Math.round((Date.parse(dayDate(year,week,0)+'T00:00:00Z')-Date.UTC(2026,10,30))/604800000);}
+export const isReturnWeek=(year,week)=>weeklyRoomItems(year,week).length>0&&roomWeekOffset(year,week)%4===3;
+export function nextRoomWeek(year,week){const date=new Date(dayDate(year,week,0)+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+7);return roomWeek(date);}
+export function returningRoomItem(room){if(!isReturnWeek(room.year,room.week))return null;const owned=new Set(room.items.map(i=>i.item_id));return ROOM_CATALOG.find(i=>i.year!==undefined&&(i.year<room.year||i.year===room.year&&i.week<room.week)&&!owned.has(i.id))||null;}

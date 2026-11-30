@@ -222,6 +222,21 @@ begin
  if (select xp from public.child_companion_profiles where child_id=c)<>xp_before then raise exception 'Room changed XP';end if;
 end;$$;
 reset role;
+\ir ../../supabase/child_room_return_v1.sql
+do $$begin
+ if has_table_privilege('anon','public.child_room_returns','SELECT') or has_function_privilege('authenticated','public.claim_child_room_week(uuid,uuid,uuid,integer,integer,text[],text[],boolean)','EXECUTE') then raise exception 'Unexpected return grant';end if;
+end;$$;
+set role service_role;
+do $$
+declare c uuid:='00000000-0000-4000-8000-000000000001'; f uuid:='00000000-0000-4000-8000-000000000010'; d uuid:='00000000-0000-4000-8000-000000000003'; result jsonb;
+begin
+ result:=public.claim_child_room_week(c,f,d,2026,52,array[]::text[],array[]::text[],true);
+ if result->>'return_item'<>'2026-w51-a' then raise exception 'Wrong return item %',result;end if;
+ result:=public.claim_child_room_week(c,f,d,2026,52,array[]::text[],array[]::text[],true);
+ if result->>'return_item' is not null or (select count(*) from public.child_room_returns where child_id=c)<>1 then raise exception 'Return replay';end if;
+ if (select count(*) from public.child_room_items where child_id=c and item_id like '2026-w52-%')<>2 then raise exception 'Ordinary rewards lost';end if;
+end;$$;
+reset role;
 delete from public.children where id='00000000-0000-4000-8000-000000000002';
 delete from public.children where id='00000000-0000-4000-8000-000000000001';
 do $$begin
@@ -229,3 +244,5 @@ do $$begin
 end;$$;
 
 do $$begin if exists(select 1 from public.child_room_items) then raise exception 'Room deletion cascade failed';end if;end;$$;
+
+do $$begin if exists(select 1 from public.child_room_returns) then raise exception 'Return cascade failed';end if;end;$$;

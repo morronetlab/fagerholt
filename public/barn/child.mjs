@@ -17,7 +17,7 @@ const demo=new URL(location.href).searchParams.get('demo')==='1';
 const [{renderChildQuiz,initChildQuiz,startAdventureQuiz},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v2':'./child-quiz.mjs'),
  import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
- import(demo?'./child-adventure.mjs?guardian-preview=v21':'./child-adventure.mjs')
+ import(demo?'./child-adventure.mjs?guardian-preview=v22':'./child-adventure.mjs')
 ]);
 const demoData=new Map();
 const demoStorage={getItem:key=>demoData.get(key)??null,setItem:(key,value)=>demoData.set(key,String(value)),
@@ -105,7 +105,7 @@ async function updateRoom(patch){
  try{
   const response=await get('/api/child-access',{method:'POST',token:session,body:patch});
   if(!current())return;
-  const next=roomSnapshot({year:response.year??state.room.year,week:response.week??state.room.week,items:response.items});
+  const next=roomSnapshot({year:response.year??state.room.year,week:response.week??state.room.week,items:response.items,return_item:response.return_item});
   if(!next)throw Error('Samlingen kunne ikke oppdateres.');
   const newItems=next.items.length>state.room.items.length;
   state.room=next;if(newItems)adventure.celebrate('reward');
@@ -122,12 +122,12 @@ function syncCompanion(patch={},bonus=null){
   try{
    let legacy;
    if(!state.companion.exists){try{legacy=readAdventurePrefs(localStorage,id);}catch{}}
-   const response=await get('/api/child-access',{method:'POST',token:session,body:bonus?{action:'companion-bonus',...bonus,displayYear:year,displayWeek:week}:{action:'companion-sync',year,week,...patch,legacy}});
+   const response=await get('/api/child-access',{method:'POST',token:session,body:bonus?{action:'companion-bonus',...bonus,displayYear:year,displayWeek:week}:{action:'companion-sync',year,week,...patch,legacy,...(state.room?{roomEnabled:true}:{})}});
    if(!current())return;
    const next=companionSnapshot(response.companion);
    if(!next?.exists)throw Error('Ugyldig progresjon');
    if(bonus&&next.xp>state.companion.xp)adventure.celebrate(bonus.bonus==='finale'?'finale':'quiz');
-   state.companion={...next,...(next.name===undefined&&state.companion?.name!==undefined?{name:state.companion.name}:{})};if(response.bonus)state.bonus=response.bonus;
+   state.companion={...next,...(next.name===undefined&&state.companion?.name!==undefined?{name:state.companion.name}:{})};if(response.bonus)state.bonus=response.bonus;if(response.room){const room=roomSnapshot(response.room);if(room){if(room.items.length>(state.room?.items.length||0))adventure.celebrate('reward');state.room=room;}}
    if(!response.verified)state.companionError='Belønninger oppdateres når ukeplanen er tilgjengelig.';
    return true;
   }catch{if(current())state.companionError='Kunne ikke synkronisere skolekompisen. Prøv å oppdatere ukeplanen.';return false;}

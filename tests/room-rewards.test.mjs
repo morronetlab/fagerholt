@@ -39,3 +39,10 @@ test('Room collection filters untrusted objects, owns permanently, equips one pe
  room=demoRoomEquip(room,'2026-w49-a',false);assert.doesNotMatch(roomDecorLayers('luna',room.items),/2026-w49-a/);assert.equal(room.items.length,3);
  assert.match(roomCollectionMarkup({room,open:true,demo:true}),/Mine skatter · 3 samlet/);assert.doesNotMatch(roomCollectionMarkup({room,open:true}),/data-room-demo/);
 });
+
+import {isReturnWeek,nextRoomWeek} from '../public/barn/room-rewards-core.mjs';
+test('Every fourth campaign week is a return week, no additional assignments; demo return is idempotent',()=>{
+ assert.equal(isReturnWeek(2026,52),true);assert.equal(isReturnWeek(2027,3),true);assert.equal(isReturnWeek(2026,51),false);assert.deepEqual([nextRoomWeek(2026,53).year,nextRoomWeek(2026,53).week],[2027,1]);
+ let room={year:2026,week:52,items:[]};room=demoRoomClaim(room,{done:1,total:1,verified:true});assert.equal(room.items.length,3);assert.equal(room.returnItem,'2026-w49-a');room=demoRoomClaim(room,{done:1,total:1,verified:true});assert.equal(room.items.length,3);
+ assert.match(roomCollectionMarkup({room}),/Gjensynsuke/);assert.match(roomCollectionMarkup({room}),/Nye skatter neste uke/);
+});
