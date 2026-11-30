@@ -11,7 +11,7 @@ test('Server snapshot, level and fixed mission XP',()=>{
  assert.equal(companionSnapshot({...base,accessory:'star'}),null);
 });
 test('Migration declares service-only access, atomic ledger and deletion cascade',()=>{
- const sql=readFileSync(new URL('../supabase/companion_progress_v1.sql',import.meta.url),'utf8');
+ const sql=readFileSync(new URL('../supabase/migrations/20261130092234_child_companion_progress_v1.sql',import.meta.url),'utf8');
  assert.match(sql,/primary key\(child_id,school_year,school_week,kind,task_key\)/i);
  assert.match(sql,/for update/i);assert.match(sql,/on conflict do nothing/i);
  assert.match(sql,/security invoker/i);assert.match(sql,/from public,anon,authenticated/i);
