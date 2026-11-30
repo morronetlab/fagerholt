@@ -126,7 +126,7 @@
  const demo=new URL(location.href).searchParams.get('demo')==='1';
  // Preview modules must not fall back to an older cached child app.
  import(demo?'/barn/child.mjs?guardian-preview=v1':'/barn/child.mjs').catch(()=>{
-  if(demo)document.getElementById('child-status').textContent='Demoen kunne ikke lastes. Avslutt og prøv igjen.';
+  document.getElementById('child-status').textContent=demo?'Demoen kunne ikke lastes. Avslutt og prøv igjen.':'Appen kunne ikke lastes. Oppdater siden og prøv igjen.';
  });
 </script>
 </body></html>

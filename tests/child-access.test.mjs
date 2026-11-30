@@ -134,7 +134,7 @@ function fixture({authStatus=200,planError=false}={}){
    headers:{Origin:origin,Authorization:'Bearer '+token,...(cookie?{Cookie:cookie}:{}), ...(body!==null?{'Content-Type':'application/json'}:{})},
    body:body===null?undefined:JSON.stringify({action,...body})
   }));
- return {request,pairs,devices,calls,progress,packing};
+ return {request,handler,pairs,devices,calls,progress,packing};
 }
 test('A confirmed guardian may mint one-use 10-minute QR; data and QR SVG never expose service key',async()=>{
  const f=fixture(),r=await f.request('create',{childId:child});
@@ -454,4 +454,13 @@ test('Guardian preview returns a scoped, read-only snapshot without creating dev
  assert.equal(denied.status,403);
  const write=await f.request('guardian-preview',{childId:child});
  assert.ok(write.status>=400);
+});
+
+test('Guardian preview rejects a child outside guardian RLS before reading private progress',async()=>{
+ const f=fixture();
+ const r=await f.handler(new Request('https://skoleuka.no/api/child-access?action=guardian-preview&childId='+other+'&year=2026&week=45',
+  {headers:{Origin:'https://skoleuka.no',Authorization:'Bearer '+jwt}}));
+ assert.equal(r.status,403);
+ assert.ok(f.calls.every(c=>c.path==='/auth/v1/user'||c.path==='/rest/v1/children'));
+ assert.equal(f.devices.length,0);
 });

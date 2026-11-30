@@ -418,7 +418,7 @@ test('Optional Skolekompisen and adventure reuse the existing synced checklist',
  assert.deepEqual(errors,[]);
 });
 
-test('Guardian demo is isolated from existing QR session, checklist and local cosmetics',async t=>{
+test('Guardian demo uses a disposable snapshot and never alters existing QR, quiz or checklist data',async t=>{
  const {page,calls,errors,progress,packing}=await open(t,'?demo=1&pair='+pair);
  await page.getByText('Åpne demomodus fra Min familie.').waitFor();
  assert.equal(calls.length,0);
@@ -427,18 +427,33 @@ test('Guardian demo is isolated from existing QR session, checklist and local co
   localStorage.setItem('skoleuka.child.adventure.v1.'+child,JSON.stringify({enabled:false,accessory:'scarf',unlocked:['scarf']}));
  },{session,child});
  const before=await page.evaluate(()=>JSON.stringify({...localStorage}));
- await page.route('**/demo-test-host',route=>route.fulfill({contentType:'text/html',body:'<main id="host"></main>'}));
+ const previewRequests=[],helperRequests=[];
+ await page.route('**/api/child-access**',route=>{
+  const req=route.request(),url=new URL(req.url());
+  previewRequests.push({method:req.method(),action:url.searchParams.get('action'),token:req.headers().authorization});
+  if(req.method()!=='GET'||url.searchParams.get('action')!=='guardian-preview')return route.abort();
+  assert.equal(url.searchParams.get('childId'),child);
+  assert.equal(url.searchParams.get('year'),String(plan.year));
+  assert.equal(url.searchParams.get('week'),String(plan.week));
+  return route.fulfill({contentType:'application/json',body:JSON.stringify({
+   child:{id:child,name:'Barn A',school:'fagerholt',grade:'3',group:'Rød'},
+   year:plan.year,week:plan.week,activities:[],progress:[],packing:[]
+  })});
+ });
+ await page.route('**/api/homework-helper',route=>{helperRequests.push(route.request().method());return route.abort();});
+ await page.route('**/demo-test-host',route=>route.fulfill({contentType:'text/html',body:
+  '<link rel="stylesheet" href="/family-look.css"><button id="open-demo">Forhåndsvis barneappen</button>'}));
  await page.goto(server.baseURL+'/demo-test-host');
- await page.evaluate(({child,plan})=>{
-  const frame=document.createElement('iframe');frame.src='/barn/?demo=1';
-  window.addEventListener('message',event=>{
-   if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='skoleuka:guardian-demo-ready')
-    frame.contentWindow.postMessage({type:'skoleuka:guardian-demo-snapshot',snapshot:{
-     child:{id:child,name:'Barn A',school:'fagerholt',grade:'3',group:'Rød'},year:plan.year,week:plan.week,activities:[],progress:[],packing:[]
-    }},location.origin);
-  });
-  document.getElementById('host').append(frame);
+ await page.evaluate(async({child,plan})=>{
+  const {initGuardianPreview}=await import('/guardian-preview.mjs');
+  const cloud={familyId:'family',client:{isSignedIn:()=>true,ensureSession:async()=>{},
+   session:{access_token:'guardian-test-token'}}};
+  const ui=initGuardianPreview({getCloud:()=>cloud,getCalendar:()=>({year:plan.year,week:plan.week})});
+  document.getElementById('open-demo').addEventListener('click',()=>ui.open({id:child,name:'Barn A'}));
  },{child,plan});
+ await page.getByRole('button',{name:'Forhåndsvis barneappen'}).click();
+ const dialog=page.getByRole('dialog',{name:'Demomodus'});
+ await dialog.waitFor();
  const demo=page.frameLocator('iframe');
  await demo.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  await demo.locator('#child-adventure').getByRole('button',{name:'Prøv',exact:true}).click();
@@ -446,11 +461,29 @@ test('Guardian demo is isolated from existing QR session, checklist and local co
  await demo.locator('#child-bag [data-child-bag]').first().check();
  await demo.locator('#child-demo-complete').click();
  assert.match(await demo.locator('#child-homework-progress').innerText(),/2 av 2/);
+ await demo.locator('#child-adventure').getByRole('button',{name:'Rommet mitt'}).click();
+ assert.equal(await demo.locator('[data-adventure-accessory="leaf"]').isDisabled(),false);
+ await demo.locator('[data-adventure-accessory="leaf"]').click();
+ await demo.locator('[data-child-quiz-language="en"]').click();
+ await demo.locator('#child-quiz-game').waitFor({state:'visible'});
+ await demo.locator('[data-child-help-task]').first().click();
+ await demo.locator('[data-child-help="hint"]').click();
+ assert.match(await demo.locator('#child-helper-status').innerText(),/ingen AI-forespørsel/);
+ await demo.locator('#child-helper-close').click();
  assert.equal(await demo.locator('#child-remove').isVisible(),false);
  assert.equal(await demo.locator('#child-install-box').isVisible(),false);
  assert.equal(await demo.locator('#child-import-homework').isVisible(),false);
  assert.equal(progress.size,0);assert.equal(packing.size,0);
- assert.ok(calls.every(x=>!x.url.startsWith('/api/child-access')));
+ assert.deepEqual(previewRequests,[{method:'GET',action:'guardian-preview',token:'Bearer guardian-test-token'}]);
+ assert.deepEqual(helperRequests,[]);
+ assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),before);
+ await dialog.getByRole('button',{name:'Nullstill demo'}).click();
+ await demo.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
+ await demo.locator('#child-adventure').getByRole('button',{name:'Prøv',exact:true}).waitFor();
+ assert.match(await demo.locator('#child-homework-progress').innerText(),/0 av 2/);
+ assert.equal(await demo.locator('#child-quiz-game').isVisible(),false);
+ await dialog.getByRole('button',{name:'Avslutt demo'}).click();
+ assert.equal(await page.locator('iframe').count(),0);
  assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),before);
  assert.deepEqual(errors,[]);
 });
