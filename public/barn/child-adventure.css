@@ -283,3 +283,12 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 @media(max-width:650px){#child-app #companion-launcher.companion-launcher{width:112px;height:112px}#child-app #companion-launcher[data-launcher-mode=welcome]{width:214px;height:74px}#child-ready:has(#companion-launcher:not([hidden])){padding-bottom:130px}}
 @media(max-width:360px){#child-app #companion-launcher.companion-launcher{width:100px;height:100px}#child-app #companion-launcher[data-launcher-mode=welcome]{width:200px;height:72px}.companion-welcome-art{flex-basis:52px;width:52px;height:52px}}
 #child-app #companion-launcher.companion-launcher[hidden]{display:none}
+
+/* Distinct homes have structural resting surfaces at different heights. */
+.adventure-room-scene[data-room-theme=birk]{background:#9e7a4e}
+.adventure-room-scene[data-room-theme=luna]{background:#8285a9}
+.adventure-room-scene[data-room-theme=flamme]{background:#956b62}
+.adventure-room-scene[data-room-theme=pixel]{background:#6d92a5}
+.adventure-room-scene[data-room-theme=luna] .adventure-mascot{bottom:19%}
+.adventure-room-scene[data-room-theme=flamme] .adventure-mascot,.adventure-room-scene[data-room-theme=pixel] .adventure-mascot{bottom:13%}
+.adventure-room-scene[data-room-theme=birk] .adventure-mascot{bottom:12%}
