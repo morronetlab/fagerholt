@@ -12,14 +12,15 @@ export function roomSnapshot(value){
   const on=row.equipped===true&&!equipped.has(item.slot);if(on)equipped.add(item.slot);
   items.push({item_id:item.id,slot:item.slot,equipped:on});
  }
- return {year:value.year,week:value.week,items,...(items.some(i=>i.item_id===value.return_item)?{returnItem:value.return_item}:{}),...(value.demoReturned===true?{demoReturned:true}:{})};
+ return {year:value.year,week:value.week,items,...(items.some(i=>i.item_id===value.return_item)?{returnItem:value.return_item}:{}),...(Array.isArray(value.demoReturnWeeks)?{demoReturnWeeks:[...value.demoReturnWeeks]}:{})};
 }
 export function demoRoomClaim(room,progress){
  const items=earnedRoomItems(room.year,room.week,progress),owned=new Set(room.items.map(x=>x.item_id));
  const next={...room,items:[...room.items,...items.filter(i=>!owned.has(i.id)).map(i=>({item_id:i.id,slot:i.slot,equipped:false}))]};
- if(progress.verified&&progress.done===progress.total&&isReturnWeek(room.year,room.week)&&!room.demoReturned){
+ const key=room.year+'-'+room.week;
+ if(progress.verified&&progress.done===progress.total&&isReturnWeek(room.year,room.week)&&!room.demoReturnWeeks?.includes(key)){
   const returning=returningRoomItem(next);
-  if(returning){next.items.push({item_id:returning.id,slot:returning.slot,equipped:false});next.demoReturned=true;next.returnItem=returning.id;}
+  if(returning){next.items.push({item_id:returning.id,slot:returning.slot,equipped:false});next.demoReturnWeeks=[...(room.demoReturnWeeks||[]),key];next.returnItem=returning.id;}
  }
  return next;
 }
@@ -32,7 +33,7 @@ export function roomDecorLayers(figure,items){
   const owned=items.find(i=>i.slot===slot&&i.equipped);
   if(!owned)return '';
   const item=ROOM_CATALOG.find(i=>i.id===owned.item_id);if(!item)return '';
-  return '<span class="room-decor room-decor-'+slot+(item.threshold===100?' room-decor-magical':'')+'" data-room-decor="'+item.id+'" style="--room-x:'+x/4.8+'%;--room-y:'+y/3+'%" role="img" aria-label="'+esc(item.name)+'">'+treasureArt(item.id,figure)+'</span>';
+  return '<span class="room-decor room-decor-'+slot+(item.threshold===100?' room-decor-magical':'')+'" data-room-decor="'+item.id+'" role="img" aria-label="'+esc(item.name)+'">'+treasureArt(item.id,figure)+'</span>';
  }).join('');
 }
 export function roomCollectionMarkup({room,figure='birk',open=false,filter='all',busy=false,error='',demo=false}){

@@ -184,7 +184,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   }
   if(demo&&roomDemo&&button.dataset.roomDemo){
    if(button.dataset.roomDemo==='gift'){roomDemo=demoRoomClaim(roomDemo,{done:1,total:1,verified:true});}
-   else{const current=new Date(dayDate(roomDemo.year,roomDemo.week,0)+'T12:00:00Z');current.setUTCDate(current.getUTCDate()+(button.dataset.roomDemo==='next'?7:-7));const w=roomWeek(current);if(ROOM_CATALOG.some(i=>i.year===w.year&&i.week===w.week))roomDemo={...roomDemo,year:w.year,week:w.week,demoReturned:false,returnItem:undefined};}
+   else{const current=new Date(dayDate(roomDemo.year,roomDemo.week,0)+'T12:00:00Z');current.setUTCDate(current.getUTCDate()+(button.dataset.roomDemo==='next'?7:-7));const w=roomWeek(current);if(ROOM_CATALOG.some(i=>i.year===w.year&&i.week===w.week))roomDemo={...roomDemo,year:w.year,week:w.week,returnItem:undefined};}
    render(last);return;
   }
   if(button.dataset.demoXp!==undefined){

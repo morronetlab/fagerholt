@@ -17,7 +17,7 @@ const demo=new URL(location.href).searchParams.get('demo')==='1';
 const [{renderChildQuiz,initChildQuiz,startAdventureQuiz},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v2':'./child-quiz.mjs'),
  import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
- import(demo?'./child-adventure.mjs?guardian-preview=v22':'./child-adventure.mjs')
+ import(demo?'./child-adventure.mjs?guardian-preview=v23':'./child-adventure.mjs')
 ]);
 const demoData=new Map();
 const demoStorage={getItem:key=>demoData.get(key)??null,setItem:(key,value)=>demoData.set(key,String(value)),
@@ -102,6 +102,8 @@ async function updateRoom(patch){
  const generation=companionGeneration,session=state.session,id=state.child.id;
  const current=()=>generation===companionGeneration&&state.child?.id===id&&state.session===session;
  state.roomBusy=true;state.roomError='';render();
+ const run=async()=>{
+ if(!current())return;
  try{
   const response=await get('/api/child-access',{method:'POST',token:session,body:patch});
   if(!current())return;
@@ -111,6 +113,8 @@ async function updateRoom(patch){
   state.room=next;if(newItems)adventure.celebrate('reward');
  }catch(error){if(current())state.roomError=error.message||'Kunne ikke oppdatere samlingen.';}
  finally{if(current()){state.roomBusy=false;render();}}
+ };
+ companionQueue=companionQueue.then(run,run);return companionQueue;
 }
 function syncCompanion(patch={},bonus=null){
  if(demo||!state.companion||!state.child||!state.session||!state.calendar)return Promise.resolve(false);

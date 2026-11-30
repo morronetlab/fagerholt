@@ -46,3 +46,5 @@ test('Every fourth campaign week is a return week, no additional assignments; de
  let room={year:2026,week:52,items:[]};room=demoRoomClaim(room,{done:1,total:1,verified:true});assert.equal(room.items.length,3);assert.equal(room.returnItem,'2026-w49-a');room=demoRoomClaim(room,{done:1,total:1,verified:true});assert.equal(room.items.length,3);
  assert.match(roomCollectionMarkup({room}),/Gjensynsuke/);assert.match(roomCollectionMarkup({room}),/Nye skatter neste uke/);
 });
+
+test('Returning to a simulated reunion week does not grant a second return',()=>{let room={year:2026,week:52,items:[]};room=demoRoomClaim(room,{done:1,total:1,verified:true});assert.equal(room.items.length,3);room={...room,year:2027,week:1};room=demoRoomClaim(room,{done:1,total:1,verified:true});room={...room,year:2026,week:52};room=demoRoomClaim(room,{done:1,total:1,verified:true});assert.equal(room.items.length,5);});
