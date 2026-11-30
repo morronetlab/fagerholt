@@ -3,10 +3,17 @@ import {createHash} from 'node:crypto';
 import {getStore} from '@netlify/blobs';
 const HEADERS={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const respond=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:HEADERS});
+const PERSONALITIES=Object.freeze({birk:'Tålmodig og praktisk; bruk konkrete, hverdagslige begreper.',luna:'Rolig og tydelig; del forklaringen i små steg.',flamme:'Leken og oppmuntrende; bruk enkel, energisk formulering uten konkurranse eller press.',pixel:'Logisk og kreativ; fremhev mønstre eller struktur uten å gi løsningen.'});
+export function homeworkPedagogy(grade,figure){
+ const n=Number.parseInt(grade,10);
+ const level=n<=2?'1.–2. trinn: korte, svært enkle setninger, én ting om gangen.':n<=4?'3.–4. trinn: enkle fagord forklart i kontekst, korte steg.':'5.–7. trinn: presise fagord og forklaringer som støtter selvstendig tenkning.';
+ return level+(Object.hasOwn(PERSONALITIES,figure)?' Stil: '+PERSONALITIES[figure]:'')+' Stilen endrer aldri de pedagogiske sikkerhetsreglene. Du er et AI-verktøy, ikke en virkelig venn eller person. Ikke oppfordre til hemmelighold eller følelsesmessig avhengighet.';
+}
 const validGrade=s=>/^[1-7](?:[A-F])?$/.test(s);
 export function validHomeworkRequest(body){
  return body&&typeof body==='object'&&!Array.isArray(body)
  &&['explain','hint'].includes(body.mode)
+ &&(body.figure===undefined||(typeof body.figure==='string'&&Object.hasOwn(PERSONALITIES,body.figure)))
  &&typeof body.grade==='string'&&validGrade(body.grade)
  &&typeof body.text==='string'&&body.text.trim().length>=5&&body.text.length<=700
  &&typeof body.subject==='string'&&body.subject.length<=80
@@ -48,7 +55,7 @@ export function createHomeworkHelperHandler({fetchImpl=fetch,env=process.env,sto
     headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},
     signal:AbortSignal.timeout(18000),
     body:JSON.stringify({model:env.OPENAI_MODEL||'gpt-4.1-mini',store:false,max_output_tokens:400,
-     input:[{role:'system',content:[{type:'input_text',text:SYSTEM}]},
+     input:[{role:'system',content:[{type:'input_text',text:SYSTEM+'\n'+homeworkPedagogy(body.grade,body.figure)}]},
       {role:'user',content:[{type:'input_text',text:JSON.stringify({klassetrinn:body.grade,fag:body.subject,oppgave:body.text,hjelpetype:body.mode})}]}]})
    });
    if(!response.ok)throw Error('Model response '+response.status);

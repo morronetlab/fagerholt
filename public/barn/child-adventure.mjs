@@ -213,5 +213,5 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   }
   else if(prefs.unlocked.includes(button.dataset.adventureAccessory)){if(last.companionBusy)return;if(remote){onPrefs({accessory:button.dataset.adventureAccessory});return;}prefs={...prefs,accessory:button.dataset.adventureAccessory};persist();render(last);}
  });
- return {render,close,celebrate};
+ return {render,close,celebrate,helperCompanion:()=>prefs?.enabled?{figure:prefs.figure,name:prefs.name,enabled:true,xp:(last?.busy||last?.companionBusy)&&lastXP!==null?lastXP:demo?demoXP+(last?.demoBonusXP||0)+demoTestXP:(last?.companion?.xp||0)}:null};
 }
