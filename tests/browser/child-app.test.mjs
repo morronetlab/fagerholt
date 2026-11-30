@@ -49,7 +49,7 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
    assert.equal(route.request().headers().authorization,'Bearer '+session);
    assert.equal(body.xp,undefined);
    const profile=sharedCompanion.profile;
-   if(body.figure){if(!body.onboard||!profile.exists)profile.figure=body.figure;if(body.onboard){profile.exists=true;profile.enabled=true;}return route.fulfill({contentType:'application/json',body:JSON.stringify({companion:profile,verified:true})});}
+   if(body.figure){if(!body.onboard||!profile.exists){profile.figure=body.figure;if(body.onboard)profile.name=body.name||'';}if(body.onboard){profile.exists=true;profile.enabled=true;}return route.fulfill({contentType:'application/json',body:JSON.stringify({companion:profile,verified:true})});}
    profile.exists=true;
    if(typeof body.enabled==='boolean')profile.enabled=body.enabled;
    if(profile.enabled){
@@ -426,6 +426,9 @@ test('Optional Skolekompisen and adventure reuse the existing synced checklist',
  await host.locator('[data-adventure-onboard="birk"]').click();
  await host.getByRole('heading',{name:'Hei, jeg er Birk!'}).waitFor();
  assert.equal(await host.locator('[data-adventure-day]').count(),5);
+ await host.locator('[data-adventure-day="0"]').click();
+ assert.equal(await host.locator('.adventure-mission-list[aria-label="Ukens oppdrag"] li').count(),3);
+ assert.equal(await host.getByRole('button',{name:'Vis pakkeliste'}).count(),0);
  await host.locator('[data-adventure-day="4"]').click();
  assert.match(await host.locator('.adventure-missions').innerText(),/Les en bok/);
  assert.doesNotMatch(await host.innerText(),/hemmelige lekse/);
@@ -436,9 +439,11 @@ test('Optional Skolekompisen and adventure reuse the existing synced checklist',
  assert.equal([...progress.values()].filter(Boolean).length,1);
  await host.getByRole('button',{name:'Rommet mitt'}).click();
  assert.equal(await host.locator('[data-adventure-accessory="leaf"]').isDisabled(),true);
- await host.getByRole('button',{name:'Skjul eventyret'}).click();
+ assert.equal(await host.getByRole('button',{name:'Skjul eventyret'}).count(),0);
+ assert.equal(await host.locator('[data-adventure-figure]').count(),0);
+ await page.locator('#companion-dialog-close').click();
  await page.locator('#companion-launcher').click();
- await host.getByRole('button',{name:'Fortsett',exact:true}).waitFor();
+ await host.getByRole('heading',{name:'Hei, jeg er Birk!'}).waitFor();
  assert.deepEqual(errors,[]);
 });
 
@@ -510,6 +515,7 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await demo.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  await demo.locator('#companion-launcher').click();
  await demo.locator('[data-adventure-onboard="birk"]').click();
+ assert.equal(await demo.locator('[data-adventure-action="finale"]').isDisabled(),true);
  await demo.locator('[data-adventure-day="4"]').click();
  const demoTask=demo.locator('[data-adventure-mission^="homework:"]').first();
  await demoTask.click();
@@ -548,10 +554,10 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await demo.locator('#child-adventure').getByRole('button',{name:'Rommet mitt'}).click();
  assert.equal(await demo.locator('[data-adventure-accessory="leaf"]').isDisabled(),false);
  await demo.locator('[data-adventure-accessory="leaf"]').click();
- await demo.locator('[data-adventure-figure="luna"]').click();
- await demo.locator('#child-adventure').getByRole('heading',{name:'Hei, jeg er Luna!'}).waitFor();
+ assert.equal(await demo.locator('[data-adventure-figure]').count(),0);
+ await demo.locator('#child-adventure').getByRole('heading',{name:'Hei, jeg er Birk!'}).waitFor();
  assert.match(await demo.locator('#child-adventure').innerText(),/37 XP/);
- assert.equal(await demo.locator('.adventure-room-scene [data-companion-figure="luna"][data-birk-accessory="leaf"]').count(),1);
+ assert.equal(await demo.locator('.adventure-room-scene [data-birk-accessory="leaf"]').count(),1);
  await demo.locator('#companion-dialog-close').click();
  await demo.locator('[data-child-quiz-language="en"]').click();
  await demo.locator('#child-quiz-game').waitFor({state:'visible'});
@@ -592,24 +598,19 @@ test('Persistent companion earns once and restores profile on another device',as
  await a.page.waitForFunction(()=>document.querySelector('#child-adventure')?.textContent.includes('Nivå 1 · 5 XP'));
  assert.match(await adventure.locator('.companion-feedback').textContent(),/\+5 XP/);
  await task.uncheck();
- await a.page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-action="disable"]')?.disabled);
+ await a.page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-accessory="scarf"]')?.disabled);
  await task.check();
- await a.page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-action="disable"]')?.disabled);
+ await a.page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-accessory="scarf"]')?.disabled);
  assert.equal(sharedCompanion.profile.xp,5);
  await a.page.locator('#companion-launcher').click();
  await adventure.getByRole('button',{name:'Rommet mitt'}).click();
- for(const figure of ['luna','flamme','pixel']){
-  const option=adventure.locator('[data-adventure-figure="'+figure+'"]');
-  await option.click();await a.page.waitForFunction(id=>document.querySelector('.adventure-card')?.dataset.companionTheme===id,figure);
-  assert.equal(await option.getAttribute('aria-pressed'),'true');
-  assert.match(await adventure.innerText(),/Nivå 1 · 5 XP/);
- }
+ assert.equal(await adventure.locator('[data-adventure-figure]').count(),0);
  const b=await open(t,'?pair='+pair,{sharedProgress,sharedCompanion});
- await b.page.locator('#companion-launcher[data-figure="pixel"]').waitFor();
+ await b.page.locator('#companion-launcher[data-figure="birk"]').waitFor();
  await b.page.locator('#companion-launcher').click();
  await b.page.locator('#child-adventure').getByText(/Nivå 1 · 5 XP/).waitFor();
  assert.equal(await b.page.locator('[data-adventure-onboard]').count(),0);
- await b.page.getByRole('heading',{name:'Hei, jeg er Pixel!'}).waitFor();
+ await b.page.getByRole('heading',{name:'Hei, jeg er Birk!'}).waitFor();
  assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
 });
 
@@ -713,13 +714,14 @@ test('Sticky avatar opens an optional modal, stays in viewport and persists firs
  assert.equal(await dialog.locator('[data-adventure-onboard]').count(),4);
  await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
  assert.equal(calls.filter(c=>c.body?.onboard).length,0);
- await launcher.click();await dialog.locator('[data-adventure-onboard="luna"]').click();
- await dialog.getByRole('heading',{name:'Hei, jeg er Luna!'}).waitFor();
+ await launcher.click();await dialog.locator('#companion-name').fill('Måne');await dialog.locator('[data-adventure-onboard="luna"]').click();
+ await dialog.getByRole('heading',{name:'Hei, jeg er Måne!'}).waitFor();
  await page.locator('#companion-dialog-close').click();await launcher.waitFor();
  assert.equal(await launcher.getAttribute('data-figure'),'luna');
  assert.equal(calls.filter(c=>c.body?.onboard).length,1);
  const b=await open(t,'?pair='+pair,{sharedCompanion});await b.page.locator('#companion-launcher[data-figure="luna"]').waitFor();
  await b.page.locator('#companion-launcher').click();assert.equal(await b.page.locator('[data-adventure-onboard]').count(),0);
+ await b.page.getByRole('heading',{name:'Hei, jeg er Måne!'}).waitFor();
  assert.deepEqual(errors,[]);assert.deepEqual(b.errors,[]);
 });
 
@@ -777,7 +779,7 @@ test('Sticky milestones use confirmed XP and wardrobe snapshots, not optimistic 
   const launcher=page.locator('#companion-launcher');
   await launcher.waitFor();
   await page.waitForFunction(x=>document.querySelector('#child-adventure')?.textContent.includes(x+' XP'),baseline);
-  await page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-action="disable"]')?.disabled);
+  await page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-accessory="scarf"]')?.disabled);
   assert.equal(await launcher.getAttribute('data-feedback'),null,'restored progress must not celebrate');
   await page.locator('#child-homework [data-child-homework]').first().check();
   await page.locator('#companion-launcher[data-feedback="'+(baseline===45?'level':'reward')+'"]').waitFor();

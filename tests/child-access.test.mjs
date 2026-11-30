@@ -96,7 +96,7 @@ function fixture({authStatus=200,planError=false,companionEnabled=false}={}){
    assert.equal(body.answers,undefined);assert.equal(body.xp,undefined);
    return ok({exists:true,enabled:true,figure:'birk',accessory:'scarf',unlocked:['scarf'],xp:10});
   }
-  if(pathname==='/rest/v1/rpc/set_child_companion_figure'||pathname==='/rest/v1/rpc/onboard_child_companion'){
+  if(pathname==='/rest/v1/rpc/set_child_companion_figure'||pathname==='/rest/v1/rpc/onboard_child_companion'||pathname==='/rest/v1/rpc/onboard_named_child_companion'){
    const body=JSON.parse(options.body);assert.ok(companionEnabled);
    assert.equal(body.p_child,child);assert.equal(body.p_family,family);
    assert.equal(body.p_device,devices[0]?.id);assert.equal(body.p_figure,'pixel');
@@ -546,4 +546,12 @@ test('First avatar selection is device scoped and uses dedicated atomic RPC',asy
  const response=await f.request('companion-sync',input,{token:redeemed.session});
  assert.equal(response.status,200);assert.equal((await response.json()).companion.figure,'pixel');
  assert.equal(f.calls.filter(c=>c.path==='/rest/v1/rpc/onboard_child_companion').length,1);
+});
+
+test('Custom avatar name is normalized and sent only to authenticated onboarding RPC',async()=>{
+ const f=fixture({companionEnabled:true});const created=await (await f.request('create',{childId:child})).json();const token=new URL(created.link).searchParams.get('pair');const redeemed=await (await f.request('redeem',{token})).json();
+ const input={year:2026,week:45,figure:'pixel',onboard:true,name:'  Måne  '};
+ assert.equal((await f.request('companion-sync',{...input,name:'a'.repeat(33)},{token:redeemed.session})).status,400);
+ assert.equal((await f.request('companion-sync',input,{token:redeemed.session})).status,200);
+ assert.equal(f.calls.find(c=>c.path==='/rest/v1/rpc/onboard_named_child_companion').body.p_name,'Måne');
 });

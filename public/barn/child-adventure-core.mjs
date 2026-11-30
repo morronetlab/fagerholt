@@ -45,7 +45,7 @@ export function readAdventurePrefs(storage,id){
   const p=JSON.parse(storage.getItem(prefKey(id))||'null');
   if(!p||typeof p!=='object')return initial();
   const unlocked=options.filter(x=>x==='scarf'||(Array.isArray(p.unlocked)&&p.unlocked.includes(x)));
-  return {enabled:p.enabled===true,unlocked,accessory:unlocked.includes(p.accessory)?p.accessory:'scarf',figure:validFigure(p.figure)?p.figure:'birk',chosen:p.chosen===true||p.enabled===true};
+  return {enabled:p.enabled===true,unlocked,accessory:unlocked.includes(p.accessory)?p.accessory:'scarf',figure:validFigure(p.figure)?p.figure:'birk',chosen:p.chosen===true||p.enabled===true,...(normalizeCompanionName(p.name)?{name:normalizeCompanionName(p.name)}:{})};
  }catch{return initial();}
 }
 export function saveAdventurePrefs(storage,id,prefs){
@@ -63,7 +63,19 @@ export function companionSnapshot(value){
   !Number.isSafeInteger(value.xp)||value.xp<0||!Array.isArray(value.unlocked))return null;
  const unlocked=options.filter(x=>x==='scarf'||value.unlocked.includes(x));
  if(!unlocked.includes(value.accessory))return null;
- return {exists:value.exists,enabled:value.enabled,figure:value.figure,xp:value.xp,accessory:value.accessory,unlocked};
+ return {exists:value.exists,enabled:value.enabled,figure:value.figure,xp:value.xp,accessory:value.accessory,unlocked,...(typeof value.name==='string'&&normalizeCompanionName(value.name)!==null?{name:normalizeCompanionName(value.name)}:{})};
 }
 export const companionLevel=xp=>1+Math.floor(xp/50);
 export const missionXP=kind=>kind==='homework'?5:kind==='packing'?2:0;
+
+export function normalizeCompanionName(value){
+ if(typeof value!=='string')return null;
+ const name=value.trim();
+ return [...name].length<=32&&!/[\p{Cc}\p{Cf}]/u.test(name)?name:null;
+}
+export const allAdventureMissions=model=>model?[...model.days.flatMap(d=>d.missions),...model.undated]:[];
+export function dayAdventureMissions(model,day){
+ const daily=model?.days[day]?.missions||[];
+ return daily.length?daily:allAdventureMissions(model);
+}
+export const finaleReady=model=>Boolean(model&&model.total>0&&model.done===model.total);

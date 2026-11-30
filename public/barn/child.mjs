@@ -11,12 +11,12 @@ import {childTaskKey,checkedProgress,importCandidates} from './child-progress.mj
 import {packingFingerprint} from '../shared/packing-fingerprint.mjs';
 import {activityOccurrences,activityTimeLabel} from '../shared/family-activities.mjs';
 import {contentCategoryLabel} from '../shared/content-categories.mjs';
-import {adventureProgress,companionSnapshot,readAdventurePrefs} from './child-adventure-core.mjs';
+import {adventureProgress,companionSnapshot,readAdventurePrefs,finaleReady} from './child-adventure-core.mjs';
 const demo=new URL(location.href).searchParams.get('demo')==='1';
 const [{renderChildQuiz,initChildQuiz,startAdventureQuiz},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v2':'./child-quiz.mjs'),
  import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
- import(demo?'./child-adventure.mjs?guardian-preview=v7':'./child-adventure.mjs')
+ import(demo?'./child-adventure.mjs?guardian-preview=v8':'./child-adventure.mjs')
 ]);
 const demoData=new Map();
 const demoStorage={getItem:key=>demoData.get(key)??null,setItem:(key,value)=>demoData.set(key,String(value)),
@@ -111,7 +111,7 @@ function syncCompanion(patch={},bonus=null){
    const next=companionSnapshot(response.companion);
    if(!next?.exists)throw Error('Ugyldig progresjon');
    if(bonus&&next.xp>state.companion.xp)adventure.celebrate(bonus.bonus==='finale'?'finale':'quiz');
-   state.companion=next;if(response.bonus)state.bonus=response.bonus;
+   state.companion={...next,...(next.name===undefined&&state.companion?.name!==undefined?{name:state.companion.name}:{})};if(response.bonus)state.bonus=response.bonus;
    if(!response.verified)state.companionError='Belønninger oppdateres når ukeplanen er tilgjengelig.';
    return true;
   }catch{if(current())state.companionError='Kunne ikke synkronisere skolekompisen. Prøv å oppdatere ukeplanen.';return false;}
@@ -127,6 +127,7 @@ async function claimBonus(input){
  const finale=kind==='finale'?state.bonus?.finale:null;
  const year=finale?.year??calendar.year,week=finale?.week??calendar.week;
  if(kind!=='finale'&&(input.year!==year||input.week!==week))return false;
+ if(kind==='finale'&&(state.progressBusy||state.packingBusy||state.companionBusy||!(finale&&(finale.year!==calendar.year||finale.week!==calendar.week)?finale.ready===true:finaleReady(adventureProgress(state)))))return false;
  if(demo){
   if(!state.bonus)state.bonus={year,week,visible:{en:false,nb:false,finale:false,missions:0,xp:0},finale:null};
   if(kind==='finale'&&!state.bonus.finale)state.bonus.finale={year,week,...state.bonus.visible};
@@ -387,10 +388,10 @@ $('child-bag').addEventListener('change',event=>{
  const el=event.target.closest('[data-child-bag]');if(!el)return;
  void setPackingItem(state.bag.find(x=>x.key===el.dataset.childBag),el.checked);
 });
-async function setPackingItem(item,completed){
+async function setPackingItem(item,completed,selectedDay=DAYS[state.day]){
  if(!state.child||!state.calendar||state.packingBusy)return;
  if(!item||!(state.packing instanceof Map)){render();return;}
- const {child,calendar,session}=state,day=DAYS[state.day];
+ const {child,calendar,session}=state,day=selectedDay;
  const key=packingFingerprint({school:child.school,grade:child.grade,
   year:calendar.year,week:calendar.week,day,item});
  const previous=state.packing.get(key);
@@ -442,9 +443,8 @@ function toggleAdventureMission(key,completed){
   const item=state.homework.find(x=>childTaskKey(state.child,state.calendar,x)===key.slice(9));
   if(item)void setHomeworkItem(item,completed);
  }else if(key.startsWith('packing:')){
-  const {child,calendar}=state,day=DAYS[state.day];
-  const item=state.bag.find(x=>packingFingerprint({school:child.school,grade:child.grade,year:calendar.year,week:calendar.week,day,item:x})===key.slice(8));
-  if(item)void setPackingItem(item,completed);
+  const {child,calendar,plan}=state;
+  for(const day of DAYS){if(plan?.days?.[day]?.closed)continue;const item=scopedPackingItems(plan,child,day).find(x=>packingFingerprint({school:child.school,grade:child.grade,year:calendar.year,week:calendar.week,day,item:x})===key.slice(8));if(item){void setPackingItem(item,completed,day);break;}}
  }
 }
 $('child-import-homework').addEventListener('click',async()=>{

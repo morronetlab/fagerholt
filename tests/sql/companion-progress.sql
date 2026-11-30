@@ -21,6 +21,8 @@ grant select on public.child_device_sessions,public.homework_progress,public.pac
 \ir ../../supabase/migrations/20261130102351_child_companion_bonus_v1.sql
 \ir ../../supabase/migrations/20261130110707_child_companion_characters_v1.sql
 \ir ../../supabase/migrations/20261130110710_child_companion_onboarding_v1.sql
+\ir ../../supabase/companion_name_finale_v1.sql
+ grant update on public.homework_progress,public.packing_progress to service_role;
 insert into public.children values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010'),
  ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000010');
@@ -179,9 +181,15 @@ begin
   perform public.onboard_child_companion(c,f,wrong,'pixel');
   raise exception 'Cross-child accepted' using errcode='P9999';
  exception when sqlstate 'P0001' then null;end;
- result:=public.onboard_child_companion(c,f,d,'luna');
+ result:=public.onboard_named_child_companion(c,f,d,'luna','Måne');
+ if result->>'name'<>'Måne' then raise exception 'Name not persisted';end if;
  if result->>'figure'<>'luna' or not (result->>'enabled')::boolean then raise exception 'Onboarding failed';end if;
- result:=public.onboard_child_companion(c,f,d,'pixel');
+ result:=public.onboard_named_child_companion(c,f,d,'pixel','Other');
+ if result->>'name'<>'Måne' then raise exception 'Replay replaced name';end if;
+ begin
+ perform public.claim_completed_child_finale(c,f,d,2026,49,array['aaaaaaaaaaaaaaaa'],array[]::text[]);
+ raise exception 'Incomplete finale accepted' using errcode='P9999';
+ exception when sqlstate 'P0001' then null;end;
  if result->>'figure'<>'luna' or (result->>'xp')::int<>0 then raise exception 'Onboarding replay changed saved figure';end if;
 end;$$;
 reset role;
