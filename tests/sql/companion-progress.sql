@@ -18,7 +18,7 @@ alter table public.packing_progress add foreign key(child_id,family_id) referenc
 grant usage on schema public to service_role;
 grant select on public.child_device_sessions,public.homework_progress,public.packing_progress to service_role;
 \ir ../../supabase/migrations/20261130092234_child_companion_progress_v1.sql
-\ir ../../supabase/companion_bonus_v1.sql
+\ir ../../supabase/migrations/20261130102351_child_companion_bonus_v1.sql
 insert into public.children values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010'),
  ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000010');
