@@ -20,6 +20,7 @@ grant select on public.child_device_sessions,public.homework_progress,public.pac
 \ir ../../supabase/migrations/20261130092234_child_companion_progress_v1.sql
 \ir ../../supabase/migrations/20261130102351_child_companion_bonus_v1.sql
 \ir ../../supabase/companion_characters_v1.sql
+\ir ../../supabase/companion_onboarding_v1.sql
 insert into public.children values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010'),
  ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000010');
@@ -161,6 +162,30 @@ begin
  exception when sqlstate 'P0001' then null;end;
 end;$$;
 reset role;
+insert into public.child_device_sessions values
+ ('00000000-0000-4000-8000-000000000006','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000010',null,now()+interval '1 day');
+do $$ begin
+ if has_function_privilege('anon','public.onboard_child_companion(uuid,uuid,uuid,text)','EXECUTE') or has_function_privilege('authenticated','public.onboard_child_companion(uuid,uuid,uuid,text)','EXECUTE') then raise exception 'Unexpected onboarding grant';end if;
+end;$$;
+set role service_role;
+do $$
+declare c uuid:='00000000-0000-4000-8000-000000000002';
+ f uuid:='00000000-0000-4000-8000-000000000010';
+ d uuid:='00000000-0000-4000-8000-000000000006';
+ wrong uuid:='00000000-0000-4000-8000-000000000003';
+ result jsonb;
+begin
+ begin
+  perform public.onboard_child_companion(c,f,wrong,'pixel');
+  raise exception 'Cross-child accepted' using errcode='P9999';
+ exception when sqlstate 'P0001' then null;end;
+ result:=public.onboard_child_companion(c,f,d,'luna');
+ if result->>'figure'<>'luna' or not (result->>'enabled')::boolean then raise exception 'Onboarding failed';end if;
+ result:=public.onboard_child_companion(c,f,d,'pixel');
+ if result->>'figure'<>'luna' or (result->>'xp')::int<>0 then raise exception 'Onboarding replay changed saved figure';end if;
+end;$$;
+reset role;
+delete from public.children where id='00000000-0000-4000-8000-000000000002';
 delete from public.children where id='00000000-0000-4000-8000-000000000001';
 do $$begin
  if exists(select 1 from public.child_reward_events) or exists(select 1 from public.child_companion_profiles) then raise exception 'Deletion cascade failed';end if;

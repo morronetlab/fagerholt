@@ -96,7 +96,7 @@ function fixture({authStatus=200,planError=false,companionEnabled=false}={}){
    assert.equal(body.answers,undefined);assert.equal(body.xp,undefined);
    return ok({exists:true,enabled:true,figure:'birk',accessory:'scarf',unlocked:['scarf'],xp:10});
   }
-  if(pathname==='/rest/v1/rpc/set_child_companion_figure'){
+  if(pathname==='/rest/v1/rpc/set_child_companion_figure'||pathname==='/rest/v1/rpc/onboard_child_companion'){
    const body=JSON.parse(options.body);assert.ok(companionEnabled);
    assert.equal(body.p_child,child);assert.equal(body.p_family,family);
    assert.equal(body.p_device,devices[0]?.id);assert.equal(body.p_figure,'pixel');

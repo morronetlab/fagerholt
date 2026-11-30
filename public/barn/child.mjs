@@ -16,7 +16,7 @@ const demo=new URL(location.href).searchParams.get('demo')==='1';
 const [{renderChildQuiz,initChildQuiz,startAdventureQuiz},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v2':'./child-quiz.mjs'),
  import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
- import(demo?'./child-adventure.mjs?guardian-preview=v5':'./child-adventure.mjs')
+ import(demo?'./child-adventure.mjs?guardian-preview=v6':'./child-adventure.mjs')
 ]);
 const demoData=new Map();
 const demoStorage={getItem:key=>demoData.get(key)??null,setItem:(key,value)=>demoData.set(key,String(value)),

@@ -49,7 +49,11 @@
    <button id="child-install-dismiss" type="button" class="child-close sk-action sk-action--close" aria-label="Skjul installasjonsinfo">✕</button>
   </div>
   <div id="child-school-weather" hidden></div>
-  <section id="child-adventure" aria-label="Skolekompisen og Lekseeventyret"></section>
+  <button id="companion-launcher" class="companion-launcher" type="button" aria-label="Åpne Skolekompisen" aria-haspopup="dialog" aria-controls="companion-dialog" aria-expanded="false" hidden></button>
+  <dialog id="companion-dialog" class="companion-dialog" aria-labelledby="companion-dialog-title">
+   <header class="companion-dialog-bar"><h2 id="companion-dialog-title">Skolekompisen</h2><button id="companion-dialog-close" type="button" class="companion-dialog-close" aria-label="Lukk Skolekompisen" autofocus>✕</button></header>
+   <section id="child-adventure" aria-label="Skolekompisen og Lekseeventyret"></section>
+  </dialog>
   <nav id="child-days" class="child-days" aria-label="Velg skoledag"></nav>
   <div class="child-type-key" aria-label="Typer innlegg i ukeplanen">
    <span class="content-type-label content-kind-homework">📚 Lekse</span>

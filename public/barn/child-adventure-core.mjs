@@ -37,7 +37,7 @@ export function adventureProgress({child,calendar,plan,progress,packing}){
   undated,total:all.length,done:all.filter(m=>m.done).length};
 }
 const options=['scarf','leaf','star'];
-const initial=()=>({enabled:false,accessory:'scarf',unlocked:['scarf'],figure:'birk'});
+const initial=()=>({enabled:false,accessory:'scarf',unlocked:['scarf'],figure:'birk',chosen:false});
 const prefKey=id=>'skoleuka.child.adventure.v1.'+id;
 export function readAdventurePrefs(storage,id){
  if(!/^[a-zA-Z0-9-]{8,80}$/u.test(id||''))return initial();
@@ -45,7 +45,7 @@ export function readAdventurePrefs(storage,id){
   const p=JSON.parse(storage.getItem(prefKey(id))||'null');
   if(!p||typeof p!=='object')return initial();
   const unlocked=options.filter(x=>x==='scarf'||(Array.isArray(p.unlocked)&&p.unlocked.includes(x)));
-  return {enabled:p.enabled===true,unlocked,accessory:unlocked.includes(p.accessory)?p.accessory:'scarf',figure:validFigure(p.figure)?p.figure:'birk'};
+  return {enabled:p.enabled===true,unlocked,accessory:unlocked.includes(p.accessory)?p.accessory:'scarf',figure:validFigure(p.figure)?p.figure:'birk',chosen:p.chosen===true||p.enabled===true};
  }catch{return initial();}
 }
 export function saveAdventurePrefs(storage,id,prefs){
