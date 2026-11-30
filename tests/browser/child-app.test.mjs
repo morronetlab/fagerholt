@@ -951,3 +951,17 @@ test('Guided homework dialog keeps task context, limits turns and clears on clos
  assert.equal(await page.locator('[data-child-help="next"]').isDisabled(),true);assert.equal(await page.locator('#child-helper-limit').isVisible(),true);await page.locator('[data-child-help="understood"]').click();assert.equal(requests.length,5);assert.match(await page.locator('#child-helper-status').innerText(),/Ingen lekser/);
  await page.locator('#child-helper-close').click();await page.locator('#child-homework [data-child-help-task="1"]').click();assert.equal(await page.locator('#child-helper-history').innerText(),'');assert.equal(await page.locator('[data-child-help="hint"]').isVisible(),true);assert.deepEqual(errors,[]);
 });
+
+test('Homework companion reactions respect reduced motion and do not award progress',async t=>{
+ const sharedCompanion={profile:{exists:true,enabled:true,figure:'pixel',accessory:'scarf',unlocked:['scarf'],xp:0},earned:new Set()};
+ const {page,errors,calls}=await open(t,'?pair='+pair,{sharedCompanion});
+ let release;const gate=new Promise(resolve=>{release=resolve;});let requests=0;
+ await page.route('**/api/homework-helper',async route=>{requests++;if(requests===1)await gate;return route.fulfill({contentType:'application/json',body:JSON.stringify({help:'Finn nøkkelord i oppgaven.'})});});
+ await page.locator('#companion-launcher [data-companion-figure="pixel"]').waitFor();await page.locator('#child-homework [data-child-help-task="1"]').click();
+ const dialog=page.locator('#child-helper');await dialog.locator('[data-child-help="hint"]').focus();assert.equal(await dialog.getAttribute('data-helper-state'),'listening');
+ await dialog.locator('[data-child-help="hint"]').click();await page.waitForFunction(()=>document.querySelector('#child-helper').dataset.helperState==='thinking');
+ await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await dialog.locator('#child-helper-portrait').evaluate(el=>getComputedStyle(el).animationName),'none');release();
+ await dialog.locator('#child-helper-result').getByText('Finn nøkkelord i oppgaven.').waitFor();assert.equal(await dialog.getAttribute('data-helper-state'),'explaining');
+ await dialog.locator('[data-child-help="stuck"]').click();await page.waitForFunction(()=>document.querySelector('#child-helper').dataset.helperState==='encouraging');
+ await dialog.locator('[data-child-help="understood"]').click();assert.equal(await dialog.getAttribute('data-helper-state'),'celebrating');assert.equal(requests,2);assert.equal(sharedCompanion.profile.xp,0);assert.equal(calls.filter(x=>x.body?.action==='companion-bonus').length,0);assert.deepEqual(errors,[]);
+});

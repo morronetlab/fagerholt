@@ -176,3 +176,24 @@ dialog.child-helper::backdrop{background:#0b3526a8}
 .child-helper-followup button{min-height:44px;white-space:normal;overflow-wrap:anywhere;width:100%}
 .child-helper-result{overflow-wrap:anywhere}
 @media(max-width:350px){.child-helper-followup{grid-template-columns:1fr}}
+
+/* E4: cosmetic feedback on existing avatar art. Never a judgement of the answer. */
+.child-helper-companion{--helper-accent:#286b53;--helper-surface:#e7eed7;background:var(--helper-surface);border:1px solid color-mix(in srgb,var(--helper-accent),transparent 72%);overflow:hidden}
+.child-helper-companion[data-helper-figure=luna]{--helper-accent:#53528a;--helper-surface:#e9e5f6}
+.child-helper-companion[data-helper-figure=flamme]{--helper-accent:#9a472c;--helper-surface:#fae9d7}
+.child-helper-companion[data-helper-figure=pixel]{--helper-accent:#276b83;--helper-surface:#e0f0f4}
+.child-helper-avatar-stage{position:relative;flex:0 0 96px;width:96px;height:100px;display:grid;place-items:center}
+.child-helper-avatar-stage::before{content:"";position:absolute;width:66px;height:12px;bottom:4px;border-radius:50%;background:var(--helper-accent);opacity:.16}
+.child-helper-avatar-stage img{position:relative;transform-origin:center 85%;transition:transform .2s ease;filter:drop-shadow(0 3px 2px #26302b22)}
+.child-helper-reaction-icon{position:absolute;top:0;right:0;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:white;box-shadow:0 2px 6px #26302b22;font-size:16px}
+.child-helper-reaction-text{display:block;margin-top:5px;font-size:12px;font-weight:750;color:var(--helper-accent);overflow-wrap:anywhere}
+[data-helper-state=listening] .child-helper-avatar-stage img{transform:rotate(-5deg) scale(1.04)}
+[data-helper-state=thinking] .child-helper-avatar-stage img{animation:helper-think 1.8s ease-in-out infinite}
+[data-helper-state=explaining] .child-helper-avatar-stage img{animation:helper-explain .65s ease-out 1}
+[data-helper-state=encouraging] .child-helper-avatar-stage img{animation:helper-encourage .8s ease-out 1}
+[data-helper-state=celebrating] .child-helper-avatar-stage img{animation:helper-celebrate .8s ease-out 1}
+@keyframes helper-think{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-2px)}}
+@keyframes helper-explain{0%,100%{transform:translateY(0)}40%{transform:translateY(-5px) rotate(3deg)}}
+@keyframes helper-encourage{0%,100%{transform:scale(1)}45%{transform:scale(1.06) rotate(-3deg)}}
+@keyframes helper-celebrate{0%,100%{transform:translateY(0)}35%{transform:translateY(-8px) rotate(-4deg)}65%{transform:translateY(-3px) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.child-helper-avatar-stage img{animation:none!important;transition:none!important;transform:none!important}}
