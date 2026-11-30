@@ -515,6 +515,19 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await demo.locator('#child-demo-complete').click();
  assert.match(await demo.locator('#child-homework-progress').innerText(),/2 av 2/);
  assert.match(await demo.locator('#child-adventure').innerText(),/12 XP/);
+ await demo.locator('[data-adventure-action="quiz-en"]').click();
+ for(const answer of ['eple','hund']){
+  await demo.locator('#child-quiz-answer').fill(answer);
+  await demo.locator('#child-quiz-form button[type="submit"]').click();
+  await demo.locator('#child-quiz-next').click();
+ }
+ await demo.getByRole('button',{name:'Hent quizbelønning'}).click();
+ await demo.getByText('Quizoppdrag fullført!',{exact:true}).waitFor();
+ assert.match(await demo.locator('#child-adventure').innerText(),/22 XP/);
+ await demo.locator('[data-adventure-action="finale"]').click();
+ assert.match(await demo.locator('#child-adventure').innerText(),/37 XP/);
+ assert.equal(await demo.locator('[data-adventure-action="finale"]').isDisabled(),true);
+ await demo.locator('#child-quiz-pause').click();
  await demo.locator('#child-adventure').getByRole('button',{name:'Rommet mitt'}).click();
  assert.equal(await demo.locator('[data-adventure-accessory="leaf"]').isDisabled(),false);
  await demo.locator('[data-adventure-accessory="leaf"]').click();

@@ -52,7 +52,7 @@ function paint(){
 }
 function saveAnswer(value){
  const round=getRound();
- if(!round||state.session.phase!=='question')return;
+ if(!round||state.session.phase!=='question'||!String(value).trim())return;
  if(state.mission&&state.session.index<state.session.baseCount)state.mission.answers.push(String(value).trim());
  state.session=practiceAnswer(state.session,isQuizAnswerCorrect(round,value));
  store();hidePeek();paint();
