@@ -268,8 +268,11 @@ async function load(){
   const child=childData.child;
   if(!child?.id||!siteConfig.schools[child.school]||
     !/^[1-7](?:[A-F])?$/iu.test(child.grade))throw Error('Barnets profil kan ikke vises.');
+  const prior=state.child?.id===child.id?state.companion:null;
   state.child=child;state.activities=childData.activities||[];
-  state.companion=companionSnapshot(childData.companion);state.companionError='';
+  const snapshot=companionSnapshot(childData.companion);
+  state.companion=snapshot||prior;
+  state.companionError=!snapshot&&prior?'Skolekompisen kunne ikke oppdateres. Prøv igjen.':'';
   const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+
    encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
   try{state.plan=await get(url);}catch(error){

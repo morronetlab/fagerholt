@@ -28,7 +28,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    if(updated.unlocked.length!==prefs.unlocked.length){prefs=updated;persist();}
   }
   if(!prefs.enabled){
-   host.innerHTML='<div class="adventure-invite"><div><strong>🌿 Skolekompisen</strong><p>Gjør uka til et lite eventyr. Helt valgfritt!</p></div><button type="button" class="child-outline" data-adventure-action="enable">Prøv</button></div>';
+   host.innerHTML='<div class="adventure-invite"><div><strong>🌿 Skolekompisen</strong><p>Gjør uka til et lite eventyr. Helt valgfritt!</p></div><button type="button" class="child-outline" data-adventure-action="enable" '+(input.companionBusy?'disabled':'')+'>Prøv</button></div>';
    if(input.companionError)host.insertAdjacentHTML('beforeend','<p role="status" class="adventure-note">'+esc(input.companionError)+'</p>');
    return;
   }

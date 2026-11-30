@@ -27,7 +27,7 @@ const plan={status:'ok',parser:'ai',aiStatus:'ready',year:2026,week:44,
   {category:'norske øveord',text:'skole, sol'}],notices:[]};
 async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false,readReject=false,
  planResponse=plan,planHttpStatus=200,standalone=false,transferCookie=false,
- childHttpStatus=200}={}){
+ childHttpStatus=200,sharedCompanion=null}={}){
  const context=await browser.newContext({viewport:{width:390,height:790},locale:'nb-NO',timezoneId:'Europe/Oslo',serviceWorkers:'block'});
  t.after(()=>context.close());
  const page=await context.newPage(),errors=[];
@@ -44,6 +44,22 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
   const url=new URL(route.request().url());
   calls.push({method:route.request().method(),url:url.pathname+url.search,headers:route.request().headers(),body:route.request().postDataJSON?.()});
   const action=route.request().method()==='POST'?route.request().postDataJSON()?.action:null;
+  if(action==='companion-sync'&&sharedCompanion){
+   const body=route.request().postDataJSON();
+   assert.equal(route.request().headers().authorization,'Bearer '+session);
+   assert.equal(body.xp,undefined);
+   const profile=sharedCompanion.profile;
+   profile.exists=true;
+   if(typeof body.enabled==='boolean')profile.enabled=body.enabled;
+   if(profile.enabled){
+    for(const [key,done] of progress)if(done)sharedCompanion.earned.add('h:'+key);
+    for(const [key,done] of packing)if(done)sharedCompanion.earned.add('p:'+key);
+    profile.xp=[...sharedCompanion.earned].reduce((sum,key)=>sum+(key.startsWith('h:')?5:2),0);
+    if(sharedCompanion.earned.size>=3&&!profile.unlocked.includes('leaf'))profile.unlocked.push('leaf');
+   }
+   if(profile.unlocked.includes(body.accessory))profile.accessory=body.accessory;
+   return route.fulfill({contentType:'application/json',body:JSON.stringify({companion:profile,verified:true})});
+  }
   const isRestore=action==='restore-install';
   if(isRestore)return route.fulfill({status:transferCookie?200:401,
    contentType:'application/json',
@@ -88,7 +104,7 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
       repeat_rule:'none',repeat_until:null,start_time:'18:30'},
      {id:'sibling',title:'Søskenaktivitet',child_id:'other-child',occurs_on:'2026-10-28',
       repeat_rule:'none',repeat_until:null,start_time:'19:00'}
-    ],expiresAt:'2027-01-01T00:00:00Z'};
+    ],expiresAt:'2027-01-01T00:00:00Z',companion:sharedCompanion?.profile};
   return route.fulfill({status:isRedeem&&!redeem?410:200,contentType:'application/json',
    body:JSON.stringify(data)});
  });
@@ -490,6 +506,7 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await demo.locator('#child-bag [data-child-bag]').first().check();
  await demo.locator('#child-demo-complete').click();
  assert.match(await demo.locator('#child-homework-progress').innerText(),/2 av 2/);
+ assert.match(await demo.locator('#child-adventure').innerText(),/12 XP/);
  await demo.locator('#child-adventure').getByRole('button',{name:'Rommet mitt'}).click();
  assert.equal(await demo.locator('[data-adventure-accessory="leaf"]').isDisabled(),false);
  await demo.locator('[data-adventure-accessory="leaf"]').click();
@@ -515,4 +532,23 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  assert.equal(await page.locator('iframe').count(),0);
  assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),before);
  assert.deepEqual(errors,[]);
+});
+
+test('Persistent companion earns once and restores profile on another device',async t=>{
+ const sharedProgress=new Map(),sharedCompanion={profile:{exists:false,enabled:false,figure:'birk',accessory:'scarf',unlocked:['scarf'],xp:0},earned:new Set()};
+ const a=await open(t,'?pair='+pair,{sharedProgress,sharedCompanion});
+ const adventure=a.page.locator('#child-adventure');
+ await adventure.getByRole('button',{name:'Prøv',exact:true}).click();
+ await adventure.getByText(/Nivå 1 · 0 XP/).waitFor();
+ const task=a.page.locator('#child-homework [data-child-homework]').first();
+ await task.check();
+ await adventure.getByText(/Nivå 1 · 5 XP/).waitFor();
+ await task.uncheck();
+ await a.page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-action="disable"]')?.disabled);
+ await task.check();
+ await a.page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-action="disable"]')?.disabled);
+ assert.equal(sharedCompanion.profile.xp,5);
+ const b=await open(t,'?pair='+pair,{sharedProgress,sharedCompanion});
+ await b.page.locator('#child-adventure').getByText(/Nivå 1 · 5 XP/).waitFor();
+ assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
 });

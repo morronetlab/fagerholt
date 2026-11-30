@@ -1,0 +1,90 @@
+\set ON_ERROR_STOP on
+-- Disposable database only. Relevant base-schema constraints reproduced from Skoleuka.
+create role anon;
+create role authenticated;
+create role service_role bypassrls;
+create table public.children (id uuid primary key,family_id uuid not null,unique(id,family_id));
+create table public.child_device_sessions (
+ id uuid primary key,child_id uuid not null,family_id uuid not null,revoked_at timestamptz,expires_at timestamptz not null,
+ foreign key(child_id,family_id) references public.children(id,family_id) on delete cascade
+);
+create table public.homework_progress (
+ child_id uuid not null,family_id uuid not null,school_year int not null,school_week int not null,task_key text not null,completed boolean not null,
+ primary key(child_id,school_year,school_week,task_key),
+ foreign key(child_id,family_id) references public.children(id,family_id) on delete cascade
+);
+create table public.packing_progress (like public.homework_progress including all);
+alter table public.packing_progress add foreign key(child_id,family_id) references public.children(id,family_id) on delete cascade;
+grant usage on schema public to service_role;
+grant select on public.child_device_sessions,public.homework_progress,public.packing_progress to service_role;
+\ir ../../supabase/companion_progress_v1.sql
+insert into public.children values
+ ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010'),
+ ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000010');
+insert into public.child_device_sessions values
+ ('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010',null,now()+interval '1 day'),
+ ('00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010',null,now()+interval '1 day'),
+ ('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010',now(),now()+interval '1 day');
+insert into public.homework_progress values
+ ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010',2026,49,'aaaaaaaaaaaaaaaa',true),
+ ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010',2026,49,'bbbbbbbbbbbbbbbb',true),
+ ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010',2026,49,'cccccccccccccccc',false),
+ ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000010',2026,49,'dddddddddddddddd',true),
+ ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010',2026,49,'eeeeeeeeeeeeeeee',true);
+insert into public.packing_progress values
+ ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010',2026,49,'aaaaaaaaaaaaaaaa',true);
+do $$
+begin
+ if has_table_privilege('authenticated','public.child_companion_profiles','SELECT')
+ or has_table_privilege('anon','public.child_reward_events','SELECT')
+ or has_function_privilege('authenticated','public.sync_child_companion(uuid,uuid,uuid,integer,integer,text[],text[],boolean,text,jsonb)','EXECUTE')
+ or has_function_privilege('anon','public.sync_child_companion(uuid,uuid,uuid,integer,integer,text[],text[],boolean,text,jsonb)','EXECUTE')
+ then raise exception 'Unexpected direct client grant';end if;
+end;$$;
+set role service_role;
+do $$
+declare
+ c uuid:='00000000-0000-4000-8000-000000000001';
+ sibling uuid:='00000000-0000-4000-8000-000000000002';
+ f uuid:='00000000-0000-4000-8000-000000000010';
+ d1 uuid:='00000000-0000-4000-8000-000000000003';
+ d2 uuid:='00000000-0000-4000-8000-000000000004';
+ revoked uuid:='00000000-0000-4000-8000-000000000005';
+ h text[]:=array['aaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbb','cccccccccccccccc','dddddddddddddddd'];
+ b text[]:=array['aaaaaaaaaaaaaaaa'];
+ result jsonb;
+begin
+ result:=public.sync_child_companion(c,f,d1,2026,49,h,b,true,null,'{"xp":999999}');
+ if (result->>'xp')::int<>12 or not (result->'unlocked' ? 'leaf') or result->'unlocked' ? 'star' then
+  raise exception 'Incorrect awards %',result;
+ end if;
+ result:=public.sync_child_companion(c,f,d2,2026,49,h,b,null,'leaf','{}');
+ if (result->>'xp')::int<>12 or result->>'accessory'<>'leaf' then raise exception 'Replay or accessory failure';end if;
+ if (select count(*) from public.child_reward_events where child_id=c)<>3 then raise exception 'Incorrect ledger count';end if;
+ begin
+  perform public.sync_child_companion(sibling,f,d1,2026,49,h,b,true,null,'{}');
+  raise exception 'cross-child unexpectedly accepted' using errcode='P9999';
+ exception when sqlstate 'P0001' then null;end;
+ begin
+  perform public.sync_child_companion(c,f,revoked,2026,49,h,b,true,null,'{}');
+  raise exception 'revoked unexpectedly accepted' using errcode='P9999';
+ exception when sqlstate 'P0001' then null;end;
+ begin
+  perform public.sync_child_companion(c,f,d2,2026,49,h,b,null,'star','{}');
+  raise exception 'locked accessory unexpectedly accepted' using errcode='P9999';
+ exception when sqlstate 'P0001' then null;end;
+end;$$;
+reset role;
+update public.homework_progress set completed=false where child_id='00000000-0000-4000-8000-000000000001' and task_key='aaaaaaaaaaaaaaaa';
+set role service_role;
+do $$
+declare result jsonb;
+begin
+ result:=public.sync_child_companion('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000003',2026,49,array['aaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbb'],array['aaaaaaaaaaaaaaaa'],null,null,'{}');
+ if (result->>'xp')::int<>12 then raise exception 'Undo removed earned XP';end if;
+end;$$;
+reset role;
+delete from public.children where id='00000000-0000-4000-8000-000000000001';
+do $$begin
+ if exists(select 1 from public.child_reward_events) or exists(select 1 from public.child_companion_profiles) then raise exception 'Deletion cascade failed';end if;
+end;$$;

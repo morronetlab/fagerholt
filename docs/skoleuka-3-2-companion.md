@@ -5,3 +5,5 @@ The SQL in supabase/companion_progress_v1.sql is a reviewed-migration candidate,
 - Existing three cosmetics: scarf, leaf (3 rewarded missions in one week), star (6). Legacy first-device cosmetic migration is intentionally allowed, never legacy XP. No historical backfill beyond current/upcoming plan. More figures and quiz/finale rewards deferred.
 - Reconcile at child load and after confirmed checklist updates. Guardian-only edits become reward eligible on next child refresh. Demo snapshot is read-only and in-memory.
 - Until migration exists, legacy local MVP works; no permanent XP. Validate RPC on isolated DB with two devices, concurrent replay, revoked session, locked accessories, guardian isolation and deletion cascade before production.
+
+CI also executes the SQL candidate against PostgreSQL 17 with synthetic base tables and tests grants, replay on another device, scoped awards, undo, revoked/cross-child access and deletion. This does not replace a Supabase deployment smoke test.
