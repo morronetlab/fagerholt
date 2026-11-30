@@ -19,8 +19,8 @@ grant usage on schema public to service_role;
 grant select on public.child_device_sessions,public.homework_progress,public.packing_progress to service_role;
 \ir ../../supabase/migrations/20261130092234_child_companion_progress_v1.sql
 \ir ../../supabase/migrations/20261130102351_child_companion_bonus_v1.sql
-\ir ../../supabase/companion_characters_v1.sql
-\ir ../../supabase/companion_onboarding_v1.sql
+\ir ../../supabase/migrations/20261130110707_child_companion_characters_v1.sql
+\ir ../../supabase/migrations/20261130110710_child_companion_onboarding_v1.sql
 insert into public.children values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010'),
  ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000010');

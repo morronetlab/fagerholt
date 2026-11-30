@@ -16,7 +16,7 @@ const demo=new URL(location.href).searchParams.get('demo')==='1';
 const [{renderChildQuiz,initChildQuiz,startAdventureQuiz},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v2':'./child-quiz.mjs'),
  import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
- import(demo?'./child-adventure.mjs?guardian-preview=v6':'./child-adventure.mjs')
+ import(demo?'./child-adventure.mjs?guardian-preview=v7':'./child-adventure.mjs')
 ]);
 const demoData=new Map();
 const demoStorage={getItem:key=>demoData.get(key)??null,setItem:(key,value)=>demoData.set(key,String(value)),
@@ -110,6 +110,7 @@ function syncCompanion(patch={},bonus=null){
    if(!current())return;
    const next=companionSnapshot(response.companion);
    if(!next?.exists)throw Error('Ugyldig progresjon');
+   if(bonus&&next.xp>state.companion.xp)adventure.celebrate(bonus.bonus==='finale'?'finale':'quiz');
    state.companion=next;if(response.bonus)state.bonus=response.bonus;
    if(!response.verified)state.companionError='Belønninger oppdateres når ukeplanen er tilgjengelig.';
    return true;
@@ -130,7 +131,7 @@ async function claimBonus(input){
   if(!state.bonus)state.bonus={year,week,visible:{en:false,nb:false,finale:false,missions:0,xp:0},finale:null};
   if(kind==='finale'&&!state.bonus.finale)state.bonus.finale={year,week,...state.bonus.visible};
   const target=kind==='finale'?state.bonus.finale:state.bonus.visible;
-  if(!target[kind]){target[kind]=true;state.demoBonusXP+=kind==='finale'?15:10;}
+  if(!target[kind]){target[kind]=true;state.demoBonusXP+=kind==='finale'?15:10;adventure.celebrate(kind==='finale'?'finale':'quiz');}
   if(kind==='finale'&&year===calendar.year&&week===calendar.week)state.bonus.visible.finale=true;
   render();return true;
  }
@@ -394,16 +395,19 @@ async function setPackingItem(item,completed){
   year:calendar.year,week:calendar.week,day,item});
  const previous=state.packing.get(key);
  state.packingError='';
- if(demo){state.packing.set(key,completed);render();return;}
+ if(demo){state.packing.set(key,completed);if(completed&&previous!==true)adventure.celebrate('packing');render();return;}
+ const generation=companionGeneration;
+ let saved=false;
  state.packingBusy=true;state.packing.set(key,completed);render();
  try{
   await get('/api/child-access',{method:'POST',token:session,body:{action:'set-packing',
    year:calendar.year,week:calendar.week,taskKey:key,completed}});
+  saved=true;
  }catch(error){
   if(error.status===401){setToken(null);setup('Enhetens tilgang er utløpt.');return;}
   if(previous===undefined)state.packing.delete(key);else state.packing.set(key,previous);
   state.packingError='Pakkestatus ble ikke delt med foreldrene. Prøv igjen.';
- }finally{state.packingBusy=false;if(state.child){render();if(state.companion?.enabled)void syncCompanion();}}
+ }finally{state.packingBusy=false;if(state.child){render();if(saved&&completed&&previous!==true&&generation===companionGeneration&&state.child.id===child.id&&state.session===session)adventure.celebrate('packing');if(state.companion?.enabled)void syncCompanion();}}
 }
 $('child-homework').addEventListener('change',event=>{
  const el=event.target.closest('[data-child-homework]');if(!el)return;
@@ -414,11 +418,14 @@ async function setHomeworkItem(item,checked){
  if(!item||!(state.progress instanceof Map)){render();return;}
  const key=childTaskKey(state.child,state.calendar,item),previous=state.progress.get(key);
  const year=state.calendar.year,week=state.calendar.week,token=state.session;
- if(demo){state.progress.set(key,checked);render();return;}
+ if(demo){state.progress.set(key,checked);if(checked&&previous!==true)adventure.celebrate('homework');render();return;}
+ const generation=companionGeneration,id=state.child.id;
+ let saved=false;
  state.progressBusy=true;state.progressError='';state.progress.set(key,checked);render();
  try{
   await get('/api/child-access',{method:'POST',token,
    body:{action:'set-progress',year,week,taskKey:key,completed:checked}});
+  saved=true;
  }catch(error){
   // 403 means the key was rejected; a valid QR session must not be discarded.
   if(error.status===401){
@@ -426,7 +433,7 @@ async function setHomeworkItem(item,checked){
   }
   if(previous===undefined)state.progress.delete(key);else state.progress.set(key,previous);
   state.progressError='Endringen ble ikke lagret i familiekontoen. Prøv igjen.';
- }finally{state.progressBusy=false;if(state.child){render();if(state.companion?.enabled)void syncCompanion();}}
+ }finally{state.progressBusy=false;if(state.child){render();if(saved&&checked&&previous!==true&&generation===companionGeneration&&state.child.id===id&&state.session===token)adventure.celebrate('homework');if(state.companion?.enabled)void syncCompanion();}}
 }
 // The illustrated map delegates to exactly the same verified checklist writes.
 function toggleAdventureMission(key,completed){

@@ -4,14 +4,17 @@ import {destinations,destinationIcon,adventureLandscape,destinationScene} from '
 import {quizMission} from './companion-bonus-core.mjs';
 import {wardrobe,characterArt,characterLandscape,characterRoom,accessoryArt} from './companion-art.mjs';
 import {characters,figureFor,validFigure} from './companion-characters.mjs';
+import {createCompanionFeedback} from './companion-feedback.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
 export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{},onQuiz=()=>{},onFinale=()=>{}}){
- if(!host)return {render(){},close(){}}; // Older cached app shells must continue to work.
+ if(!host)return {render(){},close(){},celebrate(){}}; // Older cached app shells must continue to work.
  let last=null,prefs=null,view='map',demoXP=0,demoSeen=new Set(),lastXP=null,lastAccessory=null,lastUnlocked=null,undatedOpen=false;
  const launcher=document.getElementById('companion-launcher'),dialog=document.getElementById('companion-dialog');
  let launcherKey='';
+ const stickyFeedback=createCompanionFeedback({launcher,live:document.getElementById('companion-feedback-live'),dialogStatus:document.getElementById('companion-feedback-dialog')});
+ function celebrate(kind){if(prefs?.enabled&&last?.child)stickyFeedback.show(kind);}
  function close(){if(dialog?.open)dialog.close();}
  launcher?.addEventListener('click',()=>{if(dialog&&!dialog.open){dialog.showModal();launcher.setAttribute('aria-expanded','true');}});
  document.getElementById('companion-dialog-close')?.addEventListener('click',close);
@@ -20,8 +23,8 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
  function render(input){
-  if(!input?.child){close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;return;}
-  if(last?.child?.id!==input.child.id){close();launcherKey='';
+  if(!input?.child){stickyFeedback.clear();close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;return;}
+  if(last?.child?.id!==input.child.id){stickyFeedback.clear();close();launcherKey='';
    prefs=readAdventurePrefs(store(),input.child.id);view='map';demoSeen=new Set();demoXP=0;lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;
    if(demo&&input.companion?.exists){prefs={...input.companion};demoXP=input.companion.xp;
     const initial=adventureProgress(input);for(const m of [...(initial?.days.flatMap(d=>d.missions)||[]),...(initial?.undated||[])])if(m.done)demoSeen.add(m.key);}
@@ -36,9 +39,10 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   }
   const character=figureFor(prefs.figure);
   const chosen=Boolean(input.companion?.exists||prefs.chosen||prefs.enabled);
-  if(launcher){const key=chosen?character.id+':'+prefs.accessory:'unselected';if(key!==launcherKey){launcher.innerHTML=chosen?characterArt(character.id,prefs.accessory):characterArt('birk','scarf')+'<span class="companion-launcher-new" aria-hidden="true">+</span>';launcherKey=key;}launcher.dataset.figure=chosen?character.id:'';launcher.setAttribute('aria-label',chosen?'Åpne Skolekompisen '+character.name:'Velg din skolekompis');launcher.hidden=false;}
+  if(launcher){const key=chosen?character.id+':'+prefs.accessory:'unselected';if(key!==launcherKey){stickyFeedback.clear();launcher.innerHTML=chosen?characterArt(character.id,prefs.accessory):characterArt('birk','scarf')+'<span class="companion-launcher-new" aria-hidden="true">+</span>';launcherKey=key;}launcher.dataset.figure=chosen?character.id:'';launcher.setAttribute('aria-label',chosen?'Åpne Skolekompisen '+character.name:'Velg din skolekompis');launcher.hidden=false;}
   const portrait=()=>characterLandscape(character.id)+characterArt(character.id,prefs.accessory);
   if(!prefs.enabled){
+   stickyFeedback.clear();
    host.innerHTML=chosen?'<div class="adventure-invite"><div class="companion-invite-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Møt '+character.name+'!</h2><p>Fortsett eventyret med skolekompisen din.</p><button type="button" class="child-outline companion-primary" data-adventure-action="enable" '+(input.companionBusy?'disabled':'')+'>Fortsett</button></div><div class="companion-portrait">'+portrait()+'</div></div>':
     '<section class="companion-onboarding"><p class="companion-kicker">KLAR FOR EVENTYR?</p><h2>Velg din skolekompis</h2><p>Velg den du liker best. Du kan bytte senere, og ukeplanen er alltid tilgjengelig.</p><div class="companion-character-grid">'+characters.map(c=>'<button type="button" class="child-outline companion-character-option" data-adventure-onboard="'+c.id+'" '+(input.companionBusy?'disabled':'')+'><span class="companion-character-picture">'+characterLandscape(c.id)+characterArt(c.id)+'</span><strong>'+c.name+'</strong><small>'+c.description+'</small></button>').join('')+'</div><p class="adventure-note">Helt valgfritt. Du kan lukke vinduet og velge senere.</p></section>';
    if(input.companionError)host.insertAdjacentHTML('beforeend','<p role="status" class="adventure-note">'+esc(input.companionError)+'</p>');
@@ -96,6 +100,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const changedAccessory=settled&&lastAccessory!==null&&lastAccessory!==prefs.accessory;
   const newUnlock=settled&&lastUnlocked!==null&&prefs.unlocked.length>lastUnlocked;
   const feedback=levelUp?'Nytt nivå!':newUnlock?'Nytt tilbehør!':gained?'+'+(xp-lastXP)+' XP':'';
+  if(levelUp||newUnlock)celebrate(levelUp&&newUnlock?'both':levelUp?'level':'reward');
   if(settled){if(hasXP)lastXP=xp;lastAccessory=prefs.accessory;lastUnlocked=prefs.unlocked.length;}
   const level=hasXP?'<div class="companion-level"><div class="companion-level-line"><strong>⭐ Nivå '+companionLevel(xp)+' · '+xp+' XP</strong><small>'+(50-xp%50)+' XP til neste nivå</small></div><progress max="50" value="'+xp%50+'" aria-label="XP til neste nivå" aria-valuetext="'+xp%50+' av 50 XP"></progress></div>':'';
   host.innerHTML='<div data-companion-theme="'+character.id+'" class="adventure-card'+(gained||changedAccessory||newUnlock?' companion-celebrate':'')+'"><div class="adventure-header"><div class="companion-hero-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Hei, jeg er '+character.name+'!</h2><p>'+message+'</p>'+level+'</div><div class="companion-portrait">'+portrait()+(feedback?'<span class="companion-feedback" role="status">'+feedback+'</span>':'')+'</div></div>'+
@@ -128,5 +133,5 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   }
   else if(prefs.unlocked.includes(button.dataset.adventureAccessory)){if(last.companionBusy)return;if(remote){onPrefs({accessory:button.dataset.adventureAccessory});return;}prefs={...prefs,accessory:button.dataset.adventureAccessory};persist();render(last);}
  });
- return {render,close};
+ return {render,close,celebrate};
 }
