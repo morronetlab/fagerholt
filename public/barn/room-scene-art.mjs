@@ -2,10 +2,110 @@ import {figureFor} from './companion-characters.mjs';
 // Each scene has its own architecture, materials, lighting and six curated placement slots.
 // Coordinates are in a shared 480x300 viewBox; decor remains separate from avatar art.
 const slots=Object.freeze({
- birk:{light:[80,61],wall:[378,75],plant:[68,219],furniture:[382,232],treasure:[112,153],display:[372,153]},
- luna:{light:[78,64],wall:[380,79],plant:[70,190],furniture:[398,227],treasure:[105,132],display:[377,152]},
- flamme:{light:[84,70],wall:[383,72],plant:[68,225],furniture:[390,235],treasure:[112,155],display:[377,150]},
- pixel:{light:[82,67],wall:[379,72],plant:[64,220],furniture:[394,235],treasure:[108,153],display:[374,152]}
+ "birk": {
+  "light": [
+   105,
+   62
+  ],
+  "wall": [
+   383,
+   67
+  ],
+  "plant": [
+   85,
+   233
+  ],
+  "furniture": [
+   389,
+   240
+  ],
+  "treasure": [
+   122,
+   121
+  ],
+  "display": [
+   383,
+   141
+  ]
+ },
+ "luna": {
+  "light": [
+   105,
+   62
+  ],
+  "wall": [
+   387,
+   70
+  ],
+  "plant": [
+   84,
+   234
+  ],
+  "furniture": [
+   390,
+   239
+  ],
+  "treasure": [
+   120,
+   120
+  ],
+  "display": [
+   384,
+   142
+  ]
+ },
+ "flamme": {
+  "light": [
+   91,
+   60
+  ],
+  "wall": [
+   383,
+   71
+  ],
+  "plant": [
+   89,
+   234
+  ],
+  "furniture": [
+   391,
+   240
+  ],
+  "treasure": [
+   116,
+   127
+  ],
+  "display": [
+   386,
+   113
+  ]
+ },
+ "pixel": {
+  "light": [
+   99,
+   63
+  ],
+  "wall": [
+   387,
+   69
+  ],
+  "plant": [
+   86,
+   236
+  ],
+  "furniture": [
+   388,
+   240
+  ],
+  "treasure": [
+   114,
+   141
+  ],
+  "display": [
+   384,
+   141
+  ]
+ }
 });
 export const roomSlots=id=>Object.entries(slots[figureFor(id).id]).map(([slot,[x,y]])=>({slot,x,y}));
 const path=(d,fill,stroke='none',w=1)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -90,4 +190,11 @@ export function roomAtmosphere(id,season){
  points.map(([x,y],i)=>'<g class="room-ambient-particle room-particle-'+i+'">'+(id==='luna'||id==='pixel'?star(x,y,2+i%3,hues[id]):ell(x,y,2+i%2,2+i%2,hues[id]||tint))+'</g>').join('')+
  (id==='birk'?path('M10 198Q50 185 85 201M398 199Q430 185 470 199','none',tint,3):id==='flamme'?path('M18 232L42 224L63 233M417 233L441 225L463 233','none','#ffbd83',3):id==='pixel'?rect(41,84,39,3,1,'#b6fff2')+rect(390,84,39,3,1,'#b6fff2'): '')+'</g>';
 }
-export function magicalRoomArt(id,date=new Date()){const theme=figureFor(id).id;return {birk,luna,flamme,pixel}[theme]().replace('</svg>',roomAtmosphere(theme,roomSeason(date))+'</svg>');}
+export function roomAssetPath(id,mobile=false){return '/barn/room-assets/room-'+figureFor(id).id+(mobile?'-mobile':'')+'.webp';}
+export function magicalRoomArt(id,date=new Date()){
+ const theme=figureFor(id).id;
+ const fallback={birk,luna,flamme,pixel}[theme]();
+ const picture='<picture class="room-background" aria-hidden="true"><source media="(max-width: 650px)" srcset="'+roomAssetPath(theme,true)+'"><img src="'+roomAssetPath(theme)+'" alt="" width="1536" height="960" decoding="async"></picture>';
+ const atmosphere='<svg class="room-atmosphere-layer" viewBox="0 0 480 300" aria-hidden="true" focusable="false">'+roomAtmosphere(theme,roomSeason(date))+'</svg>';
+ return fallback+picture+atmosphere;
+}
