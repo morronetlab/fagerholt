@@ -594,6 +594,7 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await demo.locator('[data-child-help-task]').first().click();
  await demo.locator('[data-child-help="hint"]').click();
  assert.match(await demo.locator('#child-helper-status').innerText(),/ingen AI-forespørsel/);
+ await demo.locator('[data-child-help="simpler"]').click();assert.match(await demo.locator('#child-helper-result').innerText(),/Finn én ting/);assert.match(await demo.locator('#child-helper-status').innerText(),/ingen AI-forespørsel/);
  await demo.locator('#child-helper-close').click();
  assert.equal(await demo.locator('#child-remove').isVisible(),false);
  assert.equal(await demo.locator('#child-install-box').isVisible(),false);
