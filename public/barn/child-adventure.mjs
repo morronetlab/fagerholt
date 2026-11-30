@@ -27,7 +27,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    if(updated.unlocked.length!==prefs.unlocked.length){prefs=updated;persist();}
   }
   if(!prefs.enabled){
-   host.innerHTML='<div class="adventure-invite"><div class="companion-invite-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Møt Birk!</h2><p>Ta med en skogskompis på skoleeventyr. Lås opp tilbehør og gjør rommet ditt til ditt eget.</p><button type="button" class="child-outline companion-primary" data-adventure-action="enable" '+(input.companionBusy?'disabled':'')+'>Prøv</button><small>Helt valgfritt. Ukeplanen er alltid tilgjengelig.</small></div><div class="companion-portrait">'+forestArt()+birkArt('scarf')+'</div></div>';
+   host.innerHTML='<div class="adventure-invite"><div class="companion-invite-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Møt Birk!</h2><p>Ta med en skogskompis på skoleeventyr. Lås opp tilbehør, besøk skogshytta og kle opp Birk.</p><button type="button" class="child-outline companion-primary" data-adventure-action="enable" '+(input.companionBusy?'disabled':'')+'>Prøv</button><small>Helt valgfritt. Ukeplanen er alltid tilgjengelig.</small></div><div class="companion-portrait">'+forestArt()+birkArt('scarf')+'</div></div>';
    if(input.companionError)host.insertAdjacentHTML('beforeend','<p role="status" class="adventure-note">'+esc(input.companionError)+'</p>');
    return;
   }
@@ -58,12 +58,14 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const selector=focus?.dataset.adventureDay!==undefined?'[data-adventure-day="'+focus.dataset.adventureDay+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
   const xp=demo?demoXP:input.companion?.xp;
   const hasXP=Number.isSafeInteger(xp);
-  const gained=hasXP&&lastXP!==null&&xp>lastXP&&!input.busy&&!input.companionBusy;
+  // Observe only settled snapshots: a response can be rendered while saving is still active.
+  const settled=!input.busy&&!input.companionBusy;
+  const gained=settled&&hasXP&&lastXP!==null&&xp>lastXP;
   const levelUp=gained&&companionLevel(xp)>companionLevel(lastXP);
-  const changedAccessory=lastAccessory!==null&&lastAccessory!==prefs.accessory;
-  const newUnlock=lastUnlocked!==null&&prefs.unlocked.length>lastUnlocked;
+  const changedAccessory=settled&&lastAccessory!==null&&lastAccessory!==prefs.accessory;
+  const newUnlock=settled&&lastUnlocked!==null&&prefs.unlocked.length>lastUnlocked;
   const feedback=levelUp?'Nytt nivå!':newUnlock?'Nytt tilbehør!':gained?'+'+(xp-lastXP)+' XP':'';
-  if(hasXP)lastXP=xp;lastAccessory=prefs.accessory;lastUnlocked=prefs.unlocked.length;
+  if(settled){if(hasXP)lastXP=xp;lastAccessory=prefs.accessory;lastUnlocked=prefs.unlocked.length;}
   const level=hasXP?'<div class="companion-level"><div class="companion-level-line"><strong>⭐ Nivå '+companionLevel(xp)+' · '+xp+' XP</strong><small>'+(50-xp%50)+' XP til neste nivå</small></div><progress max="50" value="'+xp%50+'" aria-label="XP til neste nivå" aria-valuetext="'+xp%50+' av 50 XP"></progress></div>':'';
   host.innerHTML='<div class="adventure-card'+(gained||changedAccessory||newUnlock?' companion-celebrate':'')+'"><div class="adventure-header"><div class="companion-hero-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Hei, jeg er Birk!</h2><p>'+message+'</p>'+level+'</div><div class="companion-portrait">'+forestArt()+birkArt(prefs.accessory)+(feedback?'<span class="companion-feedback" role="status">'+feedback+'</span>':'')+'</div></div>'+
    (model?'<div class="adventure-meter"><div class="companion-week-line"><strong>🗺️ Ukens eventyr</strong><span>'+model.done+' av '+model.total+' oppdrag</span></div><progress max="100" value="'+percent+'" aria-label="Ukens fullførte oppdrag"></progress></div>':'')+

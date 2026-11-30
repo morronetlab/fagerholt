@@ -543,6 +543,7 @@ test('Persistent companion earns once and restores profile on another device',as
  const task=a.page.locator('#child-homework [data-child-homework]').first();
  await task.check();
  await adventure.getByText(/Nivå 1 · 5 XP/).waitFor();
+ await adventure.locator('.companion-feedback').getByText('+5 XP',{exact:true}).waitFor();
  await task.uncheck();
  await a.page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-action="disable"]')?.disabled);
  await task.check();
