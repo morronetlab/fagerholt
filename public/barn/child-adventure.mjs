@@ -27,9 +27,16 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const typing=Boolean(document.activeElement?.matches?.('input:not([type=checkbox])'));
   syncFrameMotion(launcher,enabled&&!dialog?.open&&!typing&&!launcher?.hasAttribute('data-feedback'));
   syncFrameMotion(host,demo&&enabled&&Boolean(dialog?.open)&&!launcher?.hasAttribute('data-feedback'));
-  if(motionToggle){motionToggle.hidden=!chosen;motionToggle.disabled=motionQuery.matches;
-   motionToggle.setAttribute('aria-pressed',String(motionAllowed&&!motionQuery.matches));
-   motionToggle.textContent=motionQuery.matches?'Redusert bevegelse':motionAllowed?'Animasjon: på':'Animasjon: av';}
+  if(motionToggle){
+   // Do not replace the focused button's text node during pointer activation.
+   // WebKit may otherwise lose the click when focusin updates the same button.
+   const pressed=String(motionAllowed&&!motionQuery.matches);
+   const label=motionQuery.matches?'Redusert bevegelse':motionAllowed?'Animasjon: på':'Animasjon: av';
+   if(motionToggle.hidden===chosen)motionToggle.hidden=!chosen;
+   if(motionToggle.disabled!==motionQuery.matches)motionToggle.disabled=motionQuery.matches;
+   if(motionToggle.getAttribute('aria-pressed')!==pressed)motionToggle.setAttribute('aria-pressed',pressed);
+   if(motionToggle.textContent!==label)motionToggle.textContent=label;
+  }
  }
  motionToggle?.addEventListener('click',()=>{
   if(!prefs?.enabled||motionQuery.matches)return;
@@ -38,8 +45,11 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   updateMotion();
  });
  document.addEventListener('visibilitychange',updateMotion);
- document.addEventListener('focusin',updateMotion);
- document.addEventListener('focusout',()=>queueMicrotask(updateMotion));
+ const isTypingTarget=target=>Boolean(target?.matches?.('input:not([type=checkbox])'));
+ // Only text-input focus transitions affect playback; ordinary button focus must not
+ // mutate the popup header between pointerdown and click.
+ document.addEventListener('focusin',e=>{if(isTypingTarget(e.target)||isTypingTarget(e.relatedTarget))updateMotion();});
+ document.addEventListener('focusout',e=>{if(isTypingTarget(e.target)||isTypingTarget(e.relatedTarget))queueMicrotask(updateMotion);});
  if(motionQuery.addEventListener)motionQuery.addEventListener('change',updateMotion);else motionQuery.addListener?.(updateMotion);
  let launcherKey='',nameDraft='',demoTestXP=0;
  const stickyFeedback=createCompanionFeedback({launcher,live:document.getElementById('companion-feedback-live'),dialogStatus:document.getElementById('companion-feedback-dialog'),onChange:updateMotion});
