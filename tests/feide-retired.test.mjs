@@ -31,7 +31,8 @@ test('Existing child group personalization and QR installation are preserved',()
 
 test('Previously installed child PWA cache is rotated to discard old Feide UI shell',()=>{
  const worker=read('public/barn/sw.js');
- assert.match(worker,/skoleuka-child-shell-v10/);
+ const cacheVersion=Number(worker.match(/const CACHE='skoleuka-child-shell-v(\d+)'/)?.[1]);
+ assert.ok(Number.isInteger(cacheVersion)&&cacheVersion>=10,'Child shell cache must retain or advance the post-Feide cache generation');
  assert.match(worker,/keys\.filter\(key=>key!==CACHE/);
  assert.match(worker,/self\.skipWaiting\(\)/);
 });
