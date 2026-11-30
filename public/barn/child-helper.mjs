@@ -33,14 +33,14 @@ function bubble(role,message){
 export function initChildHelper({demo=false}={}){
  $('child-helper-close').addEventListener('click',close);
  $('child-helper').addEventListener('click',event=>{if(event.target===$('child-helper'))close();});
- $('child-helper').addEventListener('close',()=>{reset();focused?.focus?.({preventScroll:true});focused=null;});
+ $('child-helper').addEventListener('close',()=>{if($('child-helper').open)return;reset();focused?.focus?.({preventScroll:true});focused=null;});
  $('child-helper').addEventListener('click',async event=>{
   const button=event.target.closest('[data-child-help]');if(!button||!active||button.disabled||controller||finished)return;
   const choice=button.dataset.childHelp;
   if(['self','understood'].includes(choice)){
    if(!turns)return;
-   bubble('child',choice==='self'?'Jeg vil prøve selv':'Jeg har forstått');
    if(previous)bubble('ai',previous); // Preserve last explanation in the transcript.
+   bubble('child',choice==='self'?'Jeg vil prøve selv':'Jeg har forstått');
    $('child-helper-result').textContent=choice==='self'?'Lykke til! Ta ett steg om gangen.':'Så fint at du føler du har forstått! Prøv oppgaven selv.';
    $('child-helper-status').textContent='Leksehjelpen er avsluttet. Ingen lekser er markert som ferdige.';
    finished=true;controls();state(choice==='understood'?'celebrating':'encouraging');$('child-helper-close').focus();return;
