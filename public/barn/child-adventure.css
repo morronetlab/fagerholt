@@ -1,0 +1,38 @@
+.adventure-invite,.adventure-card{margin:12px 0 17px;border:1px solid #c9dfc7;border-radius:22px;background:#f4f9ef;overflow:hidden}
+.adventure-invite{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px}
+.adventure-invite p,.adventure-header p,.adventure-note{margin:4px 0 0;font-size:13px;color:#496c55}
+.adventure-card{padding:16px;background:linear-gradient(155deg,#e7f3df,#fffcf2 70%)}
+.adventure-header{display:flex;align-items:center;gap:8px;min-width:0}
+.adventure-header>div{flex:1;min-width:0}
+.adventure-header h2{font-size:clamp(21px,5vw,28px);color:#23583f}
+.adventure-mascot{width:clamp(104px,32%,160px);height:auto;flex-shrink:0}
+.adventure-meter{margin:10px 0 15px;display:grid;gap:5px;font-size:13px;color:#315e42}
+.adventure-meter progress{width:100%;height:11px;border:0;border-radius:10px;appearance:none;background:#cfdfc7;overflow:hidden;accent-color:#38835b}
+.adventure-meter progress::-webkit-progress-bar{background:#cfdfc7;border-radius:10px}.adventure-meter progress::-webkit-progress-value{background:#38835b;border-radius:10px}.adventure-meter progress::-moz-progress-bar{background:#38835b;border-radius:10px}
+.adventure-tabs,.adventure-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.adventure-tabs button,.adventure-actions button{flex:1;min-width:0}
+.adventure-tabs [aria-pressed=true],.adventure-accessories [aria-pressed=true]{background:#276c4d;color:#fff;border-color:#276c4d}
+.adventure-map{position:relative;isolation:isolate;padding:12px 10px;display:grid;gap:9px;border:1px solid #c8ddbf;border-radius:17px;background:radial-gradient(circle at 10% 20%,#b7d5a6 0 10%,transparent 10.5%),radial-gradient(circle at 92% 80%,#b7d5a6 0 12%,transparent 12.5%),linear-gradient(150deg,#dcebc4,#c1dfb6)}
+.adventure-map:before{content:"";position:absolute;z-index:-1;top:27px;bottom:27px;left:40px;border-left:5px dashed #a89569}
+.adventure-stop{display:flex;align-items:center;text-align:left;gap:9px;min-height:58px;width:100%;padding:7px 9px;border:1px solid #c7d8bb;border-radius:14px;background:#fffdf5;color:#264f3b}
+.adventure-stop:nth-child(even){width:calc(100% - 12px);margin-left:12px}
+.adventure-stop.is-selected{border:2px solid #337d53;box-shadow:0 0 0 2px #e9f4dc}
+.adventure-stop.is-complete .adventure-node{background:#cce8cd}
+.adventure-node{background:#f7e7bc;border-radius:50%;width:36px;height:36px;display:grid;place-items:center;flex-shrink:0;font-size:20px}
+.adventure-stop strong,.adventure-stop small{display:block;line-height:1.3}
+.adventure-stop small{font-size:11px;color:#476951}
+.adventure-count{margin-left:auto;font-size:12px;font-weight:800;white-space:nowrap}
+.adventure-missions,.adventure-room{background:#fff;border:1px solid #dce8d9;border-radius:14px;padding:12px;margin-top:10px}
+.adventure-missions h3,.adventure-room h3{margin:0 0 8px;font-size:16px;color:#23583f}
+.adventure-missions p{font-size:13px;margin:6px 0}
+.adventure-missions ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.adventure-missions li{display:flex;align-items:baseline;gap:8px;padding:8px;background:#f3f7ef;border-radius:9px;font-size:13px;overflow-wrap:anywhere}
+.adventure-room-scene{display:flex;align-items:flex-end;justify-content:center;gap:8px;background:linear-gradient(#e5efd8 75%,#e6d2ad 75%);border-radius:12px;padding:12px;margin-bottom:12px;font-size:28px}
+.adventure-room-scene .adventure-mascot{width:125px;max-width:45%}
+.adventure-accessories{display:flex;flex-wrap:wrap;gap:7px}
+.adventure-accessories button{flex:1;min-width:84px;padding:8px;font-size:12px}
+.adventure-accessories button span{display:block;font-size:22px}
+.adventure-accessories button:disabled{opacity:.65;cursor:default}
+.adventure-off{display:block;margin:8px 0 0;text-decoration:underline;color:#45634a}
+.adventure-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:360px){.adventure-card{padding:10px}.adventure-invite{padding:12px}.adventure-stop{gap:6px}.adventure-node{width:30px;height:30px}.adventure-stop small{font-size:10px}}
