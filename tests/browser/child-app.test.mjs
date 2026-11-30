@@ -29,7 +29,7 @@ const plan={status:'ok',parser:'ai',aiStatus:'ready',year:2026,week:44,
   {category:'norske øveord',text:'skole, sol'}],notices:[]};
 async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false,readReject=false,
  planResponse=plan,planHttpStatus=200,standalone=false,transferCookie=false,
- childHttpStatus=200,sharedCompanion=null,saveGate=null,packReject=false}={}){
+ childHttpStatus=200,sharedCompanion=null,saveGate=null,packReject=false,sharedRoom=null}={}){
  const context=await browser.newContext({viewport:{width:390,height:790},locale:'nb-NO',timezoneId:'Europe/Oslo',serviceWorkers:'block'});
  t.after(()=>context.close());
  const page=await context.newPage(),errors=[];
@@ -46,6 +46,8 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
   const url=new URL(route.request().url());
   calls.push({method:route.request().method(),url:url.pathname+url.search,headers:route.request().headers(),body:route.request().postDataJSON?.()});
   const action=route.request().method()==='POST'?route.request().postDataJSON()?.action:null;
+  if(action==='room-claim'&&sharedRoom){assert.equal(route.request().headers().authorization,'Bearer '+session);sharedRoom.items.push({item_id:'2026-w49-a',equipped:false});return route.fulfill({contentType:'application/json',body:JSON.stringify(sharedRoom)});}
+  if(action==='room-equip'&&sharedRoom){const body=route.request().postDataJSON();assert.equal(route.request().headers().authorization,'Bearer '+session);sharedRoom.items.find(i=>i.item_id===body.item).equipped=body.equipped;return route.fulfill({contentType:'application/json',body:JSON.stringify({items:sharedRoom.items})});}
   if(action==='companion-sync'&&sharedCompanion){
    const body=route.request().postDataJSON();
    assert.equal(route.request().headers().authorization,'Bearer '+session);
@@ -110,7 +112,7 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
       repeat_rule:'none',repeat_until:null,start_time:'18:30'},
      {id:'sibling',title:'Søskenaktivitet',child_id:'other-child',occurs_on:'2026-10-28',
       repeat_rule:'none',repeat_until:null,start_time:'19:00'}
-    ],expiresAt:'2027-01-01T00:00:00Z',companion:sharedCompanion?.profile};
+    ],expiresAt:'2027-01-01T00:00:00Z',companion:sharedCompanion?.profile,room:sharedRoom||undefined};
   return route.fulfill({status:isRedeem&&!redeem?410:200,contentType:'application/json',
    body:JSON.stringify(data)});
  });
@@ -879,4 +881,51 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   assert.deepEqual(errors,[]);
   await page.close();
  }
+});
+
+test('New room collection claims server-confirmed rewards, equips and unequips without changing avatar',async t=>{
+ const sharedRoom={year:2026,week:49,items:[{item_id:'legacy-scarf',equipped:false}]};
+ const sharedCompanion={profile:{exists:true,enabled:true,figure:'luna',accessory:'scarf',unlocked:['scarf'],xp:0},earned:new Set()};
+ const {page,errors,calls}=await open(t,'?pair='+pair,{sharedCompanion,sharedRoom});
+ const launcher=page.locator('#companion-launcher'),host=page.locator('#child-adventure');
+ await launcher.locator('[data-companion-figure="luna"]').waitFor();await launcher.click();await host.getByRole('button',{name:'Rommet mitt'}).click();
+ assert.equal(await host.getByText('Garderoben',{exact:true}).count(),0);
+ await host.locator('[data-room-claim]').click();await page.waitForFunction(()=>document.querySelector('[data-room-collection]')?.textContent.includes('Mine skatter · 2 samlet'));
+ await host.locator('[data-room-collection]').click();const item=host.locator('[data-room-equip="2026-w49-a"]');
+ await item.click();await host.locator('[data-room-decor="2026-w49-a"]').waitFor();
+ assert.equal(await item.getAttribute('aria-pressed'),'true');await item.click();await host.locator('[data-room-decor="2026-w49-a"]').waitFor({state:'detached'});
+ assert.equal(await launcher.getAttribute('data-figure'),'luna');assert.equal(sharedCompanion.profile.accessory,'scarf');
+ assert.equal(calls.filter(c=>c.body?.action==='room-equip').length,2);assert.deepEqual(errors,[]);
+});
+
+import {ROOM_CATALOG} from '../../public/barn/room-rewards-core.mjs';
+test('All four homes fit six furnished slots and touch controls at phone and desktop widths',async t=>{
+ const slots=['light','furniture','plant','wall','treasure','display'];
+ for(const figure of ['birk','luna','flamme','pixel']){
+  const sharedRoom={year:2026,week:49,items:slots.map(slot=>({item_id:ROOM_CATALOG.find(i=>i.slot===slot).id,equipped:true}))};
+  const sharedCompanion={profile:{exists:true,enabled:true,figure,accessory:'scarf',unlocked:['scarf'],xp:0},earned:new Set()};
+  const {page,errors}=await open(t,'?pair='+pair,{sharedCompanion,sharedRoom});await page.bringToFront();
+  await page.locator('#companion-launcher [data-companion-figure="'+figure+'"]').waitFor();await page.locator('#companion-launcher').click();const host=page.locator('#child-adventure');await host.getByRole('button',{name:'Rommet mitt'}).click();await host.locator('[data-room-collection]').click();
+  assert.equal(await host.locator('.room-decor').count(),6);assert.equal(await host.locator('[data-room-equip]').count(),6);assert.equal(await host.locator('.companion-room-art').getAttribute('data-room-theme'),figure);
+  for(const width of [320,390,768,1064]){
+   await page.setViewportSize({width,height:790});const m=await host.locator('.adventure-room').evaluate(el=>{const scene=el.querySelector('.adventure-room-scene'),s=scene.getBoundingClientRect();return {overflow:el.scrollWidth>el.clientWidth+1,decor:[...scene.querySelectorAll('.room-decor')].map(d=>{const b=d.getBoundingClientRect();return b.width>0&&b.left>=s.left-1&&b.right<=s.right+1&&b.top>=s.top-1&&b.bottom<=s.bottom+1;}),buttons:[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)};});
+   assert.equal(m.overflow,false,figure+' width '+width);assert.ok(m.decor.every(Boolean),figure+' clipped '+width);assert.ok(m.buttons.every(h=>h>=44));
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});const effects=host.locator('.room-decor-magical .room-treasure-object');for(let i=0;i<await effects.count();i++)assert.equal(await effects.nth(i).evaluate(el=>getComputedStyle(el).animationName),'none');
+  assert.deepEqual(errors,[]);await page.close();
+ }
+});
+test('Guardian room demo simulates weeks and collection without writes; reset restores original snapshot',async t=>{
+ const {page,calls,errors}=await open(t,'?demo=1');await page.getByText('Åpne demomodus fra Min familie.').waitFor();
+ const before=await page.evaluate(()=>JSON.stringify({...localStorage}));const requests=[];
+ await page.route('**/api/child-access**',route=>{
+  const req=route.request(),url=new URL(req.url());requests.push([req.method(),url.searchParams.get('action')]);
+  if(req.method()!=='GET'||url.searchParams.get('action')!=='guardian-preview')return route.abort();
+  return route.fulfill({contentType:'application/json',body:JSON.stringify({child:{id:child,name:'Barn A',school:'fagerholt',grade:'3',group:'Rød'},year:plan.year,week:plan.week,activities:[],progress:[],packing:[],companion:{exists:true,enabled:true,figure:'flamme',accessory:'scarf',unlocked:['scarf'],xp:0},room:{year:2026,week:49,items:[]}})});
+ });
+ await page.route('**/demo-test-host',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><button id="open-demo">Forhåndsvis</button>'}));await page.goto(server.baseURL+'/demo-test-host');
+ await page.evaluate(async({child,year,week})=>{const {initGuardianPreview}=await import('/guardian-preview.mjs');const ui=initGuardianPreview({getCloud:()=>({familyId:'family',client:{isSignedIn:()=>true,ensureSession:async()=>{},session:{access_token:'guardian-test-token'}}}),getCalendar:()=>({year,week})});document.querySelector('#open-demo').onclick=()=>ui.open({id:child,name:'Barn A'});},{child,year:plan.year,week:plan.week});
+ await page.locator('#open-demo').click();const demo=page.frameLocator('iframe');await demo.locator('#companion-launcher [data-companion-figure="flamme"]').waitFor();await demo.locator('#companion-launcher').click();await demo.getByRole('button',{name:'Rommet mitt'}).click();await demo.locator('[data-room-demo="gift"]').click();await demo.locator('[data-room-collection]').click();await demo.locator('[data-room-equip="2026-w49-a"]').click();await demo.locator('[data-room-decor="2026-w49-a"]').waitFor();
+ await demo.locator('[data-room-demo="next"]').click();await demo.locator('[data-room-demo="gift"]').click();assert.equal(await demo.locator('[data-room-equip]').count(),4);
+ await page.locator('[data-preview-reset]').click();await demo.locator('#companion-launcher [data-companion-figure="flamme"]').waitFor();await demo.locator('#companion-launcher').click();await demo.getByRole('button',{name:'Rommet mitt'}).click();await demo.locator('[data-room-collection]').click();assert.equal(await demo.locator('[data-room-equip]').count(),0);assert.deepEqual(requests,[['GET','guardian-preview']]);assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),before);assert.deepEqual(errors,[]);
 });

@@ -58,3 +58,8 @@ test('All 48 sticky illustrations fit their visible alpha bounds across complete
   const [x,y,w,h]=view;assert.equal(w,h);assert.ok(w<=160);assert.ok(x<=b[0]&&y<=b[1]&&x+w>=b[2]&&y+h>=b[3]);assert.ok(Math.max(b[2]-b[0],b[3]-b[1])/w>=.85);
  }
 });
+
+import {magicalRoomArt,roomSlots} from '../public/barn/room-scene-art.mjs';
+test('Four distinct room architectures, with six bounded decoration slots outside central avatar space',()=>{
+ const scenes=new Set();for(const c of characters){const svg=magicalRoomArt(c.id);scenes.add(svg);assert.match(svg,new RegExp('data-room-theme="'+c.id+'"'));assert.equal(characterRoom(c.id),svg);const slots=roomSlots(c.id);assert.equal(slots.length,6);assert.equal(new Set(slots.map(s=>s.slot)).size,6);for(const {x,y} of slots){assert.ok(x>=45&&x<=435&&y>=45&&y<=255);assert.ok(x<150||x>330);}}assert.equal(scenes.size,4);
+});

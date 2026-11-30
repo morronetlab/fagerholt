@@ -283,3 +283,74 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 @media(max-width:650px){#child-app #companion-launcher.companion-launcher{width:112px;height:112px}#child-app #companion-launcher[data-launcher-mode=welcome]{width:214px;height:74px}#child-ready:has(#companion-launcher:not([hidden])){padding-bottom:130px}}
 @media(max-width:360px){#child-app #companion-launcher.companion-launcher{width:100px;height:100px}#child-app #companion-launcher[data-launcher-mode=welcome]{width:200px;height:72px}.companion-welcome-art{flex-basis:52px;width:52px;height:52px}}
 #child-app #companion-launcher.companion-launcher[hidden]{display:none}
+
+/* Distinct homes have structural resting surfaces at different heights. */
+.adventure-room-scene[data-room-theme=birk]{background:#9e7a4e}
+.adventure-room-scene[data-room-theme=luna]{background:#8285a9}
+.adventure-room-scene[data-room-theme=flamme]{background:#956b62}
+.adventure-room-scene[data-room-theme=pixel]{background:#6d92a5}
+.adventure-room-scene[data-room-theme=luna] .adventure-mascot{bottom:19%}
+.adventure-room-scene[data-room-theme=flamme] .adventure-mascot,.adventure-room-scene[data-room-theme=pixel] .adventure-mascot{bottom:13%}
+.adventure-room-scene[data-room-theme=birk] .adventure-mascot{bottom:12%}
+
+/* Room treasures are separate from avatar wardrobe and progression. */
+.room-decor{position:absolute;left:var(--room-x);top:var(--room-y);transform:translate(-50%,-50%);font-size:clamp(22px,6vw,42px);line-height:1;z-index:1;pointer-events:none;filter:drop-shadow(0 2px 2px #263a3550)}
+.room-week-rewards,.room-collection{margin-top:16px;padding:13px;border:1px solid #d6e2d1;border-radius:15px;background:#fffdf7}
+.room-reward-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.room-reward-card{min-width:0;min-height:84px;display:grid;justify-items:center;text-align:center;gap:3px;padding:9px 5px;background:#f5f7ee;border:1px solid #d4e2d0;border-radius:12px;overflow-wrap:anywhere}
+.room-reward-card>span{font-size:27px;line-height:1.2}
+.room-reward-card strong{font-size:12px}.room-reward-card small{font-size:11px;line-height:1.4}
+.room-reward-card[aria-pressed=true]{background:#e3efd8;border:2px solid #448355}
+.room-claim,.room-collection-toggle{width:100%;min-height:44px}
+.room-collection-toggle{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.room-filters,.room-demo-controls>div{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.room-filters button,.room-demo-controls button{min-height:44px;max-width:100%;white-space:normal;font-size:12px}
+.room-filters button[aria-pressed=true]{background:#286b53;color:white}
+.room-demo-controls{margin-top:10px;border:1px dashed #d5ad60;padding:8px;border-radius:10px;background:#fff7e4;font-size:12px}
+
+.room-treasure-art{display:block;width:100%;height:auto;overflow:visible}
+.room-decor{width:17%;max-width:84px;font-size:0}
+.room-decor-furniture{width:19%;max-width:92px}
+.room-decor-wall{width:15%}
+.room-reward-card>span:has(.room-treasure-art){display:block;width:64px;max-width:100%;height:64px}
+.room-reward-card{min-height:122px}
+
+/* Quiet room-only effects: no pressure, countdowns, or continuous flashing. */
+.room-decor-magical .room-treasure-object{transform-box:fill-box;transform-origin:center;animation:room-magic-breathe 5s ease-in-out infinite}
+.room-decor-magical .room-treasure-art{filter:drop-shadow(0 1px 3px #f4d38b70)}
+@keyframes room-magic-breathe{0%,70%,100%{transform:translateY(0)}35%{transform:translateY(-3px)}}
+.room-teaser,.room-reunion{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px;background:#eef3e7;border:1px solid #d2dfc8;border-radius:12px}
+.room-reunion{display:block;background:#f3ecdf;border-color:#e1cfa9}
+.room-return-notice{padding:9px;border-radius:10px;background:#e2efda;color:#286b53;font-weight:750;font-size:12px}
+.room-teaser-silhouettes{display:flex;gap:5px;flex:none;width:84px}
+.room-teaser-silhouettes svg{width:40px;filter:brightness(0) opacity(.25)}
+.room-teaser strong,.room-reunion strong{font-size:13px}
+.room-teaser p,.room-reunion p{margin:4px 0 0}
+@media(prefers-reduced-motion:reduce){.room-decor-magical .room-treasure-object{animation:none!important}}
+
+/* Fixed room-slot anchors; no inline style required. */
+.adventure-room-scene[data-room-theme=birk] .room-decor-light{--room-x:16.6667%;--room-y:20.3333%}
+.adventure-room-scene[data-room-theme=birk] .room-decor-wall{--room-x:78.7500%;--room-y:25.0000%}
+.adventure-room-scene[data-room-theme=birk] .room-decor-plant{--room-x:14.1667%;--room-y:73.0000%}
+.adventure-room-scene[data-room-theme=birk] .room-decor-furniture{--room-x:79.5833%;--room-y:77.3333%}
+.adventure-room-scene[data-room-theme=birk] .room-decor-treasure{--room-x:23.3333%;--room-y:51.0000%}
+.adventure-room-scene[data-room-theme=birk] .room-decor-display{--room-x:77.5000%;--room-y:51.0000%}
+.adventure-room-scene[data-room-theme=luna] .room-decor-light{--room-x:16.2500%;--room-y:21.3333%}
+.adventure-room-scene[data-room-theme=luna] .room-decor-wall{--room-x:79.1667%;--room-y:26.3333%}
+.adventure-room-scene[data-room-theme=luna] .room-decor-plant{--room-x:14.5833%;--room-y:63.3333%}
+.adventure-room-scene[data-room-theme=luna] .room-decor-furniture{--room-x:82.9167%;--room-y:75.6667%}
+.adventure-room-scene[data-room-theme=luna] .room-decor-treasure{--room-x:21.8750%;--room-y:44.0000%}
+.adventure-room-scene[data-room-theme=luna] .room-decor-display{--room-x:78.5417%;--room-y:50.6667%}
+.adventure-room-scene[data-room-theme=flamme] .room-decor-light{--room-x:17.5000%;--room-y:23.3333%}
+.adventure-room-scene[data-room-theme=flamme] .room-decor-wall{--room-x:79.7917%;--room-y:24.0000%}
+.adventure-room-scene[data-room-theme=flamme] .room-decor-plant{--room-x:14.1667%;--room-y:75.0000%}
+.adventure-room-scene[data-room-theme=flamme] .room-decor-furniture{--room-x:81.2500%;--room-y:78.3333%}
+.adventure-room-scene[data-room-theme=flamme] .room-decor-treasure{--room-x:23.3333%;--room-y:51.6667%}
+.adventure-room-scene[data-room-theme=flamme] .room-decor-display{--room-x:78.5417%;--room-y:50.0000%}
+.adventure-room-scene[data-room-theme=pixel] .room-decor-light{--room-x:17.0833%;--room-y:22.3333%}
+.adventure-room-scene[data-room-theme=pixel] .room-decor-wall{--room-x:78.9583%;--room-y:24.0000%}
+.adventure-room-scene[data-room-theme=pixel] .room-decor-plant{--room-x:13.3333%;--room-y:73.3333%}
+.adventure-room-scene[data-room-theme=pixel] .room-decor-furniture{--room-x:82.0833%;--room-y:78.3333%}
+.adventure-room-scene[data-room-theme=pixel] .room-decor-treasure{--room-x:22.5000%;--room-y:51.0000%}
+.adventure-room-scene[data-room-theme=pixel] .room-decor-display{--room-x:77.9167%;--room-y:50.6667%}
+@media(max-width:360px){.room-week-rewards,.room-collection{padding:9px}.room-reward-card{padding:7px 4px}.room-teaser{flex-wrap:wrap}.room-filters button{white-space:normal;overflow-wrap:anywhere}}

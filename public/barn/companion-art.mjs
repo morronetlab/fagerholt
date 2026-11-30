@@ -1,3 +1,4 @@
+import {magicalRoomArt} from './room-scene-art.mjs';
 import {evolvedCharacterArt} from './companion-evolution-art.mjs';
 import {figureFor} from './companion-characters.mjs';
 /** Original, self-contained SVG art. Only fixed, allowlisted cosmetic layers.
@@ -56,8 +57,4 @@ export function characterLandscape(id){
  '<g fill="#def6fa" stroke="#6da7c0" stroke-width="2"><path d="M35 127L55 49L77 127Z"/><path d="M248 139L272 42L298 139Z"/><path d="M195 126L210 75L227 126Z"/></g>';
  return '<svg class="companion-forest-art" viewBox="0 0 320 220" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="320" height="220" fill="'+c.sky+'"/>'+shapes+'<path d="M0 141Q75 93 151 139T320 123V220H0Z" fill="'+c.hill+'"/><path d="M0 187Q140 157 320 187V220H0Z" fill="'+c.surface+'"/><path d="M106 220Q161 175 219 220" fill="#f3dec0"/></svg>';
 }
-export function characterRoom(id){
- const c=figureFor(id);if(c.id==='birk')return roomArt();
- const decor=c.id==='luna'?'<circle cx="268" cy="55" r="17" fill="#fff3c8"/><path d="M231 52l4 9 9 4-9 4-4 9-4-9-9-4 9-4Z" fill="#fff3c8"/>':c.id==='flamme'?'<circle cx="268" cy="55" r="19" fill="#ffe5a3"/>':'<path d="M241 43L254 65L241 87L228 65Z" fill="#f6fbfd" stroke="#5899b7" stroke-width="2"/>';
- return roomArt().replaceAll('#e7eed7',c.surface).replaceAll('#dfeacb',c.surface).replaceAll('#bedce2',c.sky).replaceAll('#83b28a',c.hill).replace('<circle cx="268" cy="55" r="17" fill="#ffdfa1"/>',()=>decor);
-}
+export function characterRoom(id){return magicalRoomArt(id);}
