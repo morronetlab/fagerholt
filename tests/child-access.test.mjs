@@ -534,3 +534,16 @@ test('Figure selection uses device identity, preserves XP and rejects invalid op
  assert.equal(result.status,200);assert.equal((await result.json()).companion.xp,125);
  assert.equal(f.calls.filter(c=>c.path==='/rest/v1/rpc/set_child_companion_figure').length,1);
 });
+
+test('First avatar selection is device scoped and uses dedicated atomic RPC',async()=>{
+ const f=fixture({companionEnabled:true});
+ const created=await (await f.request('create',{childId:child})).json();
+ const token=new URL(created.link).searchParams.get('pair');
+ const redeemed=await (await f.request('redeem',{token})).json();
+ const input={year:2026,week:45,figure:'pixel',onboard:true,childId:other,xp:999999};
+ assert.equal((await f.request('companion-sync',input)).status,401);
+ assert.equal((await f.request('companion-sync',{...input,figure:'unknown'},{token:redeemed.session})).status,400);
+ const response=await f.request('companion-sync',input,{token:redeemed.session});
+ assert.equal(response.status,200);assert.equal((await response.json()).companion.figure,'pixel');
+ assert.equal(f.calls.filter(c=>c.path==='/rest/v1/rpc/onboard_child_companion').length,1);
+});

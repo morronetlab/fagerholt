@@ -690,3 +690,27 @@ test('Rejected mission update restores both map and original checklist',async t=
  assert.equal(await page.locator('#child-homework input:checked').count(),0);
  assert.equal(progress.size,0);assert.deepEqual(errors,[]);
 });
+
+test('Sticky avatar opens an optional modal, stays in viewport and persists first choice',async t=>{
+ const sharedCompanion={profile:{exists:false,enabled:false,figure:'birk',accessory:'scarf',unlocked:['scarf'],xp:0},earned:new Set()};
+ const {page,calls,errors}=await open(t,'?pair='+pair,{sharedCompanion});
+ const launcher=page.locator('#companion-launcher'),dialog=page.locator('#companion-dialog');
+ await launcher.waitFor();assert.equal(await dialog.isVisible(),false);
+ for(const width of [320,390,768,1064]){
+  await page.setViewportSize({width,height:790});
+  const m=await launcher.evaluate(el=>{const b=el.getBoundingClientRect();return {position:getComputedStyle(el).position,w:b.width,h:b.height,right:innerWidth-b.right,bottom:innerHeight-b.bottom};});
+  assert.equal(m.position,'fixed');assert.ok(m.w>=44&&m.h>=44&&m.right>=0&&m.right<=32&&m.bottom>=0&&m.bottom<=32);
+ }
+ await launcher.click();assert.equal(await dialog.isVisible(),true);
+ assert.equal(await dialog.locator('[data-adventure-onboard]').count(),4);
+ await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+ assert.equal(calls.filter(c=>c.body?.onboard).length,0);
+ await launcher.click();await dialog.locator('[data-adventure-onboard="luna"]').click();
+ await dialog.getByRole('heading',{name:'Hei, jeg er Luna!'}).waitFor();
+ await page.locator('#companion-dialog-close').click();await launcher.waitFor();
+ assert.equal(await launcher.getAttribute('data-figure'),'luna');
+ assert.equal(calls.filter(c=>c.body?.onboard).length,1);
+ const b=await open(t,'?pair='+pair,{sharedCompanion});await b.page.locator('#companion-launcher[data-figure="luna"]').waitFor();
+ await b.page.locator('#companion-launcher').click();assert.equal(await b.page.locator('[data-adventure-onboard]').count(),0);
+ assert.deepEqual(errors,[]);assert.deepEqual(b.errors,[]);
+});
