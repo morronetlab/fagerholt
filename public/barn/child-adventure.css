@@ -215,3 +215,9 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 @keyframes sticky-companion-nod{0%,100%{transform:rotate(0)}35%{transform:rotate(8deg) scaleY(.93)}70%{transform:rotate(-4deg)}}
 @keyframes sticky-companion-glow{0%,100%{box-shadow:0 3px 13px #254b3940}45%{box-shadow:0 0 0 6px #f0c76c90,0 0 18px #e6bb60}}
 @media(prefers-reduced-motion:reduce){#companion-launcher[data-feedback],#companion-launcher[data-feedback] .birk-character{animation:none!important;transition:none!important}}
+
+.companion-name-label{display:block;font-size:13px;font-weight:750;margin:12px 0 5px;color:#254b39}
+.companion-name-input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid #b7cdb7;border-radius:10px;background:white;color:#254b39;padding:8px 12px;font:inherit}
+.companion-name-input:focus-visible{outline:2px solid #b87c2e;outline-offset:2px}
+.adventure-card>.adventure-tabs{margin:0 0 14px;position:sticky;top:-10px;z-index:3;background:#f8faf3;padding:5px 0}
+.adventure-week-fallback{margin:12px 0 5px;font-size:15px;color:#28573f}

@@ -42,3 +42,9 @@ test('Opt-in and cosmetic unlocks are per-device, isolated by child and never lo
  assert.equal(readAdventurePrefs(storage,'child-0002').enabled,false);
  assert.equal(readAdventurePrefs(null,child.id).enabled,false);
 });
+
+import {normalizeCompanionName,dayAdventureMissions,finaleReady} from '../public/barn/child-adventure-core.mjs';
+test('Name validation and complete-week gate',()=>{
+ assert.equal(normalizeCompanionName('  Måne  '),'Måne');assert.equal(normalizeCompanionName(''),'');assert.equal(normalizeCompanionName('a'.repeat(33)),null);assert.equal(normalizeCompanionName('a\n b'),null);
+ const model=adventureProgress(inputs);assert.equal(dayAdventureMissions(model,1).length,3);assert.equal(finaleReady(model),false);assert.equal(finaleReady({total:0,done:0}),false);assert.equal(finaleReady({total:3,done:3}),true);
+});
