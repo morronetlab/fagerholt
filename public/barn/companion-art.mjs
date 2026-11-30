@@ -1,0 +1,47 @@
+/** Original, self-contained SVG art. Only fixed, allowlisted cosmetic layers.
+ * No remote assets, fonts, scripts, user-provided SVG or tracking.
+ */
+export const wardrobe=[
+ {id:'scarf',label:'Skjerf',description:'Et varmt og mykt eventyrskjerf',threshold:0},
+ {id:'leaf',label:'Bladkrone',description:'En krone fra den magiske skogen',threshold:3},
+ {id:'star',label:'Stjerne',description:'En liten stjerne til store eventyr',threshold:6}
+];
+const scarf='<path d="M52 104Q90 120 128 104L124 118Q90 134 56 118Z" fill="#e5a94d" stroke="#9f6b32" stroke-width="2"/><path d="M110 117L113 138L127 133L122 115" fill="#f3c36c" stroke="#9f6b32" stroke-width="2"/><path d="M115 132L125 128" stroke="#9f6b32" stroke-width="2"/>';
+const leaf='<path d="M90 49C71 22 46 15 50 35Q59 52 90 49C110 13 138 20 131 36Q120 51 90 49Z" fill="#397b50" stroke="#225c3b" stroke-width="2"/><path d="M90 49L66 30M90 49L118 30" fill="none" stroke="#b6d8a4" stroke-width="2" stroke-linecap="round"/>';
+const star='<path d="M90 9L97 24L114 26L102 38L105 55L90 47L75 55L78 38L66 26L83 24Z" fill="#ffd675" stroke="#a96c25" stroke-width="2.5" stroke-linejoin="round"/><path d="M90 17L86 31L76 30" fill="none" stroke="#fff4c8" stroke-width="3" stroke-linecap="round"/>';
+const tree=(x,y,s)=>'<g transform="translate('+x+' '+y+') scale('+s+')"><path d="M0 0V80" stroke="#78664b" stroke-width="8" stroke-linecap="round"/><path d="M0 -32L-33 20H-19L-40 52H40L19 20H33Z" fill="#739e70"/><path d="M0 -32V52H40L19 20H33Z" fill="#537e59"/></g>';
+const sparkle=(x,y)=>'<path d="M'+x+' '+(y-7)+'l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#f1ca71"/>';
+export function birkArt(accessory='scarf'){
+ return '<svg class="adventure-mascot" viewBox="0 0 180 165" role="img" aria-label="Birk, en grønn skogskompis" data-birk-accessory="'+(wardrobe.some(x=>x.id===accessory)?accessory:'scarf')+'">'+
+ '<ellipse cx="90" cy="151" rx="58" ry="9" fill="#4f7651" opacity=".17"/>'+
+ '<g class="birk-character"><path d="M48 96Q22 83 28 111Q33 123 49 119M132 96Q158 83 152 111Q147 123 131 119" fill="#78ab75" stroke="#46764e" stroke-width="2.5"/>'+
+ '<path d="M56 126Q40 141 48 148Q63 155 77 137M124 126Q140 141 132 148Q117 155 103 137" fill="#669b69" stroke="#46764e" stroke-width="2.5"/>'+
+ '<path d="M50 65C22 47 14 12 38 20Q59 27 71 57M130 65C158 47 166 12 142 20Q121 27 109 57" fill="#79aa76" stroke="#46764e" stroke-width="2.5"/>'+
+ '<path d="M46 48Q29 24 37 29Q48 33 57 53M134 48Q151 24 143 29Q132 33 123 53" fill="#e4c8aa"/>'+
+ '<ellipse cx="90" cy="94" rx="52" ry="47" fill="#8fbe83" stroke="#46764e" stroke-width="2.5"/>'+
+ '<ellipse cx="90" cy="111" rx="32" ry="25" fill="#c6dca7"/>'+
+ '<path d="M45 79Q51 55 77 52" stroke="#c7e0af" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+ '<g class="birk-eyes" fill="#24483a"><ellipse cx="72" cy="85" rx="5.5" ry="8"/><ellipse cx="108" cy="85" rx="5.5" ry="8"/><circle cx="73.5" cy="82.5" r="2" fill="#fff"/><circle cx="109.5" cy="82.5" r="2" fill="#fff"/></g>'+
+ '<ellipse cx="58" cy="99" rx="6" ry="4" fill="#e4a69b"/><ellipse cx="122" cy="99" rx="6" ry="4" fill="#e4a69b"/>'+
+ '<path d="M83 100Q90 109 97 100" fill="none" stroke="#24483a" stroke-width="2.6" stroke-linecap="round"/>'+
+ '<path d="M90 54Q74 30 67 40Q68 52 90 54Q100 30 112 40Q108 52 90 54" fill="#397b50"/>'+
+ scarf+(accessory==='leaf'?leaf:accessory==='star'?star:'')+'</g></svg>';
+}
+export function forestArt(){
+ return '<svg class="companion-forest-art" viewBox="0 0 320 220" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="320" height="220" fill="#dcecd3"/><circle cx="242" cy="43" r="29" fill="#f8e4a4"/><path d="M0 119Q66 52 142 115T320 100V220H0Z" fill="#b6d1a3"/><path d="M0 155Q85 102 166 151T320 132V220H0Z" fill="#a3c492"/>'+tree(29,110,.92)+tree(72,139,.67)+tree(292,112,1)+tree(261,149,.66)+'<path d="M0 191Q164 163 320 194V220H0Z" fill="#d3dfb5"/><path d="M105 220Q130 190 165 183Q199 179 223 220" fill="#ead7a8"/>'+sparkle(100,40)+sparkle(211,82)+'<g fill="#fff7db"><circle cx="49" cy="188" r="3"/><circle cx="267" cy="183" r="3"/><circle cx="282" cy="190" r="2"/></g></svg>';
+}
+export function roomArt(){
+ return '<svg class="companion-room-art" viewBox="0 0 480 300" aria-hidden="true" preserveAspectRatio="xMidYMid meet">'+
+ '<rect width="480" height="300" rx="18" fill="#dfeacb"/><path d="M0 0H480V211H0Z" fill="#e7eed7"/><path d="M0 211H480V300H0Z" fill="#d5b58a"/><path d="M0 229H480M0 252H480M0 277H480M90 211L58 300M240 211V300M390 211L422 300" stroke="#b9966a" stroke-width="1.4" opacity=".65"/>'+
+ '<rect x="177" y="25" width="126" height="116" rx="58" fill="#9c7e57"/><rect x="183" y="31" width="114" height="104" rx="50" fill="#bedce2"/><circle cx="268" cy="55" r="17" fill="#ffdfa1"/><path d="M184 107L216 68L249 102L271 77L297 113V135H183Z" fill="#83b28a"/><path d="M240 31V135M183 85H297" stroke="#f9f0dc" stroke-width="6"/><rect x="170" y="135" width="140" height="9" rx="4" fill="#ad8b62"/>'+
+ '<rect x="28" y="65" width="100" height="146" rx="8" fill="#ad8558"/><rect x="36" y="73" width="84" height="63" rx="3" fill="#f2e3c3"/><rect x="36" y="145" width="84" height="58" rx="3" fill="#f2e3c3"/><g stroke="#6b8067" stroke-width="1"><rect x="44" y="89" width="13" height="42" rx="2" fill="#739b80"/><rect x="60" y="82" width="14" height="49" rx="2" fill="#ce9d6b"/><rect x="78" y="95" width="12" height="36" rx="2" fill="#839fb5"/><rect x="92" y="87" width="16" height="44" rx="2" fill="#b7ba77"/></g><path d="M60 159H91V171Q91 183 75.5 183Q60 183 60 171ZM75 183V192M64 193H87M59 162H51Q49 174 61 175M92 162H100Q102 174 90 175" fill="#e7b651" stroke="#aa7d35" stroke-width="2.5" stroke-linecap="round"/>'+
+ '<rect x="352" y="97" width="99" height="114" rx="8" fill="#a57d52"/><rect x="360" y="105" width="83" height="41" rx="4" fill="#e0c39c"/><rect x="360" y="151" width="83" height="52" rx="4" fill="#e0c39c"/><circle cx="402" cy="126" r="4" fill="#85623b"/><circle cx="402" cy="176" r="4" fill="#85623b"/><path d="M393 97V63M381 66L385 44H410L414 66Z" stroke="#92713d" stroke-width="3" fill="#f3ce78"/>'+
+ '<ellipse cx="240" cy="258" rx="116" ry="32" fill="#9cb584"/><ellipse cx="240" cy="258" rx="100" ry="24" fill="#cfdfb3" stroke="#e9efd6" stroke-width="3" stroke-dasharray="5 6"/>'+
+ '<path d="M145 213Q113 184 127 168Q143 169 145 213Q144 172 163 163Q181 179 145 213" fill="#6c9b66"/><path d="M131 208H159L154 237H136Z" fill="#c88d62" stroke="#a66b45" stroke-width="2"/>'+
+ '<rect x="391" y="230" width="51" height="23" rx="6" fill="#b07b49"/><path d="M391 230Q391 215 406 215H428Q442 215 442 230Z" fill="#d5a758" stroke="#a7753c" stroke-width="2"/><rect x="412" y="229" width="10" height="10" rx="2" fill="#f8d77c"/>'+
+ '</svg>';
+}
+export function accessoryArt(id){
+ const art=id==='leaf'?leaf:id==='star'?star:scarf;
+ return '<svg class="companion-item-art" aria-hidden="true" viewBox="'+(id==='scarf'?'42 97 96 46':'40 4 100 58')+'">'+art+'</svg>';
+}

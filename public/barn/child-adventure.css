@@ -36,3 +36,57 @@
 .adventure-off{display:block;margin:8px 0 0;text-decoration:underline;color:#45634a}
 .adventure-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:360px){.adventure-card{padding:10px}.adventure-invite{padding:12px}.adventure-stop{gap:6px}.adventure-node{width:30px;height:30px}.adventure-stop small{font-size:10px}}
+
+/* Skolekompisen 2.0 – original illustrated world, responsive and local-only assets. */
+.adventure-card,.adventure-invite{box-sizing:border-box;border-color:#c5d9bb;border-radius:22px;box-shadow:0 5px 18px #385d3710;background:#f8faf3}
+.adventure-invite,.adventure-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,39%);align-items:center;gap:14px}
+.adventure-invite{padding:16px}
+.adventure-card{padding:15px;background:linear-gradient(160deg,#f1f7e9,#fffdf7 70%)}
+.adventure-header>div{min-width:0}
+.companion-kicker,.adventure-header .companion-kicker,.adventure-invite .companion-kicker{font-size:10px;font-weight:800;letter-spacing:.13em;color:#52734e;margin:0 0 5px;line-height:1.4}
+.adventure-header h2,.adventure-invite h2{font-size:clamp(21px,4.8vw,30px);line-height:1.15;letter-spacing:-.025em;color:#23583f;margin:0 0 5px}
+.adventure-invite small{display:block;font-size:11px;color:#526b51;line-height:1.45;margin-top:8px}
+.adventure-invite .companion-primary{background:#286b53;color:#fff;border:1px solid #286b53;min-height:44px;padding:9px 24px;margin-top:12px;white-space:nowrap}
+.companion-portrait{position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;aspect-ratio:1.05;min-width:0;border-radius:18px;background:#dcecd3}
+.companion-forest-art{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.companion-portrait .adventure-mascot{width:85%;max-width:190px;height:auto;align-self:end;margin-bottom:5%;filter:drop-shadow(0 3px 2px #385d3720)}
+.companion-level{margin:14px 0 0;display:grid;gap:6px}
+.companion-level-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;color:#24563d;font-size:13px}
+.companion-level-line small{font-size:11px;color:#526b51}
+.companion-level progress,.adventure-meter progress{display:block;width:100%;height:10px;border:0;border-radius:99px;appearance:none;background:#dce7cf;overflow:hidden;accent-color:#478958}
+.companion-level progress::-webkit-progress-bar,.adventure-meter progress::-webkit-progress-bar{background:#dce7cf;border-radius:99px}
+.companion-level progress::-webkit-progress-value{background:#478958;border-radius:99px}
+.companion-level progress::-moz-progress-bar{background:#478958;border-radius:99px}
+.adventure-meter{border:1px solid #dbe6d2;background:#fffdf8;border-radius:13px;padding:11px;margin:14px 0 10px;gap:7px}
+.companion-week-line{display:flex;justify-content:space-between;gap:6px;align-items:baseline;flex-wrap:wrap}
+.companion-week-line span{font-size:12px;font-weight:700;color:#496c55}
+.adventure-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.adventure-tabs button{min-height:44px;border-radius:12px;white-space:normal}
+.adventure-tabs button[aria-pressed=true]{background:#286b53;color:white;border-color:#286b53}
+.adventure-room{padding:13px;border-radius:17px;overflow:hidden}
+.companion-room-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.companion-room-heading h3,.companion-wardrobe-heading h3{font-size:18px;margin:0}
+.companion-owned{font-size:11px;font-weight:800;padding:5px 8px;color:#496c55;background:#edf4e3;border-radius:99px;white-space:nowrap}
+.adventure-room-scene{position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:480/300;padding:0;overflow:hidden;margin:0 0 16px;background:#dfeacb}
+.companion-room-art{display:block;width:100%;height:100%;position:absolute;inset:0;z-index:-1}
+.adventure-room-scene .adventure-mascot{width:37%;max-width:37%;height:auto;position:absolute;left:31.5%;bottom:9%}
+.companion-wardrobe-heading{margin-bottom:10px}
+.adventure-accessories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.adventure-accessories .companion-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;box-sizing:border-box;min-width:0;min-height:108px;padding:8px 4px;border:1px solid #d1dfc9;border-radius:13px;background:#f8faf4;color:#31573e;font-size:12px;line-height:1.3;overflow-wrap:anywhere;text-align:center}
+.adventure-accessories .companion-item[aria-pressed=true]{background:#e5f2dc;border:2px solid #34784f;color:#24583d;padding:7px 3px}
+.adventure-accessories .companion-item:disabled{opacity:1;background:#f3f3ed;color:#57645a;cursor:default}
+.companion-item-picture{display:grid!important;place-items:center;width:100%;height:45px;border-radius:8px;background:#e8efdc}
+.companion-item:disabled .companion-item-picture{filter:saturate(.55)}
+.companion-item-art{display:block;width:48px;max-width:85%;height:38px}
+.adventure-accessories .companion-item-status{font-size:10px;font-weight:700;line-height:1.3}
+.companion-next-reward{display:flex;gap:10px;align-items:center;padding:10px;margin:12px 0 0;background:#fbf1d8;border:1px solid #ebd7a4;color:#735420;border-radius:12px;font-size:12px;line-height:1.4}
+.companion-next-reward p{margin:2px 0 0}
+.companion-next-art{display:grid;place-items:center;width:52px;min-width:52px;height:48px;border-radius:10px;background:#f5e4b8}
+.companion-feedback{position:absolute;top:7px;left:7px;right:7px;padding:4px 6px;background:#fff9e8;color:#684b18;border:1px solid #dec482;border-radius:9px;font-size:11px;font-weight:800;text-align:center}
+.companion-celebrate .birk-character{transform-box:fill-box;transform-origin:center bottom;animation:companion-hop .65s cubic-bezier(.2,.8,.3,1) both}
+@keyframes companion-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-7px) scale(1.04,.97)}70%{transform:translateY(0) scale(.98,1.03)}}
+.adventure-card button:focus-visible,.adventure-invite button:focus-visible{outline:3px solid #b87c2e;outline-offset:2px}
+.adventure-off{min-height:44px}
+@media(min-width:650px){.adventure-header,.adventure-invite{grid-template-columns:minmax(0,1fr) minmax(130px,35%);gap:20px}.companion-portrait{max-height:220px}.adventure-card{padding:20px}.adventure-room-scene{max-width:560px;margin-inline:auto}}
+@media(max-width:360px){.adventure-card,.adventure-invite{padding:10px}.adventure-header,.adventure-invite{grid-template-columns:minmax(0,1fr) minmax(80px,33%);gap:8px}.companion-portrait{border-radius:12px}.adventure-room{padding:9px}.adventure-accessories{gap:5px}.adventure-accessories .companion-item{font-size:11px}.companion-level-line{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.companion-celebrate .birk-character{animation:none!important}.adventure-card *{transition:none!important}}

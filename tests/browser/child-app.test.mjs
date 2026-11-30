@@ -543,6 +543,7 @@ test('Persistent companion earns once and restores profile on another device',as
  const task=a.page.locator('#child-homework [data-child-homework]').first();
  await task.check();
  await adventure.getByText(/Nivå 1 · 5 XP/).waitFor();
+ await adventure.locator('.companion-feedback').getByText('+5 XP',{exact:true}).waitFor();
  await task.uncheck();
  await a.page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-action="disable"]')?.disabled);
  await task.check();
@@ -551,4 +552,32 @@ test('Persistent companion earns once and restores profile on another device',as
  const b=await open(t,'?pair='+pair,{sharedProgress,sharedCompanion});
  await b.page.locator('#child-adventure').getByText(/Nivå 1 · 5 XP/).waitFor();
  assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
+});
+
+test('Illustrated companion and wardrobe remain usable at mobile and desktop widths',async t=>{
+ const {page,errors}=await open(t,'?pair='+pair);
+ const host=page.locator('#child-adventure');
+ await host.getByRole('button',{name:'Prøv',exact:true}).click();
+ await host.getByRole('button',{name:'Rommet mitt'}).click();
+ assert.equal(await host.locator('.companion-room-art').count(),1);
+ assert.equal(await host.locator('[data-birk-accessory="scarf"]').count(),2);
+ assert.equal(await host.locator('.companion-item').count(),3);
+ for(const width of [320,390,768,1064]){
+  await page.setViewportSize({width,height:790});
+  const metrics=await host.evaluate(el=>{
+   const cards=[...el.querySelectorAll('.companion-item')];
+   return {overflow:el.scrollWidth>el.clientWidth+1,
+    room:el.querySelector('.adventure-room').scrollWidth>el.querySelector('.adventure-room').clientWidth+1,
+    buttons:cards.map(b=>({height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width,
+     overflow:b.scrollWidth>b.clientWidth+1}))};
+  });
+  assert.equal(metrics.overflow,false,'companion overflow '+width);
+  assert.equal(metrics.room,false,'room overflow '+width);
+  assert.ok(metrics.buttons.every(b=>b.height>=44&&b.width>=44&&!b.overflow),'wardrobe geometry '+width);
+ }
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await host.locator('.adventure-card').evaluate(el=>el.classList.add('companion-celebrate'));
+ assert.equal(await host.locator('.birk-character').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+ assert.equal(await host.locator('[data-adventure-accessory="leaf"]').isDisabled(),true);
+ assert.deepEqual(errors,[]);
 });
