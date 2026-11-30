@@ -10,7 +10,14 @@ const MAX_TURNS=5;
 const choices=Object.freeze({explain:'Forklar oppgaven',hint:'Gi meg et hint',simpler:'Forklar enklere',next:'Et lite hint til',stuck:'Jeg står fast',tried:'Jeg har prøvd'});
 const demoReplies=Object.freeze({explain:'Les oppgaven rolig og del den opp i mindre steg.',hint:'Prøv å finne nøkkelordene i oppgaven.',simpler:'Finn én ting oppgaven ber deg om å gjøre.',next:'Tenk på hva du allerede vet om dette.',stuck:'Det er greit å stå fast. Prøv å finne ett ord du kjenner, eller spør en voksen.',tried:'Hva vet du allerede, og hva gjenstår? Prøv å forklare det for deg selv.'});
 let active=null,controller=null,focused=null,turns=0,previous='',finished=false;
-const state=value=>{$('child-helper').dataset.helperState=value;};
+const reactions=Object.freeze({idle:['Klar til å hjelpe','📚'],listening:['Velg hvordan jeg kan hjelpe','👂'],thinking:['Tenker …','💭'],explaining:['Her er et tips','💡'],encouraging:['Prøv ett steg om gangen','🌱'],celebrating:['Fint at du vil prøve selv!','✨']});
+let lastReaction='idle';
+const state=value=>{
+ const dialog=$('child-helper'),[label,icon]=reactions[value]||reactions.idle;
+ lastReaction=value;
+ dialog.dataset.helperState=value;
+ $('child-helper-reaction-text').textContent=label;$('child-helper-reaction-icon').textContent=icon;
+};
 function controls(busy=false){
  const initial=$('child-helper-initial'),follow=$('child-helper-followup');
  initial.hidden=turns>0||finished;
@@ -32,6 +39,15 @@ function bubble(role,message){
 }
 export function initChildHelper({demo=false}={}){
  $('child-helper-close').addEventListener('click',close);
+ const dialog=$('child-helper');
+ // A focused choice represents readiness to listen, not surveillance or evaluation.
+ dialog.addEventListener('focusin',event=>{
+  if(!active||controller||finished||!event.target.matches('[data-child-help]'))return;
+  dialog.dataset.helperState='listening';$('child-helper-reaction-text').textContent=reactions.listening[0];$('child-helper-reaction-icon').textContent=reactions.listening[1];
+ });
+ dialog.addEventListener('focusout',event=>{
+  if(!controller&&dialog.dataset.helperState==='listening'&&!event.relatedTarget?.matches?.('[data-child-help]'))state(lastReaction);
+ });
  $('child-helper').addEventListener('click',event=>{if(event.target===$('child-helper'))close();});
  $('child-helper').addEventListener('close',()=>{if($('child-helper').open)return;reset();focused?.focus?.({preventScroll:true});focused=null;});
  $('child-helper').addEventListener('click',async event=>{
@@ -78,6 +94,7 @@ export function openChildHelper(item,grade,companion=null){
  if(chosen)active.figure=chosen.id;
  const portrait=$('child-helper-portrait'),banner=$('child-helper-companion');
  banner.hidden=!chosen;
+ if(chosen)banner.dataset.helperFigure=chosen.id;else delete banner.dataset.helperFigure;
  $('child-helper-title').textContent=chosen?(companion.name||chosen.name)+' – leksehjelp':'✨ Leksehjelper';
  if(chosen){
   portrait.src=avatarAssetPath(chosen.id,companionLevel(companion.xp));
