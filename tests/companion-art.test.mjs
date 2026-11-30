@@ -34,3 +34,18 @@ test('Sticky artwork omits the scene scale and ground shadow, preserving current
   assert.match(sticky,new RegExp('data-companion-level="'+n+'"'));
  }
 });
+
+import {readFileSync} from 'node:fs';
+import {avatarAssetPath} from '../public/barn/companion-evolution-art.mjs';
+test('Every evolution has its own real WebP asset; refuse incomplete releases',()=>{
+ const missing=[],invalid=[],hashes=new Set();
+ for(const c of characters)for(let n=1;n<=12;n++){
+  const path=avatarAssetPath(c.id,n);
+  assert.match(characterArt(c.id,'scarf',n),new RegExp('href="'+path+'"'));
+  let b;try{b=readFileSync(new URL('../public'+path,import.meta.url));}catch{missing.push(path);continue;}
+  if(b.length<1000||b.toString('ascii',0,4)!=='RIFF'||b.toString('ascii',8,12)!=='WEBP')invalid.push(path);
+  hashes.add(b.toString('base64'));
+ }
+ assert.deepEqual(missing,[],'Missing illustrated avatar assets: upload the complete 48-file pack before release');
+ assert.deepEqual(invalid,[]);assert.equal(hashes.size,48);
+});

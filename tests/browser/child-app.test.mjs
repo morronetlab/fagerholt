@@ -817,6 +817,9 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   const {page,errors}=await open(t,'?pair='+pair,{sharedCompanion:{profile,earned}});
   const launcher=page.locator('#companion-launcher'),host=page.locator('#child-adventure');
   await launcher.locator('[data-companion-level="'+level+'"]').waitFor();
+  const asset=await launcher.locator('svg image').getAttribute('href');
+  assert.equal(asset,'/barn/avatar-assets/'+figure+'-'+String(level).padStart(2,'0')+'.webp');
+  const loaded=await page.evaluate(async src=>{const i=new Image();i.src=src;await i.decode();return i.naturalWidth===384&&i.naturalHeight===384;},asset);assert.equal(loaded,true);
   const fit=await launcher.evaluate(el=>{
    const svg=el.querySelector('svg'),b=svg.querySelector('.companion-art-body').getBBox(),v=svg.viewBox.baseVal,s=getComputedStyle(el);
    return {fill:Math.max(b.width/v.width,b.height/v.height),background:s.backgroundColor,border:s.borderTopWidth,shadow:s.boxShadow};
