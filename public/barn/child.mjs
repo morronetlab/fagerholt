@@ -13,6 +13,7 @@ import {packingFingerprint} from '../shared/packing-fingerprint.mjs';
 import {initChildHelper,openChildHelper} from './child-helper.mjs';
 import {activityOccurrences,activityTimeLabel} from '../shared/family-activities.mjs';
 import {contentCategoryLabel} from '../shared/content-categories.mjs';
+import {initChildAdventure} from './child-adventure.mjs';
 
 const $=id=>document.getElementById(id);
 const KEY='skoleuka.child.device.v1';
@@ -24,6 +25,9 @@ const safeURL=raw=>{try{const u=new URL(raw);return u.protocol==='https:'?u.href
 const state={child:null,plan:null,planError:null,activities:[],municipal:null,day:0,calendar:null,session:null,installer:null,
  homework:[],bag:[],progress:null,progressBusy:false,progressError:'',
  packing:null,packingBusy:false,packingError:''};
+const adventure=initChildAdventure({host:$('child-adventure'),
+ onSelectDay:day=>{if(Number.isInteger(day)&&day>=0&&day<5){state.day=day;render();}},
+ onOpenChecklist:kind=>{const target=$(kind==='homework'?'child-homework-heading':'child-bag-heading');target?.scrollIntoView({block:'start'});target?.setAttribute('tabindex','-1');target?.focus({preventScroll:true});}});
 const getToken=()=>{try{return localStorage.getItem(KEY);}catch{return null;}};
 function setToken(token){
  try{if(token)localStorage.setItem(KEY,token);else localStorage.removeItem(KEY);}catch{}
@@ -55,6 +59,7 @@ async function get(path,{method='GET',body,token=null}={}){
 }
 function setup(message){
  schoolWeather.updateSchools([]);
+ adventure.render(null);
  state.child=null;state.plan=null;state.planError=null;state.activities=[];state.municipal=null;state.progress=null;
  state.progressBusy=false;state.progressError='';state.packing=null;state.packingBusy=false;state.packingError='';
  $('child-ready').hidden=true;$('child-setup').hidden=false;
@@ -181,6 +186,8 @@ function render(){
     (needsHomeworkHelp(item)?'<button class="child-outline child-help-button sk-action sk-action--modal" data-child-help-task="'+item.index+
      '" type="button">✨ Få leksehjelp</button>':'')+'</article>';
   }).join('')+'</div>':empty('Ingen lekser registrert for denne uka.');
+ adventure.render({child,calendar,plan:ok?plan:null,progress:state.progress,packing:state.packing,
+  day:state.day,busy:state.progressBusy||state.packingBusy});
  renderChildQuiz(ok?vocabularyForProfile(plan?.vocabulary,child):[],{child,school:child.school,grade:child.grade,
   year:calendar.year,week:calendar.week});
  const link=safeURL(plan?.pdf)||safeURL(plan?.source);
