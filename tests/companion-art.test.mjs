@@ -49,3 +49,12 @@ test('Every evolution has its own real WebP asset; refuse incomplete releases',(
  assert.deepEqual(missing,[],'Missing illustrated avatar assets: upload the complete 48-file pack before release');
  assert.deepEqual(invalid,[]);assert.equal(hashes.size,48);
 });
+
+import {stickyInkBounds,fitStickyCharacter} from '../public/barn/companion-evolution-art.mjs';
+test('All 48 sticky illustrations fit their visible alpha bounds across complete loops',()=>{
+ for(const c of characters)for(let level=1;level<=12;level++)for(const accessory of ['scarf','leaf','star']){
+  const b=stickyInkBounds(c.id,level,accessory);let view;
+  fitStickyCharacter({dataset:{companionFigure:c.id,companionLevel:String(level),birkAccessory:accessory},setAttribute:(name,value)=>{assert.equal(name,'viewBox');view=value.split(' ').map(Number);}});
+  const [x,y,w,h]=view;assert.equal(w,h);assert.ok(w<=160);assert.ok(x<=b[0]&&y<=b[1]&&x+w>=b[2]&&y+h>=b[3]);assert.ok(Math.max(b[2]-b[0],b[3]-b[1])/w>=.85);
+ }
+});

@@ -21,9 +21,19 @@ export function evolvedCharacterArt(id,accessory='scarf',requestedLevel=1,presen
  return '<svg class="adventure-mascot" viewBox="0 0 180 165" role="img" aria-label="'+c.name+', nivå '+n+'" data-companion-figure="'+c.id+'" data-companion-level="'+n+'" data-birk-accessory="'+safe+'"'+(clip?' data-idle-clip="'+clip+'"':'')+(frames?' data-frame-clip="'+clip+'"':'')+'">'+
  '<g class="birk-character"><g class="companion-art-body"'+(sticky?'':' transform="translate('+x+' '+offset+') scale('+size+')"')+'>'+(clip?'<g class="companion-idle-motion">'+art+'</g>':art)+'</g>'+(clip&&!frames?idleEffects(c.id,n):'')+'</g></svg>';
 }
+// Measured union of static illustration and every animated frame (384px source,
+// alpha >=20/255). Include all poses, not just the first frame; add padding for antialiasing.
+const inkBounds=Object.freeze({"birk-01":[44,16,339,368],"birk-02":[85,64,299,318],"birk-03":[90,42,291,340],"birk-04":[69,43,318,339],"birk-05":[85,42,300,340],"birk-06":[72,40,316,342],"birk-07":[69,37,314,345],"birk-08":[56,35,326,345],"birk-09":[39,35,338,353],"birk-10":[50,22,330,359],"birk-11":[13,21,366,359],"birk-12":[18,13,367,373],"flamme-01":[86,115,287,271],"flamme-02":[43,11,332,368],"flamme-03":[61,72,313,313],"flamme-04":[49,63,328,321],"flamme-05":[58,65,316,318],"flamme-06":[60,55,315,327],"flamme-07":[43,55,331,330],"flamme-08":[40,49,343,335],"flamme-09":[29,43,356,340],"flamme-10":[31,46,349,339],"flamme-11":[12,39,366,344],"flamme-12":[12,16,371,369],"luna-01":[87,85,296,297],"luna-02":[65,79,317,304],"luna-03":[47,56,336,327],"luna-04":[67,56,318,327],"luna-05":[42,54,339,327],"luna-06":[59,46,326,334],"luna-07":[46,16,337,368],"luna-08":[40,43,344,338],"luna-09":[21,42,361,339],"luna-10":[35,43,347,339],"luna-11":[19,36,364,345],"luna-12":[11,16,374,368],"pixel-01":[113,102,271,277],"pixel-02":[100,71,283,308],"pixel-03":[76,14,308,372],"pixel-04":[96,53,293,327],"pixel-05":[87,53,299,328],"pixel-06":[53,50,333,331],"pixel-07":[74,45,322,336],"pixel-08":[60,49,330,332],"pixel-09":[42,53,340,328],"pixel-10":[56,53,326,329],"pixel-11":[50,49,334,333],"pixel-12":[21,16,368,374]});
+export function stickyInkBounds(id,level,accessory='scarf'){
+ const b=inkBounds[id+'-'+String(level).padStart(2,'0')];
+ if(!b)return [15,1,165,151];
+ let [left,top,right,bottom]=[15+b[0]*150/384,1+b[1]*150/384,15+b[2]*150/384,1+b[3]*150/384];
+ if(accessory==='leaf'||accessory==='star'){left=Math.min(left,125);top=Math.min(top,116);right=Math.max(right,157);bottom=Math.max(bottom,148);}
+ return [left,top,right,bottom];
+}
 export function fitStickyCharacter(svg){
- const body=svg?.querySelector('.companion-art-body');if(!body)return;
- try{const b=body.getBBox();if(!(b.width>0&&b.height>0))return;
- const pad=2,side=Math.max(b.width,b.height)+2*pad;
- svg.setAttribute('viewBox',[(b.x+b.width/2-side/2),(b.y+b.height/2-side/2),side,side].join(' '));}catch{}
+ if(!svg?.dataset.companionFigure)return;
+ const b=stickyInkBounds(svg.dataset.companionFigure,Number(svg.dataset.companionLevel),svg.dataset.birkAccessory);
+ const [left,top,right,bottom]=b,side=Math.max(right-left,bottom-top)+10;
+ svg.setAttribute('viewBox',[(left+right-side)/2,(top+bottom-side)/2,side,side].join(' '));
 }

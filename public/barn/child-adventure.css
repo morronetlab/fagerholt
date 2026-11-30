@@ -267,3 +267,19 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 .companion-demo-xp-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #child-app .companion-demo-xp-actions button{min-width:0;min-height:44px;padding:6px 4px;white-space:normal;font-size:12px}
 @container(max-width:330px){.companion-demo-xp-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.companion-demo-xp-actions button:last-child{grid-column:1/-1}}
+
+/* Keep all rendered artwork larger, without expanding the original raster canvas.
+   Absolute placement avoids SVG intrinsic sizes shrinking the image inside grid layout. */
+#child-app #companion-launcher.companion-launcher{width:132px;height:132px;max-width:calc(100vw - 28px);padding:0;display:block;isolation:isolate}
+#companion-launcher .adventure-mascot{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;display:block}
+#child-app #companion-launcher[data-launcher-mode=welcome]{display:flex;align-items:center;justify-content:flex-start;gap:7px;width:232px;height:78px;padding:8px 11px 8px 7px;background:linear-gradient(120deg,#fff5d2,#e5f2d9);border:1px solid #b9d2b3;border-radius:22px;box-shadow:0 5px 16px #204b4026;color:#24583f}
+#child-app #companion-launcher[data-launcher-mode=welcome]:hover{background:linear-gradient(120deg,#ffedb9,#daefd0);border:1px solid #83b390;box-shadow:0 5px 16px #204b4036}
+.companion-welcome-art{flex:0 0 60px;width:60px;height:60px;filter:drop-shadow(0 2px 2px #805a2c24)}
+.companion-welcome-copy{min-width:0;flex:1;text-align:left;white-space:normal;line-height:1.25}
+.companion-welcome-copy strong{display:block;font-size:15px;font-weight:850;color:#24583f}
+.companion-welcome-copy small{display:block;margin-top:3px;font-size:11px;font-weight:600;color:#41674f}
+.companion-welcome-arrow{flex:none;font-size:25px;font-weight:800;color:#397b59}
+#child-ready:has(#companion-launcher:not([hidden])){padding-bottom:150px}
+@media(max-width:650px){#child-app #companion-launcher.companion-launcher{width:112px;height:112px}#child-app #companion-launcher[data-launcher-mode=welcome]{width:214px;height:74px}#child-ready:has(#companion-launcher:not([hidden])){padding-bottom:130px}}
+@media(max-width:360px){#child-app #companion-launcher.companion-launcher{width:100px;height:100px}#child-app #companion-launcher[data-launcher-mode=welcome]{width:200px;height:72px}.companion-welcome-art{flex-basis:52px;width:52px;height:52px}}
+#child-app #companion-launcher.companion-launcher[hidden]{display:none}

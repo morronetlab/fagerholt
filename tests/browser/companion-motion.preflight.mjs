@@ -21,6 +21,11 @@ test('Preflight: all 48 sticky clips visibly move on phone and desktop',async t=
     const launcher=document.querySelector('#companion-launcher');launcher.innerHTML=art;
     const {fitStickyCharacter}=await import(base+'/barn/companion-evolution-art.mjs');
     fitStickyCharacter(launcher.querySelector('svg'));
+    const {stickyInkBounds}=await import(base+'/barn/companion-evolution-art.mjs');
+    const svg=launcher.querySelector('svg'),v=svg.viewBox.baseVal,b=stickyInkBounds(svg.dataset.companionFigure,Number(svg.dataset.companionLevel));
+    const rect=svg.getBoundingClientRect();
+    if(Math.max(b[2]-b[0],b[3]-b[1])/v.width<.85||rect.width<100||rect.height<100)throw Error('Artwork not fitted to larger launcher');
+    if(b[0]<v.x||b[1]<v.y||b[2]>v.x+v.width||b[3]>v.y+v.height)throw Error('Motion bounds clipped');
     const {syncFrameMotion}=await import(base+'/barn/companion-frame-motion.mjs');syncFrameMotion(launcher,true);
    },{art,base:server.baseURL});
    const el=page.locator('.companion-idle-motion');

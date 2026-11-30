@@ -7,6 +7,8 @@ import {characters,figureFor,validFigure} from './companion-characters.mjs';
 import {createCompanionFeedback} from './companion-feedback.mjs';
 import {fitStickyCharacter} from './companion-evolution-art.mjs';
 import {syncFrameMotion} from './companion-frame-motion.mjs';
+// A mystery egg invites the child to choose, without implying Birk was selected.
+const welcomeLauncher='<svg class="companion-welcome-art" viewBox="0 0 70 70" aria-hidden="true" focusable="false"><ellipse cx="35" cy="57" rx="24" ry="7" fill="#214e3926"/><path d="M35 7C22 7 11 29 11 41c0 15 10 23 24 23s24-8 24-23C59 29 48 7 35 7Z" fill="#fff1c5" stroke="#ba8742" stroke-width="2"/><path d="m12 39 11-7 10 9 11-9 14 7" fill="none" stroke="#74a574" stroke-width="4" stroke-linejoin="round"/><path d="M35 21l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="#d19c36"/><path d="M7 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2ZM61 6l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#f4cb70"/><path d="M24 17q-7 9-8 15" fill="none" stroke="#fffdf4" stroke-width="3" stroke-linecap="round"/></svg><span class="companion-welcome-copy"><strong>Start eventyret!</strong><small>Velg skolekompisen din</small></span><span class="companion-welcome-arrow" aria-hidden="true">›</span>';
 const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
@@ -82,7 +84,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const stage=companionLevel(xp),levelState=companionLevelProgress(xp);
   const character=figureFor(prefs.figure),displayName=esc(prefs.name||character.name);
   const chosen=Boolean(input.companion?.exists||prefs.chosen||prefs.enabled);
-  if(launcher){launcher.hidden=false;const key=chosen?character.id+':'+prefs.accessory+':'+stage:'unselected';if(key!==launcherKey){stickyFeedback.clear();launcher.dataset.idleEnabled='false';launcher.innerHTML=chosen?characterArt(character.id,prefs.accessory,stage,'sticky'):characterArt('birk','scarf',1,'sticky');fitStickyCharacter(launcher.querySelector('svg'));launcherKey=key;}launcher.dataset.figure=chosen?character.id:'';launcher.dataset.level=String(chosen?stage:1);launcher.setAttribute('aria-label',chosen?'Åpne Skolekompisen '+(prefs.name||character.name):'Velg din skolekompis');launcher.hidden=false;}
+  if(launcher){launcher.hidden=false;const key=chosen?character.id+':'+prefs.accessory+':'+stage:'unselected';if(key!==launcherKey){stickyFeedback.clear();launcher.dataset.idleEnabled='false';launcher.innerHTML=chosen?characterArt(character.id,prefs.accessory,stage,'sticky'):welcomeLauncher;if(chosen)fitStickyCharacter(launcher.querySelector('svg'));launcherKey=key;}launcher.dataset.launcherMode=chosen?'avatar':'welcome';launcher.dataset.figure=chosen?character.id:'';launcher.dataset.level=String(chosen?stage:1);launcher.setAttribute('aria-label',chosen?'Åpne Skolekompisen '+(prefs.name||character.name):'Start eventyret! Velg skolekompisen din');launcher.hidden=false;}
   updateMotion();
   const portrait=()=>characterLandscape(character.id)+characterArt(character.id,prefs.accessory,stage,demo&&prefs.enabled?'demo-motion':'scene');
   if(!prefs.enabled){
