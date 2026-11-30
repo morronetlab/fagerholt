@@ -1,5 +1,5 @@
 /** Cache ONLY public app shell files. Never cache sessions, school APIs or private responses. */
-const CACHE='skoleuka-child-shell-v12';
+const CACHE='skoleuka-child-shell-v13';
 const FILES=['/barn/','/barn/index.html','/barn/child.css','/barn/child.mjs',
  '/barn/child-adventure.css','/barn/child-adventure.mjs','/barn/child-adventure-core.mjs',
  '/barn/content-categories.css','/shared/content-categories.mjs',
