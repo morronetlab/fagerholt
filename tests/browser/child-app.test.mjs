@@ -441,8 +441,8 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
   })});
  });
  await page.route('**/api/homework-helper',route=>{helperRequests.push(route.request().method());return route.abort();});
- await page.route('**/demo-test-host',route=>route.fulfill({contentType:'text/html',body:
-  '<link rel="stylesheet" href="/family-look.css"><button id="open-demo">Forhåndsvis barneappen</button>'}));
+ await page.route('**/demo-test-host',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:
+  '<!doctype html><html lang="nb"><head><meta charset="utf-8"><link rel="stylesheet" href="/family-look.css"></head><body><button type="button" id="open-demo">Forhåndsvis barneappen</button></body></html>'}));
  await page.goto(server.baseURL+'/demo-test-host');
  await page.evaluate(async({child,plan})=>{
   const {initGuardianPreview}=await import('/guardian-preview.mjs');
@@ -451,7 +451,8 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
   const ui=initGuardianPreview({getCloud:()=>cloud,getCalendar:()=>({year:plan.year,week:plan.week})});
   document.getElementById('open-demo').addEventListener('click',()=>ui.open({id:child,name:'Barn A'}));
  },{child,plan});
- await page.getByRole('button',{name:'Forhåndsvis barneappen'}).click();
+ assert.equal(await page.locator('#open-demo').innerText(),'Forhåndsvis barneappen');
+ await page.getByRole('button',{name:'Forhåndsvis barneappen',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Demomodus'});
  await dialog.waitFor();
  const demo=page.frameLocator('iframe');
