@@ -1,8 +1,8 @@
+import {treasureArt} from './room-treasure-art.mjs';
 import {ROOM_CATALOG,weeklyRoomItems,earnedRoomItems} from './room-rewards-core.mjs';
 import {roomSlots} from './room-scene-art.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const ROOM_CATEGORIES=Object.freeze({light:'Belysning',furniture:'Møbler',plant:'Planter',wall:'Veggpynt',treasure:'Magiske skatter',display:'Andre skatter'});
-const icons={light:'🏮',furniture:'🛋️',plant:'🪴',wall:'🖼️',treasure:'💎',display:'🎁'};
 export function roomSnapshot(value){
  if(!value||!Number.isInteger(value.year)||!Number.isInteger(value.week)||value.week<1||value.week>53||!Array.isArray(value.items))return null;
  const used=new Set(),equipped=new Set(),items=[];
@@ -27,18 +27,18 @@ export function roomDecorLayers(figure,items){
   const owned=items.find(i=>i.slot===slot&&i.equipped);
   if(!owned)return '';
   const item=ROOM_CATALOG.find(i=>i.id===owned.item_id);if(!item)return '';
-  return '<span class="room-decor room-decor-'+slot+'" data-room-decor="'+item.id+'" style="--room-x:'+x/4.8+'%;--room-y:'+y/3+'%" role="img" aria-label="'+esc(item.name)+'">'+icons[slot]+'</span>';
+  return '<span class="room-decor room-decor-'+slot+'" data-room-decor="'+item.id+'" style="--room-x:'+x/4.8+'%;--room-y:'+y/3+'%" role="img" aria-label="'+esc(item.name)+'">'+treasureArt(item.id,figure)+'</span>';
  }).join('');
 }
-export function roomCollectionMarkup({room,open=false,filter='all',busy=false,error='',demo=false}){
+export function roomCollectionMarkup({room,figure='birk',open=false,filter='all',busy=false,error='',demo=false}){
  const weekly=weeklyRoomItems(room.year,room.week),owned=new Map(room.items.map(i=>[i.item_id,i]));
  const visible=ROOM_CATALOG.filter(i=>owned.has(i.id)&&(filter==='all'||i.slot===filter));
  const all=weekly.length&&weekly.every(i=>owned.has(i.id));
  const controls=demo?'<div class="room-demo-controls"><strong>Test rommet (kun demo)</strong><div><button type="button" data-room-demo="prev" class="child-outline">← Forrige uke</button><button type="button" data-room-demo="next" class="child-outline">Neste uke →</button><button type="button" data-room-demo="gift" class="child-outline">Lås opp ukens skatter</button></div></div>':'';
  return '<section class="room-week-rewards"><p class="companion-kicker">UKE '+room.week+' · '+room.year+'</p><h3>Ukens skatter</h3><p class="adventure-note">To nye skatter hver uke. Fullfør halvparten og deretter alle skoleoppdragene. Oppgavefrie uker har ukegaver.</p>'+
- (weekly.length?'<div class="room-reward-grid">'+weekly.map(i=>'<div class="room-reward-card" data-room-weekly="'+i.id+'"><span aria-hidden="true">'+icons[i.slot]+'</span><strong>'+esc(i.name)+'</strong><small>'+i.threshold+' % fullført</small><small class="room-reward-status">'+(owned.has(i.id)?'✓ Samlet':'Ikke samlet ennå')+'</small></div>').join('')+'</div>':'<p class="adventure-note">Ingen ny kolleksjon i denne uka.</p>')+
+ (weekly.length?'<div class="room-reward-grid">'+weekly.map(i=>'<div class="room-reward-card" data-room-weekly="'+i.id+'"><span aria-hidden="true">'+treasureArt(i.id,figure)+'</span><strong>'+esc(i.name)+'</strong><small>'+i.threshold+' % fullført</small><small class="room-reward-status">'+(owned.has(i.id)?'✓ Samlet':'Ikke samlet ennå')+'</small></div>').join('')+'</div>':'<p class="adventure-note">Ingen ny kolleksjon i denne uka.</p>')+
  '<button type="button" class="child-outline room-claim" data-room-claim '+(busy||all||!weekly.length?'disabled':'')+'>'+(busy?'Oppdaterer …':all?'✓ Begge skattene er samlet':'Hent tilgjengelige skatter')+'</button>'+
  (error?'<p role="status" class="adventure-note">'+esc(error)+'</p>':'')+controls+'</section>'+
  '<section class="room-collection"><button type="button" class="child-outline room-collection-toggle" data-room-collection aria-expanded="'+open+'"><span>🎒 Mine skatter · '+room.items.length+' samlet</span><span aria-hidden="true">'+(open?'−':'+')+'</span></button>'+
- (open?'<div class="room-filters"><button type="button" class="child-outline" data-room-filter="all" aria-pressed="'+(filter==='all')+'">Alle</button>'+Object.entries(ROOM_CATEGORIES).map(([k,v])=>'<button type="button" class="child-outline" data-room-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+v+'</button>').join('')+'</div><p class="adventure-note">Velg hvilke skatter som skal stå framme. Du kan bytte når du vil.</p><div class="room-reward-grid">'+visible.map(i=>'<button type="button" class="child-outline room-reward-card" data-room-equip="'+i.id+'" aria-pressed="'+owned.get(i.id).equipped+'" '+(busy?'disabled':'')+'><span aria-hidden="true">'+icons[i.slot]+'</span><strong>'+esc(i.name)+'</strong><small>'+(owned.get(i.id).equipped?'✓ I rommet':'I samlingen')+'</small></button>').join('')+'</div>'+(visible.length?'':'<p class="adventure-note">Ingen skatter i denne kategorien ennå.</p>'):'')+'</section>';
+ (open?'<div class="room-filters"><button type="button" class="child-outline" data-room-filter="all" aria-pressed="'+(filter==='all')+'">Alle</button>'+Object.entries(ROOM_CATEGORIES).map(([k,v])=>'<button type="button" class="child-outline" data-room-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+v+'</button>').join('')+'</div><p class="adventure-note">Velg hvilke skatter som skal stå framme. Du kan bytte når du vil.</p><div class="room-reward-grid">'+visible.map(i=>'<button type="button" class="child-outline room-reward-card" data-room-equip="'+i.id+'" aria-pressed="'+owned.get(i.id).equipped+'" '+(busy?'disabled':'')+'><span aria-hidden="true">'+treasureArt(i.id,figure)+'</span><strong>'+esc(i.name)+'</strong><small>'+(owned.get(i.id).equipped?'✓ I rommet':'I samlingen')+'</small></button>').join('')+'</div>'+(visible.length?'':'<p class="adventure-note">Ingen skatter i denne kategorien ennå.</p>'):'')+'</section>';
 }
