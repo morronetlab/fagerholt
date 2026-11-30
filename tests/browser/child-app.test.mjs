@@ -515,6 +515,19 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await demo.locator('#child-demo-complete').click();
  assert.match(await demo.locator('#child-homework-progress').innerText(),/2 av 2/);
  assert.match(await demo.locator('#child-adventure').innerText(),/12 XP/);
+ await demo.locator('[data-adventure-action="quiz-en"]').click();
+ for(const answer of ['eple','hund']){
+  await demo.locator('#child-quiz-answer').fill(answer);
+  await demo.locator('#child-quiz-form button[type="submit"]').click();
+  await demo.locator('#child-quiz-next').click();
+ }
+ await demo.getByRole('button',{name:'Hent quizbelønning'}).click();
+ await demo.getByText('Quizoppdrag fullført!',{exact:true}).waitFor();
+ assert.match(await demo.locator('#child-adventure').innerText(),/22 XP/);
+ await demo.locator('[data-adventure-action="finale"]').click();
+ assert.match(await demo.locator('#child-adventure').innerText(),/37 XP/);
+ assert.equal(await demo.locator('[data-adventure-action="finale"]').isDisabled(),true);
+ await demo.locator('#child-quiz-pause').click();
  await demo.locator('#child-adventure').getByRole('button',{name:'Rommet mitt'}).click();
  assert.equal(await demo.locator('[data-adventure-accessory="leaf"]').isDisabled(),false);
  await demo.locator('[data-adventure-accessory="leaf"]').click();
@@ -599,7 +612,7 @@ test('Illustrated destinations navigate all five days and toggle the original ch
   const stop=host.locator('[data-adventure-day="'+i+'"]');
   await stop.click();
   assert.equal(await stop.getAttribute('aria-pressed'),'true');
-  assert.equal(await host.locator('.adventure-destination-scene').count(),1);
+  assert.equal(await host.locator('.adventure-destination-banner .adventure-destination-scene').count(),1);
  }
  const task=host.locator('[data-adventure-mission^="homework:"]').first();
  await task.click();await page.waitForFunction(()=>document.querySelector('[data-adventure-mission^="homework:"]')?.getAttribute('aria-disabled')==='false');

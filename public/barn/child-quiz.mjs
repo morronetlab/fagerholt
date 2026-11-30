@@ -2,13 +2,14 @@
  * Reuses the ordinary Skoleuka quiz and practice engines, with no external AI.
  */
 import {quizItems,buildQuizRounds,isQuizAnswerCorrect,quizExpected} from '../shared/word-quiz-core.mjs';
+import {quizMission} from './companion-bonus-core.mjs';
 import {practiceKey,practiceRoundId,newPractice,restorePractice,practiceAnswer,practiceNext} from '../shared/word-practice-core.mjs';
 
 const $=id=>document.getElementById(id);
 let state={items:[],rounds:[],session:null,language:'',key:''},peekTimer=null;
-let quizStorage=null,demoMode=false;
+let quizStorage=null,demoMode=false,onMissionComplete=async()=>false;
 const storage=()=>quizStorage??localStorage;
-const store=()=>{try{if(state.key&&state.session)storage().setItem(state.key,JSON.stringify(state.session));}catch{}};
+const store=()=>{try{if(state.key&&state.session&&!state.mission)storage().setItem(state.key,JSON.stringify(state.session));}catch{}};
 const byRound=id=>state.rounds.find(round=>practiceRoundId(round)===id);
 function hidePeek(){if(peekTimer)clearTimeout(peekTimer);peekTimer=null;$('child-quiz-preview').hidden=true;}
 function getRound(){return state.session?byRound(state.session.queue[state.session.index]):null;}
@@ -34,10 +35,11 @@ function paint(){
  $('child-quiz-options').hidden=ended||answered||round?.kind!=='recognize';
  $('child-quiz-peek').hidden=ended||answered||!['memory','listen'].includes(round?.kind);
  $('child-quiz-next').hidden=!answered&&!ended;
- $('child-quiz-next').textContent=ended?'Start på nytt':'Neste oppgave →';
+ $('child-quiz-next').textContent=ended?(state.mission&&!state.mission.claimed?'Hent quizbelønning':'Start på nytt'):'Neste oppgave →';
+ $('child-quiz-next').disabled=Boolean(state.mission?.busy);
  $('child-quiz-feedback').textContent=answered?
   (s.answers.at(-1)?.ok?'✅ Riktig! Bra jobbet!':'Prøv å huske: '+quizExpected(round)):
-  ended?(demoMode?'Økten gjelder bare denne demoen.':'Økten er lagret på denne enheten.'):'';
+  ended?(state.mission?state.mission.claimed?'Quizoppdrag fullført!':state.mission.error||'Hent belønningen for øvingen din.':demoMode?'Økten gjelder bare denne demoen.':'Økten er lagret på denne enheten.'):'';
  if(round&&!answered&&!ended){
   $('child-quiz-answer').value='';
   $('child-quiz-answer').placeholder=round.kind==='vowels'?'Skriv vokalene':'Skriv ditt svar';
@@ -50,16 +52,18 @@ function paint(){
 }
 function saveAnswer(value){
  const round=getRound();
- if(!round||state.session.phase!=='question')return;
+ if(!round||state.session.phase!=='question'||!String(value).trim())return;
+ if(state.mission&&state.session.index<state.session.baseCount)state.mission.answers.push(String(value).trim());
  state.session=practiceAnswer(state.session,isQuizAnswerCorrect(round,value));
  store();hidePeek();paint();
 }
-export function initChildQuiz({storage:provided,demo=false}={}){
+export function initChildQuiz({storage:provided,demo=false,onComplete}={}){
+ onMissionComplete=onComplete??(async()=>false);
  quizStorage=provided??null;demoMode=demo;
  $('child-quiz-choose').addEventListener('click',event=>{
   const button=event.target.closest('[data-child-quiz-language]');
   if(!button)return;
-  const lang=button.dataset.childQuizLanguage;
+  const lang=button.dataset.childQuizLanguage;state.mission=null;
   state.language=lang;
   state.rounds=buildQuizRounds(state.items,lang);
   const context=state.context;
@@ -77,13 +81,21 @@ export function initChildQuiz({storage:provided,demo=false}={}){
   const round=getRound();if(!button||!round)return;
   saveAnswer(round.choices?.[Number(button.dataset.childQuizChoice)]||'');
  });
- $('child-quiz-next').addEventListener('click',()=>{
-  if(state.session?.phase==='done'){state.session=newPractice(state.rounds);}
+ $('child-quiz-next').addEventListener('click',async()=>{
+  if(state.session?.phase==='done'&&state.mission&&!state.mission.claimed){
+   const mission=state.mission;if(mission.busy)return;
+   mission.busy=true;mission.error='';paint();
+   try{mission.claimed=Boolean(await onMissionComplete({bonus:state.language,revision:mission.revision,answers:[...mission.answers],...state.context}));}
+   catch{mission.claimed=false;}
+   finally{mission.busy=false;if(!mission.claimed)mission.error='Belønningen kunne ikke hentes. Prøv igjen.';else mission.answers=[];if(state.mission===mission)paint();}
+   return;
+  }
+  if(state.session?.phase==='done'){state.mission=null;state.key=practiceKey(state.context,state.language,state.items);state.session=newPractice(state.rounds);}
   else state.session=practiceNext(state.session);
   store();paint();
  });
  $('child-quiz-pause').addEventListener('click',()=>{
-  hidePeek();state.session=null;$('child-quiz-game').hidden=true;
+  hidePeek();state.mission=null;state.session=null;$('child-quiz-game').hidden=true;
   $('child-quiz-choose').hidden=false;
  });
  $('child-quiz-peek').addEventListener('click',()=>{
@@ -102,7 +114,7 @@ export function renderChildQuiz(vocabulary,{child,school,grade,year,week}){
  const key=JSON.stringify([child?.id,school,grade,year,week,items]);
  if(state.scopeKey===key)return;
  hidePeek();$('child-quiz-peek').disabled=false;
- state={items,rounds:[],session:null,language:'',key:'',scopeKey:key,
+ state={items,vocabulary,rounds:[],session:null,language:'',key:'',scopeKey:key,
   context:{childId:child?.id,school,grade,year,week}};
  const choices=['en','nb'].filter(lang=>items.some(item=>item.language===lang));
  $('child-quiz-section').hidden=!choices.length;
@@ -111,4 +123,15 @@ export function renderChildQuiz(vocabulary,{child,school,grade,year,week}){
  $('child-quiz-choose').innerHTML=choices.map(lang=>
   '<button type="button" class="child-primary sk-action sk-action--choice" data-child-quiz-language="'+lang+'">'+
   (lang==='en'?'🇬🇧 Engelsk quiz':'🇳🇴 Norsk ordøving')+'</button>').join('');
+}
+
+/** Start the reward-bearing exercise in the existing quiz UI. Raw answers live only in memory. */
+export function startAdventureQuiz(language){
+ const quiz=quizMission(state.vocabulary,language);if(!quiz)return false;
+ hidePeek();$('child-quiz-peek').disabled=false;
+ state.language=language;state.rounds=quiz.rounds;state.key='';
+ state.session=newPractice(quiz.rounds);state.mission={revision:quiz.revision,answers:[],claimed:false,busy:false,error:''};
+ paint();$('child-quiz-section').scrollIntoView({block:'start'});
+ $('child-quiz-title').setAttribute('tabindex','-1');$('child-quiz-title').focus({preventScroll:true});
+ return true;
 }

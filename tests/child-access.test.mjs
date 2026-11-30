@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createChildAccessHandler,PAIRING_VALID_MS,DEVICE_VALID_MS,INSTALL_TRANSFER_SECONDS} from '../lib/child-access.mjs';
 import {taskFingerprint} from '../public/shared/task-fingerprint.mjs';
+import {quizMission} from '../public/barn/companion-bonus-core.mjs';
 import {packingFingerprint} from '../public/shared/packing-fingerprint.mjs';
 const family='00000000-0000-4000-8000-000000000011';
 const child='00000000-0000-4000-8000-000000000022';
@@ -14,7 +15,7 @@ const env={SUPABASE_URL:'https://testproject.supabase.co',
 const jwt='eyJ.'+'a'.repeat(60)+'.sig';
 const now=()=>new Date('2026-10-31T15:00:00Z');
 const schoolPlan={year:2026,week:45,grade:'3',schoolId:'fagerholt',
- parser:'ai',aiStatus:'ready',status:'ready',homework:[
+ parser:'ai',aiStatus:'ready',status:'ready',vocabulary:[{category:'engelske gloser',text:'apple - eple; dog - hund',group:'Rød'}],homework:[
   {text:'Les kapittel 1',subject:'Norsk',group:'Rød',dueDay:'Torsdag'},
   {text:'Regn side 12',subject:'Matte',group:'Blå',dueDay:'Fredag'}
  ],days:{Mandag:{bring:[{label:'Matboks',group:'Rød'},{label:'Svømmetøy',group:'Blå'}]}}};
@@ -86,6 +87,14 @@ function fixture({authStatus=200,planError=false,companionEnabled=false}={}){
    if(hash)return ok(devices.filter(x=>x.secret_hash===hash&&!x.revoked_at));
    return ok(devices.filter(x=>!x.revoked_at&&
     (!params.get('child_id')||params.get('child_id')==='eq.'+x.child_id)));
+  }
+  if(pathname==='/rest/v1/child_reward_events')return ok([]);
+  if(pathname==='/rest/v1/rpc/claim_child_companion_bonus'){
+   const body=JSON.parse(options.body);assert.ok(companionEnabled);
+   assert.equal(body.p_child,child);assert.equal(body.p_family,family);
+   assert.equal(body.p_device,devices[0]?.id);assert.equal(body.p_bonus,'en');
+   assert.equal(body.answers,undefined);assert.equal(body.xp,undefined);
+   return ok({exists:true,enabled:true,figure:'birk',accessory:'scarf',unlocked:['scarf'],xp:10});
   }
   if(pathname==='/rest/v1/child_companion_profiles')return companionEnabled?ok([]):ok({error:'missing'},404);
   if(pathname==='/rest/v1/rpc/sync_child_companion'){
@@ -488,4 +497,20 @@ test('Companion sync derives reward keys and identity on server, rejects guardia
  assert.ok(rpc.body.p_homework.includes(taskKey));assert.ok(rpc.body.p_packing.includes(packingKey));
  assert.equal((await result.json()).companion.xp,0);
  assert.equal((await f.request('companion-sync',{year:2026,week:45,enabled:true})).status,401);
+});
+
+test('Quiz bonus validates source attempts, does not forward answers or accept guardian credentials',async()=>{
+ const f=fixture({companionEnabled:true});
+ const created=await (await f.request('create',{childId:child})).json();
+ const token=new URL(created.link).searchParams.get('pair');
+ const redeemed=await (await f.request('redeem',{token})).json();
+ const quiz=quizMission(schoolPlan.vocabulary,'en');
+ const payload={year:2026,week:45,bonus:'en',revision:quiz.revision,answers:['eple','vet ikke'],childId:other,xp:999999};
+ assert.equal((await f.request('companion-bonus',payload)).status,401);
+ assert.equal((await f.request('companion-bonus',{...payload,answers:['eple']},{token:redeemed.session})).status,400);
+ assert.equal((await f.request('companion-bonus',{...payload,bonus:'finale'},{token:redeemed.session})).status,400);
+ assert.equal(f.calls.filter(c=>c.path==='/rest/v1/rpc/claim_child_companion_bonus').length,0);
+ const response=await f.request('companion-bonus',payload,{token:redeemed.session});
+ assert.equal(response.status,200);assert.equal((await response.json()).companion.xp,10);
+ assert.equal(f.calls.filter(c=>c.path==='/rest/v1/rpc/claim_child_companion_bonus').length,1);
 });

@@ -10,7 +10,7 @@ export function initGuardianPreview({getCloud,getCalendar}){
   if(!dialog?.open||!snapshot)return;
   frame?.remove();frame=document.createElement('iframe');
   frame.title='Demomodus – barneappen';frame.referrerPolicy='no-referrer';
-  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
   frame.src='/barn/?demo=1';
   dialog.querySelector('[data-preview-frame]').replaceChildren(frame);
  }
