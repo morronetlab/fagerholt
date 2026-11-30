@@ -96,6 +96,13 @@ function fixture({authStatus=200,planError=false,companionEnabled=false}={}){
    assert.equal(body.answers,undefined);assert.equal(body.xp,undefined);
    return ok({exists:true,enabled:true,figure:'birk',accessory:'scarf',unlocked:['scarf'],xp:10});
   }
+  if(pathname==='/rest/v1/rpc/set_child_companion_figure'){
+   const body=JSON.parse(options.body);assert.ok(companionEnabled);
+   assert.equal(body.p_child,child);assert.equal(body.p_family,family);
+   assert.equal(body.p_device,devices[0]?.id);assert.equal(body.p_figure,'pixel');
+   assert.equal(body.xp,undefined);
+   return ok({exists:true,enabled:true,figure:'pixel',accessory:'leaf',unlocked:['scarf','leaf'],xp:125});
+  }
   if(pathname==='/rest/v1/child_companion_profiles')return companionEnabled?ok([]):ok({error:'missing'},404);
   if(pathname==='/rest/v1/rpc/sync_child_companion'){
    assert.ok(companionEnabled);
@@ -513,4 +520,17 @@ test('Quiz bonus validates source attempts, does not forward answers or accept g
  const response=await f.request('companion-bonus',payload,{token:redeemed.session});
  assert.equal(response.status,200);assert.equal((await response.json()).companion.xp,10);
  assert.equal(f.calls.filter(c=>c.path==='/rest/v1/rpc/claim_child_companion_bonus').length,1);
+});
+
+test('Figure selection uses device identity, preserves XP and rejects invalid options',async()=>{
+ const f=fixture({companionEnabled:true});
+ const created=await (await f.request('create',{childId:child})).json();
+ const token=new URL(created.link).searchParams.get('pair');
+ const redeemed=await (await f.request('redeem',{token})).json();
+ const payload={year:2026,week:45,figure:'pixel',childId:other,xp:999999};
+ assert.equal((await f.request('companion-sync',payload)).status,401);
+ assert.equal((await f.request('companion-sync',{...payload,figure:'bad'},{token:redeemed.session})).status,400);
+ const result=await f.request('companion-sync',payload,{token:redeemed.session});
+ assert.equal(result.status,200);assert.equal((await result.json()).companion.xp,125);
+ assert.equal(f.calls.filter(c=>c.path==='/rest/v1/rpc/set_child_companion_figure').length,1);
 });

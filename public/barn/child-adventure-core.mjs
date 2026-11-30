@@ -1,3 +1,4 @@
+import {validFigure} from './companion-characters.mjs';
 /** The weekly adventure is a read-only projection of the existing synchronized
  * checklists. No separate completion state, AI calls or extra network requests.
  */
@@ -36,7 +37,7 @@ export function adventureProgress({child,calendar,plan,progress,packing}){
   undated,total:all.length,done:all.filter(m=>m.done).length};
 }
 const options=['scarf','leaf','star'];
-const initial=()=>({enabled:false,accessory:'scarf',unlocked:['scarf']});
+const initial=()=>({enabled:false,accessory:'scarf',unlocked:['scarf'],figure:'birk'});
 const prefKey=id=>'skoleuka.child.adventure.v1.'+id;
 export function readAdventurePrefs(storage,id){
  if(!/^[a-zA-Z0-9-]{8,80}$/u.test(id||''))return initial();
@@ -44,7 +45,7 @@ export function readAdventurePrefs(storage,id){
   const p=JSON.parse(storage.getItem(prefKey(id))||'null');
   if(!p||typeof p!=='object')return initial();
   const unlocked=options.filter(x=>x==='scarf'||(Array.isArray(p.unlocked)&&p.unlocked.includes(x)));
-  return {enabled:p.enabled===true,unlocked,accessory:unlocked.includes(p.accessory)?p.accessory:'scarf'};
+  return {enabled:p.enabled===true,unlocked,accessory:unlocked.includes(p.accessory)?p.accessory:'scarf',figure:validFigure(p.figure)?p.figure:'birk'};
  }catch{return initial();}
 }
 export function saveAdventurePrefs(storage,id,prefs){
@@ -58,7 +59,7 @@ export function unlockAdventureDecor(prefs,done){
 }
 
 export function companionSnapshot(value){
- if(!value||typeof value.exists!=='boolean'||typeof value.enabled!=='boolean'||value.figure!=='birk'||
+ if(!value||typeof value.exists!=='boolean'||typeof value.enabled!=='boolean'||!validFigure(value.figure)||
   !Number.isSafeInteger(value.xp)||value.xp<0||!Array.isArray(value.unlocked))return null;
  const unlocked=options.filter(x=>x==='scarf'||value.unlocked.includes(x));
  if(!unlocked.includes(value.accessory))return null;
