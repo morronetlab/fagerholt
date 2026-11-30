@@ -1,3 +1,6 @@
+import {figureFor,validFigure} from './companion-characters.mjs';
+import {avatarAssetPath} from './companion-evolution-art.mjs';
+import {companionLevel} from './child-adventure-core.mjs';
 import {roomSnapshot} from './room-collection.mjs';
 /** A separate, child-only UI. No parent account, Supabase key or sibling data. */
 import {siteConfig} from '../site-config.mjs';
@@ -33,10 +36,31 @@ const safeURL=raw=>{try{const u=new URL(raw);return u.protocol==='https:'?u.href
 const state={child:null,plan:null,planError:null,activities:[],municipal:null,day:0,calendar:null,session:null,installer:null,
  homework:[],bag:[],progress:null,progressBusy:false,progressError:'',
  packing:null,packingBusy:false,packingError:'',companion:null,companionBusy:false,companionError:'',bonus:null,demoBonusXP:0,room:null,roomBusy:false,roomError:''};
-const adventure=initChildAdventure({host:$('child-adventure'),storage:demo?demoStorage:undefined,demo,onPrefs:patch=>void syncCompanion(patch),
+const adventure=initChildAdventure({host:$('child-adventure'),storage:demo?demoStorage:undefined,demo,onHelperCompanion:paintHomeworkHelpEntries,onPrefs:patch=>void syncCompanion(patch),
  onRoomAction:patch=>void updateRoom(patch),onToggleMission:toggleAdventureMission,onQuiz:language=>startAdventureQuiz(language),onFinale:()=>void claimBonus({bonus:'finale'}),
  onSelectDay:day=>{if(Number.isInteger(day)&&day>=0&&day<5){state.day=day;render();}},
  onOpenChecklist:kind=>{const target=$(kind==='homework'?'child-homework-heading':'child-bag-heading');target?.scrollIntoView({block:'start'});target?.setAttribute('tabindex','-1');target?.focus({preventScroll:true});}});
+// The task-level entry uses the actual selected figure and confirmed evolution.
+function paintHomeworkHelpEntries(companion){
+ const chosen=companion?.enabled&&validFigure(companion.figure)?figureFor(companion.figure):null;
+ const name=chosen?(companion.name||chosen.name):'';
+ const stage=chosen?companionLevel(companion.xp):1;
+ for(const button of $('child-homework').querySelectorAll('[data-child-help-task]')){
+  const key=JSON.stringify([chosen?.id||'',name,stage]);
+  if(button.dataset.helperEntryKey===key)continue;
+  button.dataset.helperEntryKey=key;
+  button.dataset.helperFigure=chosen?.id||'none';
+  const icon=document.createElement(chosen?'img':'span');icon.className='child-help-entry-avatar';
+  if(chosen){icon.src=avatarAssetPath(chosen.id,stage);icon.alt='';icon.width=64;icon.height=64;icon.loading='lazy';icon.decoding='async';}
+  else{icon.textContent='💡';icon.setAttribute('aria-hidden','true');}
+  const copy=document.createElement('span');copy.className='child-help-entry-copy';
+  const title=document.createElement('strong');title.textContent=chosen?'Få leksehjelp med '+name:'Få leksehjelp';
+  const sub=document.createElement('small');sub.textContent='Få et hint eller en forklaring';
+  const arrow=document.createElement('span');arrow.className='child-help-entry-arrow';arrow.textContent='›';arrow.setAttribute('aria-hidden','true');
+  copy.append(title,sub);button.replaceChildren(icon,copy,arrow);
+  button.setAttribute('aria-label',title.textContent);
+ }
+}
 const getToken=()=>{if(demo)return null;try{return localStorage.getItem(KEY);}catch{return null;}};
 function setToken(token){
  if(demo)return;
@@ -262,12 +286,13 @@ function render(){
     (item.subject?'<small class="child-homework-subject">'+esc(item.subject)+'</small>':'')+
     '<strong>'+esc(item.text||'')+'</strong></span></label>'+
     (needsHomeworkHelp(item)?'<button class="child-outline child-help-button sk-action sk-action--modal" data-child-help-task="'+item.index+
-     '" type="button">✨ Få leksehjelp</button>':'')+'</article>';
+     '" type="button" aria-haspopup="dialog" aria-controls="child-helper">✨ Få leksehjelp</button>':'')+'</article>';
   }).join('')+'</div>':empty('Ingen lekser registrert for denne uka.');
  adventure.render({child,calendar,plan:ok?plan:null,progress:state.progress,packing:state.packing,
   day:state.day,busy:state.progressBusy||state.packingBusy,missionError:state.progressError||state.packingError,companion:state.companion,
   companionBusy:state.companionBusy,companionError:state.companionError,bonus:state.bonus,demoBonusXP:state.demoBonusXP,room:state.room,roomBusy:state.roomBusy,roomError:state.roomError,
   vocabulary:ok?vocabularyForProfile(plan?.vocabulary,child):[]});
+ paintHomeworkHelpEntries(adventure.helperCompanion());
  renderChildQuiz(ok?vocabularyForProfile(plan?.vocabulary,child):[],{child,school:child.school,grade:child.grade,
   year:calendar.year,week:calendar.week});
  const link=safeURL(plan?.pdf)||safeURL(plan?.source);

@@ -207,3 +207,16 @@ dialog.child-helper::backdrop{background:#0b3526a8}
 [data-helper-speaking=true] .child-helper-avatar-stage img{animation:helper-speak 1s ease-in-out infinite}
 @keyframes helper-speak{0%,100%{transform:scale(1)}50%{transform:scale(1.035) translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){[data-helper-speaking=true] .child-helper-avatar-stage img{animation:none!important}}
+
+/* Avatar-led homework entry: readable even before choosing a companion. */
+.child-homework-item .child-help-button{--entry-accent:#286b53;--entry-surface:#edf5eb;box-sizing:border-box;display:grid;grid-template-columns:64px minmax(0,1fr) 20px;align-items:center;gap:10px;text-align:left;width:calc(100% - 24px);min-height:78px;padding:7px 10px;margin:0 12px 12px;border-radius:14px;background:linear-gradient(110deg,var(--entry-surface),#fff);border:1px solid var(--entry-accent);color:var(--entry-accent);box-shadow:0 2px 5px #26302b10;white-space:normal}
+.child-help-button[data-helper-figure=luna]{--entry-accent:#53528a;--entry-surface:#e9e5f6}
+.child-help-button[data-helper-figure=flamme]{--entry-accent:#9a472c;--entry-surface:#fae9d7}
+.child-help-button[data-helper-figure=pixel]{--entry-accent:#276b83;--entry-surface:#e0f0f4}
+.child-help-entry-avatar{width:64px;height:64px;object-fit:contain;display:grid;place-items:center;font-size:32px;filter:drop-shadow(0 3px 2px #26302b22)}
+.child-help-entry-copy{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.child-help-entry-copy strong{font-size:14px;line-height:1.3;color:var(--entry-accent)}
+.child-help-entry-copy small{font-size:12px;line-height:1.35;color:#42584d;font-weight:500}
+.child-help-entry-arrow{font-size:25px;line-height:1;text-align:center}
+.child-help-button:focus-visible{outline:3px solid var(--entry-accent);outline-offset:2px}
+@media(max-width:350px){.child-homework-item .child-help-button{grid-template-columns:48px minmax(0,1fr) 16px;gap:7px;min-height:64px}.child-help-entry-avatar{width:48px;height:48px}}

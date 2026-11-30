@@ -15,7 +15,7 @@ const welcomeLauncher='<svg class="companion-welcome-art" viewBox="0 0 70 70" ar
 const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
-export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{},onQuiz=()=>{},onFinale=()=>{},onRoomAction=()=>{}}){
+export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{},onQuiz=()=>{},onFinale=()=>{},onRoomAction=()=>{},onHelperCompanion=()=>{}}){
  if(!host)return {render(){},close(){},celebrate(){}}; // Older cached app shells must continue to work.
  let last=null,prefs=null,view='map',demoXP=0,demoSeen=new Set(),lastXP=null,lastAccessory=null,lastUnlocked=null,undatedOpen=false;
  const launcher=document.getElementById('companion-launcher'),dialog=document.getElementById('companion-dialog');
@@ -87,6 +87,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const settled=!input.busy&&!input.companionBusy;
   const xp=!settled&&lastXP!==null?lastXP:rawXP,hasXP=Number.isSafeInteger(xp);
   const stage=companionLevel(xp),levelState=companionLevelProgress(xp);
+  onHelperCompanion(prefs.enabled?{enabled:true,figure:prefs.figure,name:prefs.name,xp:hasXP?xp:0}:null);
   const character=figureFor(prefs.figure),displayName=esc(prefs.name||character.name);
   const chosen=Boolean(input.companion?.exists||prefs.chosen||prefs.enabled);
   if(launcher){launcher.hidden=false;const key=chosen?character.id+':'+prefs.accessory+':'+stage:'unselected';if(key!==launcherKey){stickyFeedback.clear();launcher.dataset.idleEnabled='false';launcher.innerHTML=chosen?characterArt(character.id,prefs.accessory,stage,'sticky'):welcomeLauncher;if(chosen)fitStickyCharacter(launcher.querySelector('svg'));launcherKey=key;}launcher.dataset.launcherMode=chosen?'avatar':'welcome';launcher.dataset.figure=chosen?character.id:'';launcher.dataset.level=String(chosen?stage:1);launcher.setAttribute('aria-label',chosen?'Åpne Skolekompisen '+(prefs.name||character.name):'Start eventyret! Velg skolekompisen din');launcher.hidden=false;}
