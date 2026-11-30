@@ -860,5 +860,5 @@ export function confirmedFreeCalendar(calendar,school,year,week,dates){
 }
 export function roomScopeUsable(scope){
  // A failed or partial parse must not be treated as a complete list.
- return Boolean(scope&&scope.plan?.status==='ok'&&scope.plan.parsedFromPdf===true&&['ready','disabled'].includes(scope.plan.aiStatus)&&Array.isArray(scope.homework)&&Array.isArray(scope.packing));
+ return Boolean(scope&&['ok','ready'].includes(scope.plan?.status)&&scope.plan.parsedFromPdf===true&&['ready','disabled'].includes(scope.plan.aiStatus)&&Array.isArray(scope.homework)&&Array.isArray(scope.packing));
 }

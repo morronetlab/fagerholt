@@ -29,7 +29,7 @@ const otherPackingKey=packingFingerprint({school:'fagerholt',grade:'3',year:2026
  day:'Mandag',item:schoolPlan.days.Mandag.bring[1]});
 const ok=(payload,status=200)=>new Response(payload==null?null:JSON.stringify(payload),{
  status,headers:{'Content-Type':'application/json'}});
-function fixture({authStatus=200,planError=false,companionEnabled=false,clock=now}={}){
+function fixture({authStatus=200,planError=false,companionEnabled=false,clock=now,roomPlan=null,roomCalendar=null}={}){
  const pairs=[],devices=[],calls=[],progress=[],packing=[];let sequence=0;
  const secret=()=>String(++sequence).padStart(64,'a');
  const fetchImpl=async(raw,options={})=>{
@@ -41,8 +41,12 @@ function fixture({authStatus=200,planError=false,companionEnabled=false,clock=no
    assert.equal(params.get('school'),'fagerholt');
    assert.equal(params.get('grade'),'3');
    assert.equal(params.get('nextWeek'),clock===now?'1':null);
-   return planError?ok({error:'Ukeplan ikke klar'},503):ok(schoolPlan);
+   return planError?ok({error:'Ukeplan ikke klar'},503):ok(roomPlan||schoolPlan);
   }
+  if(pathname==='/api/school-calendar')return roomCalendar?ok(roomCalendar):ok({sourceStatus:'unavailable'});
+  if(pathname==='/rest/v1/child_room_items')return ok([{item_id:'legacy-scarf',equipped:false,slot:'wall'}]);
+  if(pathname==='/rest/v1/rpc/claim_child_room_rewards')return ok({items:[],done:0,total:JSON.parse(options.body).p_homework.length+JSON.parse(options.body).p_packing.length});
+  if(pathname==='/rest/v1/rpc/equip_child_room_item')return ok([{item_id:'legacy-scarf',equipped:true,slot:'wall'}]);
   if(pathname==='/auth/v1/user')return authStatus===200?ok({
    id:parent,email_confirmed_at:'2026-01-01T00:00:00Z',is_anonymous:false}):
    ok({code:'session_not_found'},authStatus);
@@ -577,4 +581,32 @@ test('Friday finale requires every scoped checklist item, independent of client 
  assert.equal(f.calls.filter(c=>c.path==='/rest/v1/rpc/claim_completed_child_finale').length,1);
  f.progress[0].completed=false;
  assert.equal((await f.request('companion-bonus',input,auth)).status,400);
+});
+
+test('Room claim ignores client year and scope; guardians only read, locked items rejected',async()=>{
+ const clock=()=>new Date('2026-12-04T15:00:00Z');
+ const f=fixture({clock,roomPlan:{...schoolPlan,week:49,status:'ok',parsedFromPdf:true}});
+ const created=await (await f.request('create',{childId:child})).json();
+ const redeemed=await (await f.request('redeem',{token:created.link.split('pair=')[1]})).json();
+ // Existing redemption returns a device token; derive from deterministic fixture if transfer cookie is used.
+ const token=redeemed.token||redeemed.deviceToken||String(2).padStart(64,'a');
+ const preview=await f.request('guardian-room-preview');
+ assert.equal(preview.status,200);
+ assert.equal((await preview.json()).week,49);
+ assert.equal((await f.request('room-claim',{})).status,401);
+ const response=await f.request('room-claim',{year:2027,week:1,homework:[],packing:[],verifiedEmpty:true,childId:other},{token});
+ assert.equal(response.status,200);
+ const call=f.calls.find(x=>x.path==='/rest/v1/rpc/claim_child_room_rewards');
+ assert.equal(call.body.p_child,child);assert.equal(call.body.p_family,family);assert.equal(call.body.p_year,2026);assert.equal(call.body.p_week,49);
+ assert.equal(call.body.p_homework.length,1);assert.equal(call.body.p_packing.length,1);assert.equal(call.body.p_verified_empty,false);
+ assert.equal((await f.request('room-equip',{item:'2026-w49-b',equipped:true},{token})).status,403);
+ assert.equal((await f.request('room-equip',{item:'legacy-scarf',equipped:true},{token})).status,200);
+});
+test('Missing school source cannot mint zero-task room rewards',async()=>{
+ const f=fixture({clock:()=>new Date('2026-12-01T12:00:00Z'),planError:true});
+ const created=await (await f.request('create',{childId:child})).json();
+ const redeemed=await (await f.request('redeem',{token:created.link.split('pair=')[1]})).json();
+ const token=redeemed.token||redeemed.deviceToken||String(2).padStart(64,'a');
+ assert.equal((await f.request('room-claim',{verifiedEmpty:true},{token})).status,409);
+ assert.equal(f.calls.some(x=>x.path==='/rest/v1/rpc/claim_child_room_rewards'),false);
 });

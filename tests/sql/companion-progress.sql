@@ -194,12 +194,12 @@ begin
 end;$$;
 reset role;
 \ir ../../supabase/child_room_rewards_v1.sql
-do $begin
+do $$begin
  if has_table_privilege('anon','public.child_room_items','SELECT') or has_table_privilege('authenticated','public.child_room_items','UPDATE') or has_function_privilege('authenticated','public.claim_child_room_rewards(uuid,uuid,uuid,integer,integer,text[],text[],boolean)','EXECUTE') or has_function_privilege('anon','public.equip_child_room_item(uuid,uuid,uuid,text,boolean)','EXECUTE') then raise exception 'Unexpected room grant';end if;
  if (select count(*) from public.room_reward_catalog where school_year is not null)<>104 then raise exception 'Invalid catalogue';end if;
-end;$;
+end;$$;
 set role service_role;
-do $
+do $$
 declare c uuid:='00000000-0000-4000-8000-000000000001'; other uuid:='00000000-0000-4000-8000-000000000002'; f uuid:='00000000-0000-4000-8000-000000000010'; d uuid:='00000000-0000-4000-8000-000000000003'; result jsonb; xp_before bigint;
 begin
  select xp into xp_before from public.child_companion_profiles where child_id=c;
@@ -220,7 +220,7 @@ begin
  perform public.claim_child_room_rewards(c,f,d,2026,50,array[]::text[],array[]::text[],true);
  if (select count(*) from public.child_room_items where child_id=c and item_id like '2026-w50-%')<>2 then raise exception 'Holiday reward incorrect';end if;
  if (select xp from public.child_companion_profiles where child_id=c)<>xp_before then raise exception 'Room changed XP';end if;
-end;$;
+end;$$;
 reset role;
 delete from public.children where id='00000000-0000-4000-8000-000000000002';
 delete from public.children where id='00000000-0000-4000-8000-000000000001';
