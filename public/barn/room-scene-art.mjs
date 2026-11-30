@@ -74,4 +74,20 @@ function pixel(){
  s+=rect(21,181,113,10,4,'#a3c7cf','#375e74',2)+rect(346,181,113,10,4,'#a3c7cf','#375e74',2);
  return scene('pixel',defs,s);
 }
-export function magicalRoomArt(id){return {birk,luna,flamme,pixel}[figureFor(id).id]();}
+
+export function roomSeason(date=new Date()){
+ const month=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Oslo',month:'numeric'}).format(date));
+ return month===12||month<=2?'winter':month<=5?'spring':month<=8?'summer':'autumn';
+}
+export function roomAtmosphere(id,season){
+ const colors={winter:'#e8f5ff',spring:'#d5f5aa',summer:'#ffe7a1',autumn:'#ffc28a'};
+ const tint=colors[season]||colors.summer;
+ const motifs={birk:[[42,52],[120,35],[204,75],[310,54],[438,100]],luna:[[68,40],[154,72],[280,28],[370,46],[427,105]],flamme:[[37,125],[104,87],[191,49],[316,82],[447,119]],pixel:[[150,65],[199,85],[272,63],[320,115],[406,66]]};
+ const hues={birk:tint,luna:'#fff2d0',flamme:'#ffbb75',pixel:'#a9f6ff'};
+ const points=motifs[id]||motifs.birk;
+ return '<g class="room-atmosphere" data-room-season="'+season+'" pointer-events="none">'+
+ '<ellipse class="room-ambient-light" cx="240" cy="115" rx="105" ry="83" fill="'+tint+'" opacity=".09"/>'+
+ points.map(([x,y],i)=>'<g class="room-ambient-particle room-particle-'+i+'">'+(id==='luna'||id==='pixel'?star(x,y,2+i%3,hues[id]):ell(x,y,2+i%2,2+i%2,hues[id]||tint))+'</g>').join('')+
+ (id==='birk'?path('M10 198Q50 185 85 201M398 199Q430 185 470 199','none',tint,3):id==='flamme'?path('M18 232L42 224L63 233M417 233L441 225L463 233','none','#ffbd83',3):id==='pixel'?rect(41,84,39,3,1,'#b6fff2')+rect(390,84,39,3,1,'#b6fff2'): '')+'</g>';
+}
+export function magicalRoomArt(id,date=new Date()){const theme=figureFor(id).id;return {birk,luna,flamme,pixel}[theme]().replace('</svg>',roomAtmosphere(theme,roomSeason(date))+'</svg>');}
