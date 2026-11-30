@@ -71,7 +71,8 @@ test('New PNG icons are deterministic, published during npm pretest and byte-ide
 
 test('Offline child shell caches common brand assets without caching private data',()=>{
  const sw=read('public/barn/sw.js');
- assert.match(sw,/skoleuka-child-shell-v10/);
+ const cacheVersion=Number(sw.match(/const CACHE='skoleuka-child-shell-v(\d+)'/)?.[1]);
+ assert.ok(Number.isInteger(cacheVersion)&&cacheVersion>=10,'Child shell cache must retain or advance the post-Feide cache generation');
  for(const path of ['/brand/skoleuka-icon.svg','/brand/skoleuka-brand.css',
   '/brand/skoleuka-192.png','/brand/skoleuka-512.png',
   '/mobile-keyboard.css','/mobile-keyboard.mjs']){
