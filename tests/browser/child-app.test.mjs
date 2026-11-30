@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chromium,firefox,webkit} from 'playwright';
 import {startStaticServer} from './static-server.mjs';
+import {measureIdleLift} from './companion-motion-helpers.mjs';
 import {taskFingerprint} from '../../public/shared/task-fingerprint.mjs';
 const engine={chromium,firefox,webkit}[process.env.QA_BROWSER||'chromium'];
 if(!engine)throw Error('Unsupported QA_BROWSER');
@@ -842,13 +843,9 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   await page.waitForFunction(id=>{const el=document.querySelector('#companion-launcher .companion-idle-motion');return el&&getComputedStyle(el).animationName==='companion-idle-'+id;},clip);
   assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationIterationCount),'infinite');
   // Measure the actual screen-space motion of the artwork, not just a CSS animation name.
-  const lift=await launcher.locator('.companion-idle-motion').evaluate(async el=>{
-   const anim=el.getAnimations().find(a=>a.animationName?.startsWith('companion-idle-'));
-   if(!anim)return 0;anim.pause();await anim.ready;const duration=Number(anim.effect.getTiming().duration);
-   anim.currentTime=0;const start=el.getBoundingClientRect().top;
-   anim.currentTime=duration*.28;const peak=el.getBoundingClientRect().top;anim.play();return start-peak;
-  });
-  assert.ok(lift>=5,'The sticky figure must visibly lift at least five screen pixels within the first third of its loop: '+lift);
+  const motion=await launcher.locator('.companion-idle-motion').evaluate(measureIdleLift);
+  assert.ok(motion.lift>=5,'Visible lift must be >=5 CSS pixels: '+JSON.stringify({clip,...motion}));
+  assert.ok(motion.returnOffset<1,'Loop must return to resting position: '+JSON.stringify({clip,...motion}));
   await launcher.click();assert.equal(await host.locator('[data-demo-xp]').count(),0);
   assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationName),'none');
   const toggle=page.locator('#companion-motion-toggle');await toggle.click();assert.equal(await toggle.getAttribute('aria-pressed'),'false');
