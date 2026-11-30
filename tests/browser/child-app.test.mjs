@@ -395,3 +395,25 @@ test('Revoked or expired child access clears local QR capability and hides priva
   assert.deepEqual(errors,[]);
  }
 });
+
+
+test('Optional Skolekompisen and adventure reuse the existing synced checklist',async t=>{
+ const {page,errors,progress}=await open(t,'?pair='+pair);
+ await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor({state:'visible'});
+ const host=page.locator('#child-adventure');
+ await host.getByRole('button',{name:'Prøv',exact:true}).click();
+ await host.getByRole('heading',{name:'Hei, jeg er Birk!'}).waitFor();
+ assert.equal(await host.locator('[data-adventure-day]').count(),5);
+ await host.locator('[data-adventure-day="4"]').click();
+ assert.match(await host.locator('.adventure-missions').innerText(),/Les en bok/);
+ assert.doesNotMatch(await host.innerText(),/hemmelige lekse/);
+ await host.getByRole('button',{name:'Vis lekser'}).click();
+ await page.locator('#child-homework [data-child-homework]').first().check();
+ await host.getByText(/1 av \d+ oppdrag/).waitFor();
+ assert.equal([...progress.values()].filter(Boolean).length,1);
+ await host.getByRole('button',{name:'Rommet mitt'}).click();
+ assert.equal(await host.locator('[data-adventure-accessory="leaf"]').isDisabled(),true);
+ await host.getByRole('button',{name:'Skjul eventyret'}).click();
+ await host.getByRole('button',{name:'Prøv',exact:true}).waitFor();
+ assert.deepEqual(errors,[]);
+});
