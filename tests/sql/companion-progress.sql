@@ -193,8 +193,39 @@ begin
  if result->>'figure'<>'luna' or (result->>'xp')::int<>0 then raise exception 'Onboarding replay changed saved figure';end if;
 end;$$;
 reset role;
+\ir ../../supabase/child_room_rewards_v1.sql
+do $begin
+ if has_table_privilege('anon','public.child_room_items','SELECT') or has_table_privilege('authenticated','public.child_room_items','UPDATE') or has_function_privilege('authenticated','public.claim_child_room_rewards(uuid,uuid,uuid,integer,integer,text[],text[],boolean)','EXECUTE') or has_function_privilege('anon','public.equip_child_room_item(uuid,uuid,uuid,text,boolean)','EXECUTE') then raise exception 'Unexpected room grant';end if;
+ if (select count(*) from public.room_reward_catalog where school_year is not null)<>104 then raise exception 'Invalid catalogue';end if;
+end;$;
+set role service_role;
+do $
+declare c uuid:='00000000-0000-4000-8000-000000000001'; other uuid:='00000000-0000-4000-8000-000000000002'; f uuid:='00000000-0000-4000-8000-000000000010'; d uuid:='00000000-0000-4000-8000-000000000003'; result jsonb; xp_before bigint;
+begin
+ select xp into xp_before from public.child_companion_profiles where child_id=c;
+ update public.homework_progress set completed=true where child_id=c and task_key='aaaaaaaaaaaaaaaa';
+ update public.homework_progress set completed=false where child_id=c and task_key='cccccccccccccccc';
+ result:=public.claim_child_room_rewards(c,f,d,2026,49,array['aaaaaaaaaaaaaaaa','cccccccccccccccc','aaaaaaaaaaaaaaaa'],array[]::text[],false);
+ if (result->>'done')::int<>1 or (result->>'total')::int<>2 or not exists(select 1 from public.child_room_items where child_id=c and item_id='2026-w49-a') or exists(select 1 from public.child_room_items where child_id=c and item_id='2026-w49-b') then raise exception 'Half reward incorrect';end if;
+ update public.homework_progress set completed=true where child_id=c and task_key='cccccccccccccccc';
+ perform public.claim_child_room_rewards(c,f,d,2026,49,array['aaaaaaaaaaaaaaaa','cccccccccccccccc'],array[]::text[],false);
+ perform public.claim_child_room_rewards(c,f,d,2026,49,array['aaaaaaaaaaaaaaaa','cccccccccccccccc'],array[]::text[],false);
+ if (select count(*) from public.child_room_items where child_id=c and item_id like '2026-w49-%')<>2 then raise exception 'Claim not idempotent';end if;
+ perform public.equip_child_room_item(c,f,d,'2026-w49-a',true);
+ perform public.equip_child_room_item(c,f,d,'2026-w49-a',false);
+ if exists(select 1 from public.child_room_items where child_id=c and item_id='2026-w49-a' and equipped) then raise exception 'Unequip failed';end if;
+ begin perform public.claim_child_room_rewards(other,f,d,2026,49,array[]::text[],array[]::text[],true);raise exception 'Cross child' using errcode='P9999';exception when sqlstate 'P0001' then null;end;
+ begin perform public.claim_child_room_rewards(c,f,d,2026,50,array[]::text[],array[]::text[],false);raise exception 'Unverified zero' using errcode='P9999';exception when sqlstate 'P0001' then null;end;
+ begin perform public.equip_child_room_item(c,f,d,'2026-w50-a',true);raise exception 'Unearned item' using errcode='P9999';exception when sqlstate 'P0001' then null;end;
+ perform public.claim_child_room_rewards(c,f,d,2026,50,array[]::text[],array[]::text[],true);
+ if (select count(*) from public.child_room_items where child_id=c and item_id like '2026-w50-%')<>2 then raise exception 'Holiday reward incorrect';end if;
+ if (select xp from public.child_companion_profiles where child_id=c)<>xp_before then raise exception 'Room changed XP';end if;
+end;$;
+reset role;
 delete from public.children where id='00000000-0000-4000-8000-000000000002';
 delete from public.children where id='00000000-0000-4000-8000-000000000001';
 do $$begin
  if exists(select 1 from public.child_reward_events) or exists(select 1 from public.child_companion_profiles) then raise exception 'Deletion cascade failed';end if;
 end;$$;
+
+do $$begin if exists(select 1 from public.child_room_items) then raise exception 'Room deletion cascade failed';end if;end;$$;
