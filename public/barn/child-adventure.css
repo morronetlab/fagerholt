@@ -197,3 +197,21 @@ dialog.companion-dialog::backdrop{background:#173a2db3}
 .companion-onboarding p{font-size:14px;line-height:1.5}
 @media(max-width:650px){dialog.companion-dialog{inset:auto 0 0;width:100%;max-width:100%;max-height:94dvh;margin:0;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}#child-app #companion-launcher.companion-launcher{width:60px;height:60px;right:calc(10px + env(safe-area-inset-right,0px))}}
 body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):focus) #companion-launcher{visibility:hidden}
+
+/* Finite, event-driven sticky feedback. Never animate idle or failed writes. */
+.companion-feedback-live{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.companion-feedback-dialog{margin:0;padding:7px 14px;flex:0 0 auto;background:#fff2d0;color:#654719;font-size:13px;font-weight:800;text-align:center}
+#companion-launcher .companion-launcher-feedback{position:absolute;right:0;bottom:calc(100% + 7px);max-width:calc(100vw - 40px);width:max-content;padding:6px 10px;background:#fff8e6;color:#624619;border:1px solid #d9bd78;border-radius:13px;box-shadow:0 3px 9px #254b3920;font-size:12px;line-height:1.3;white-space:normal;text-align:center;pointer-events:none}
+#companion-launcher[data-feedback] .birk-character{transform-box:fill-box;transform-origin:center bottom;animation:sticky-birk-hop .65s ease-out both}
+#companion-launcher[data-feedback][data-figure=luna] .birk-character{animation-name:sticky-luna-flutter}
+#companion-launcher[data-feedback][data-figure=flamme] .birk-character{animation-name:sticky-flamme-bounce}
+#companion-launcher[data-feedback][data-figure=pixel] .birk-character{animation-name:sticky-pixel-dance}
+#companion-launcher[data-feedback=packing] .birk-character{animation-name:sticky-companion-nod}
+#companion-launcher[data-feedback=level],#companion-launcher[data-feedback=reward],#companion-launcher[data-feedback=both]{animation:sticky-companion-glow .9s ease-out both}
+@keyframes sticky-birk-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-7px) rotate(-5deg)}75%{transform:translateY(0) scale(1.04,.96)}}
+@keyframes sticky-luna-flutter{0%,100%{transform:translateY(0)}35%{transform:translateY(-5px) rotate(-9deg)}65%{transform:translateY(-3px) rotate(7deg)}}
+@keyframes sticky-flamme-bounce{0%,100%{transform:translateY(0)}25%{transform:scale(1.07,.93)}55%{transform:translateY(-8px) scale(.97,1.04)}}
+@keyframes sticky-pixel-dance{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px) rotate(-8deg)}60%{transform:translateX(3px) rotate(8deg)}}
+@keyframes sticky-companion-nod{0%,100%{transform:rotate(0)}35%{transform:rotate(8deg) scaleY(.93)}70%{transform:rotate(-4deg)}}
+@keyframes sticky-companion-glow{0%,100%{box-shadow:0 3px 13px #254b3940}45%{box-shadow:0 0 0 6px #f0c76c90,0 0 18px #e6bb60}}
+@media(prefers-reduced-motion:reduce){#companion-launcher[data-feedback],#companion-launcher[data-feedback] .birk-character{animation:none!important;transition:none!important}}

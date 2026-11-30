@@ -27,7 +27,7 @@ const plan={status:'ok',parser:'ai',aiStatus:'ready',year:2026,week:44,
   {category:'norske øveord',text:'skole, sol'}],notices:[]};
 async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false,readReject=false,
  planResponse=plan,planHttpStatus=200,standalone=false,transferCookie=false,
- childHttpStatus=200,sharedCompanion=null}={}){
+ childHttpStatus=200,sharedCompanion=null,saveGate=null,packReject=false}={}){
  const context=await browser.newContext({viewport:{width:390,height:790},locale:'nb-NO',timezoneId:'Europe/Oslo',serviceWorkers:'block'});
  t.after(()=>context.close());
  const page=await context.newPage(),errors=[];
@@ -40,7 +40,7 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
   window.Date=MockDate;
  });
  const calls=[],progress=sharedProgress||new Map(),packing=new Map();
- await page.route('**/api/child-access**',route=>{
+ await page.route('**/api/child-access**',async route=>{
   const url=new URL(route.request().url());
   calls.push({method:route.request().method(),url:url.pathname+url.search,headers:route.request().headers(),body:route.request().postDataJSON?.()});
   const action=route.request().method()==='POST'?route.request().postDataJSON()?.action:null;
@@ -75,6 +75,8 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
   if(isPacking)return route.fulfill({status:200,contentType:'application/json',
    body:JSON.stringify({progress:[...packing].map(([key,completed])=>({key,completed}))})});
   if(isPackSave){
+   if(saveGate)await saveGate;
+   if(packReject)return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Lagringen mislyktes'})});
    const body=route.request().postDataJSON();
    packing.set(body.taskKey,body.completed);
    return route.fulfill({status:200,contentType:'application/json',
@@ -85,6 +87,7 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
   if(isProgress)return route.fulfill({status:200,contentType:'application/json',
    body:JSON.stringify({progress:[...progress].map(([key,completed])=>({key,completed}))})});
   if(isSave){
+   if(saveGate)await saveGate;
    if(saveReject)return route.fulfill({status:503,contentType:'application/json',
     body:JSON.stringify({error:'Lagringen mislyktes'})});
    const body=route.request().postDataJSON();
@@ -714,4 +717,47 @@ test('Sticky avatar opens an optional modal, stays in viewport and persists firs
  const b=await open(t,'?pair='+pair,{sharedCompanion});await b.page.locator('#companion-launcher[data-figure="luna"]').waitFor();
  await b.page.locator('#companion-launcher').click();assert.equal(await b.page.locator('[data-adventure-onboard]').count(),0);
  assert.deepEqual(errors,[]);assert.deepEqual(b.errors,[]);
+});
+
+test('Sticky reactions follow confirmed writes only, for all four figures and reduced motion',async t=>{
+ for(const figure of ['birk','luna','flamme','pixel']){
+  let release;const gate=new Promise(resolve=>{release=resolve;});
+  const {page,errors,calls}=await open(t,'?pair='+pair,{saveGate:gate});
+  const launcher=page.locator('#companion-launcher'),dialog=page.locator('#companion-dialog');
+  await launcher.click();await dialog.locator('[data-adventure-onboard="'+figure+'"]').click();
+  await page.locator('#companion-dialog-close').click();
+  assert.equal(await launcher.getAttribute('data-figure'),figure);
+  if(figure==='pixel')await page.emulateMedia({reducedMotion:'reduce'});
+  const task=page.locator('#child-homework [data-child-homework]').first();
+  await task.check();
+  await page.waitForFunction(()=>document.querySelector('#child-homework input')?.disabled);
+  assert.equal(await launcher.getAttribute('data-feedback'),null,'pending request must not celebrate');
+  release();
+  await page.locator('#companion-launcher[data-feedback="homework"]').waitFor();
+  const name=await launcher.locator('.birk-character').evaluate(el=>getComputedStyle(el).animationName);
+  assert.equal(name,figure==='pixel'?'none':{birk:'sticky-birk-hop',luna:'sticky-luna-flutter',flamme:'sticky-flamme-bounce'}[figure]);
+  assert.match(await launcher.locator('.companion-launcher-feedback').textContent(),/Lekse gjort/);
+  await page.waitForFunction(()=>!document.querySelector('#companion-launcher')?.dataset.feedback);
+  await task.uncheck();
+  await page.waitForFunction(()=>!document.querySelector('#child-homework input')?.disabled);
+  assert.equal(await launcher.getAttribute('data-feedback'),null,'undo must not celebrate');
+  await page.locator('#child-bag input').first().check();
+  await page.locator('#companion-launcher[data-feedback="packing"]').waitFor();
+  assert.match(await launcher.locator('.companion-launcher-feedback').textContent(),/Pakket og klart/);
+  assert.ok(calls.some(c=>c.body?.action==='set-packing'));
+  assert.deepEqual(errors,[]);
+ }
+});
+test('Rejected homework and packing never trigger sticky feedback',async t=>{
+ const {page,errors}=await open(t,'?pair='+pair,{saveReject:true,packReject:true});
+ const launcher=page.locator('#companion-launcher');
+ await launcher.click();await page.locator('[data-adventure-onboard="luna"]').click();
+ await page.locator('#companion-dialog-close').click();
+ await page.locator('#child-homework [data-child-homework]').first().check();
+ await page.getByText('Endringen ble ikke lagret i familiekontoen. Prøv igjen.',{exact:true}).first().waitFor();
+ assert.equal(await launcher.getAttribute('data-feedback'),null);
+ await page.locator('#child-bag input').first().check();
+ await page.getByText('Pakkestatus ble ikke delt med foreldrene. Prøv igjen.',{exact:true}).first().waitFor();
+ assert.equal(await launcher.getAttribute('data-feedback'),null);
+ assert.deepEqual(errors,[]);
 });

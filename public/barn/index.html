@@ -50,8 +50,10 @@
   </div>
   <div id="child-school-weather" hidden></div>
   <button id="companion-launcher" class="companion-launcher sk-action sk-action--modal" type="button" aria-label="Åpne Skolekompisen" aria-haspopup="dialog" aria-controls="companion-dialog" aria-expanded="false" hidden></button>
+  <span id="companion-feedback-live" class="companion-feedback-live" role="status" aria-live="polite" aria-atomic="true"></span>
   <dialog id="companion-dialog" class="companion-dialog" aria-labelledby="companion-dialog-title">
    <header class="companion-dialog-bar"><h2 id="companion-dialog-title">Skolekompisen</h2><button id="companion-dialog-close" type="button" class="companion-dialog-close sk-action sk-action--close" aria-label="Lukk Skolekompisen" autofocus>✕</button></header>
+   <p id="companion-feedback-dialog" class="companion-feedback-dialog" role="status" aria-live="polite" hidden></p>
    <section id="child-adventure" aria-label="Skolekompisen og Lekseeventyret"></section>
   </dialog>
   <nav id="child-days" class="child-days" aria-label="Velg skoledag"></nav>
@@ -128,7 +130,7 @@
 <script type="module">
  const demo=new URL(location.href).searchParams.get('demo')==='1';
  // Preview modules must not fall back to an older cached child app.
- import(demo?'/barn/child.mjs?guardian-preview=v1':'/barn/child.mjs').catch(()=>{
+ import(demo?'/barn/child.mjs?guardian-preview=v2':'/barn/child.mjs').catch(()=>{
   document.getElementById('child-status').textContent=demo?'Demoen kunne ikke lastes. Avslutt og prøv igjen.':'Appen kunne ikke lastes. Oppdater siden og prøv igjen.';
  });
 </script>
