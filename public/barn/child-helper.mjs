@@ -1,6 +1,9 @@
 /** Uses the same anonymous, source-task-only homework helper as the public plan.
  * Never transmits child identity or a device capability to the AI endpoint.
  */
+import {figureFor,validFigure} from './companion-characters.mjs';
+import {avatarAssetPath} from './companion-evolution-art.mjs';
+import {companionLevel} from './child-adventure-core.mjs';
 const $=id=>document.getElementById(id);
 let active=null,controller=null,focused=null;
 function close(){
@@ -42,12 +45,21 @@ export function initChildHelper({demo=false}={}){
   }}
  });
 }
-export function openChildHelper(item,grade){
+export function openChildHelper(item,grade,companion=null){
  if(!item?.text)return;
  focused=document.activeElement;
  active={text:String(item.text).slice(0,700),
   subject:String(item.subject||'').slice(0,80),
   grade:String(grade||'').slice(0,3)};
+ const chosen=companion?.enabled&&validFigure(companion.figure)?figureFor(companion.figure):null;
+ if(chosen)active.figure=chosen.id;
+ const portrait=$('child-helper-portrait'),banner=$('child-helper-companion');
+ banner.hidden=!chosen;
+ $('child-helper-title').textContent=chosen?(companion.name||chosen.name)+' – leksehjelp':'✨ Leksehjelper';
+ if(chosen){
+  portrait.src=avatarAssetPath(chosen.id,companionLevel(companion.xp));
+  $('child-helper-intro').textContent='Jeg kan hjelpe deg med å forstå leksen. Du finner svaret selv!';
+ }else{portrait.removeAttribute('src');$('child-helper-intro').textContent='';}
  $('child-helper-task').textContent=active.text;
  $('child-helper-result').textContent='Velg om du vil ha en forklaring eller et hint.';
  $('child-helper-status').textContent='';

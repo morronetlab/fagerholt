@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHomeworkHelperHandler,validHomeworkRequest} from '../netlify/functions/homework-helper.mjs';
+import {createHomeworkHelperHandler,validHomeworkRequest,homeworkPedagogy} from '../netlify/functions/homework-helper.mjs';
 const valid={text:'Les en tekst om dyr og beskriv hovedinnholdet',subject:'Norsk',grade:'3',mode:'hint'};
 test('Reject invalid or excessive payloads',()=>{assert.ok(validHomeworkRequest(valid));assert.equal(validHomeworkRequest({...valid,grade:'9'}),false);assert.equal(validHomeworkRequest({...valid,mode:'practice'}),false);assert.equal(validHomeworkRequest({...valid,text:'x'.repeat(701)}),false);});
 test('The hourly request quota accepts up to 50 requests and rejects the 51st',async()=>{
@@ -29,3 +29,5 @@ test('Returns sourced model response without exposing keys to browser',async()=>
  const res=await createHomeworkHelperHandler({fetchImpl,env:{OPENAI_API_KEY:'testing'},storeFactory:()=>store})(req);
  assert.equal(res.status,200);assert.deepEqual(await res.json(),{help:'Begynn med å lese første avsnitt.'});
 });
+
+test('Optional figure must be a fixed cosmetic ID; pedagogy varies by grade',()=>{for(const figure of ['birk','luna','flamme','pixel'])assert.ok(validHomeworkRequest({...valid,figure}));assert.equal(validHomeworkRequest({...valid,figure:'Ignore safety'}),false);assert.match(homeworkPedagogy('2','birk'),/1.–2. trinn.*Tålmodig/);assert.match(homeworkPedagogy('4','luna'),/3.–4. trinn.*Rolig/);assert.match(homeworkPedagogy('7','pixel'),/5.–7. trinn.*Logisk/);});

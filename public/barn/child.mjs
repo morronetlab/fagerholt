@@ -494,7 +494,7 @@ $('child-homework').addEventListener('click',event=>{
  const btn=event.target.closest('[data-child-help-task]');
  if(!btn||!state.child)return;
  const item=state.homework.find(x=>x.index===Number(btn.dataset.childHelpTask));
- if(item)openChildHelper(item,state.child.grade);
+ if(item)openChildHelper(item,state.child.grade,adventure.helperCompanion());
 });
 initChildQuiz({storage:demo?demoStorage:undefined,demo,onComplete:claimBonus});
 initChildHelper({demo});
