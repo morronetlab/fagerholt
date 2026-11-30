@@ -32,20 +32,22 @@ test('Reviewed frame animations are distinct, transparent, animated WebP files',
  for(const id of FRAME_CLIPS){
   const path=frameMotionPath(id),b=readFileSync(new URL('../public'+path,import.meta.url));
   assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
-  let frames=0,animated=false,alpha=false;
+  let frames=0,animated=false,alpha=false,loop=null,totalDuration=0;
   for(let off=12;off+8<=b.length;){
    const tag=b.toString('ascii',off,off+4),size=b.readUInt32LE(off+4);
    assert.ok(off+8+size<=b.length);
    if(tag==='VP8X'){animated=Boolean(b[off+8]&2);alpha=Boolean(b[off+8]&16);}
-   if(tag==='ANMF')frames++;
+   if(tag==='ANIM'){assert.ok(size>=6);loop=b.readUInt16LE(off+12);}
+   if(tag==='ANMF'){assert.ok(size>=16);frames++;totalDuration+=b.readUIntLE(off+20,3);}
    off+=8+size+(size%2);
   }
-  assert.ok(animated&&alpha&&frames>=6,id+' must be a transparent animation');
+  assert.ok(animated&&alpha&&frames>=35,id+' must be a transparent animation with smooth intermediate frames');
+  assert.equal(loop,0,id+' must loop infinitely');assert.ok(totalDuration>=3000&&totalDuration<=5000,id+' loop duration');
   seen.add(b.toString('base64'));
   const [figure,n]=id.split('-');
   assert.match(evolvedCharacterArt(figure,'scarf',Number(n),'sticky'),new RegExp('data-frame-clip="'+id+'"'));
   assert.doesNotMatch(evolvedCharacterArt(figure,'scarf',Number(n)),/data-frame-clip/);
  }
- assert.equal(seen.size,FRAME_CLIPS.length);
- assert.equal(frameMotionPath('luna-01'),null);assert.equal(frameMotionPath('../secret'),null);
+ assert.equal(seen.size,48);assert.equal(FRAME_CLIPS.length,48);
+ assert.equal(frameMotionPath('luna-01'),'/barn/avatar-motion/luna-01.webp');assert.equal(frameMotionPath('luna-13'),null);assert.equal(frameMotionPath('../secret'),null);
 });

@@ -1,5 +1,5 @@
-// Only individually reviewed exact-stage artwork. Never substitute a future evolution.
-export const FRAME_CLIPS=Object.freeze(['birk-01','birk-12','flamme-02','flamme-12','luna-07','luna-12','pixel-03','pixel-12']);
+// Each exact evolution has an individual transparent animated WebP. Never substitute another stage.
+export const FRAME_CLIPS=Object.freeze(['birk','luna','flamme','pixel'].flatMap(figure=>Array.from({length:12},(_,i)=>figure+'-'+String(i+1).padStart(2,'0'))));
 export function frameMotionPath(clip){return FRAME_CLIPS.includes(clip)?'/barn/avatar-motion/'+clip+'.webp':null;}
 export function syncFrameMotion(root,active){
  if(!root)return;
