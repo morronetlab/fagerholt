@@ -14,3 +14,12 @@ test('Companion SVG layers are self-contained and accessory identifiers are allo
   assert.ok(svg.endsWith('</svg>'));
  }
 });
+
+import {characterArt,characterLandscape,characterRoom} from '../public/barn/companion-art.mjs';
+import {characters,validFigure} from '../public/barn/companion-characters.mjs';
+test('All four figures have safe local artwork and shared accessories',()=>{
+ assert.deepEqual(characters.map(c=>c.id),['birk','luna','flamme','pixel']);
+ for(const c of characters){for(const svg of [characterArt(c.id,'leaf'),characterLandscape(c.id),characterRoom(c.id)]){assert.doesNotMatch(svg,/<script|foreignObject|https?:|onload=/i);assert.ok(svg.endsWith('</svg>'));}assert.match(characterArt(c.id,'leaf'),/data-birk-accessory="leaf"/);}
+ assert.equal(validFigure('unknown'),false);
+ assert.equal(characterArt('<script>','scarf'),characterArt('birk','scarf'));
+});

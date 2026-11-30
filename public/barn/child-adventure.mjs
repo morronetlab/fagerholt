@@ -2,7 +2,8 @@ import {adventureProgress,readAdventurePrefs,saveAdventurePrefs,unlockAdventureD
 
 import {destinations,destinationIcon,adventureLandscape,destinationScene} from './adventure-art.mjs';
 import {quizMission} from './companion-bonus-core.mjs';
-import {wardrobe,birkArt,forestArt,roomArt,accessoryArt} from './companion-art.mjs';
+import {wardrobe,characterArt,characterLandscape,characterRoom,accessoryArt} from './companion-art.mjs';
+import {characters,figureFor,validFigure} from './companion-characters.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
@@ -26,8 +27,10 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    const updated=unlockAdventureDecor(prefs,model.done);
    if(updated.unlocked.length!==prefs.unlocked.length){prefs=updated;persist();}
   }
+  const character=figureFor(prefs.figure);
+  const portrait=()=>characterLandscape(character.id)+characterArt(character.id,prefs.accessory);
   if(!prefs.enabled){
-   host.innerHTML='<div class="adventure-invite"><div class="companion-invite-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Møt Birk!</h2><p>Ta med en skogskompis på skoleeventyr. Lås opp tilbehør, besøk skogshytta og kle opp Birk.</p><button type="button" class="child-outline companion-primary" data-adventure-action="enable" '+(input.companionBusy?'disabled':'')+'>Prøv</button><small>Helt valgfritt. Ukeplanen er alltid tilgjengelig.</small></div><div class="companion-portrait">'+forestArt()+birkArt('scarf')+'</div></div>';
+   host.innerHTML='<div class="adventure-invite"><div class="companion-invite-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Møt '+character.name+'!</h2><p>Ta med en skolekompis på eventyr. Velg mellom fire figurer, besøk rommet ditt og lås opp tilbehør.</p><button type="button" class="child-outline companion-primary" data-adventure-action="enable" '+(input.companionBusy?'disabled':'')+'>Prøv</button><small>Helt valgfritt. Ukeplanen er alltid tilgjengelig.</small></div><div class="companion-portrait">'+portrait()+'</div></div>';
    if(input.companionError)host.insertAdjacentHTML('beforeend','<p role="status" class="adventure-note">'+esc(input.companionError)+'</p>');
    return;
   }
@@ -61,18 +64,19 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const summary=finaleData&&finaleData.week!==input.calendar.week?'Uke '+finaleData.week+' · '+finaleData.missions+' belønnede skoleoppdrag':model?model.done+' av '+model.total+' skoleoppdrag fullført':'Ukens innsats';
   const finale='<section class="adventure-finale-panel"><div class="adventure-finale-art" aria-hidden="true">'+destinationScene(4)+'</div><div class="adventure-finale-copy"><p class="companion-kicker">UKENS FINALE</p><h3>'+ (finaleDone?'Skattekisten er åpnet!':'Ukens skattekiste')+'</h3><p>'+summary+'. '+(finaleDone?'Flott jobbet denne uka!':'Alle kan feire innsatsen, også når noen oppgaver gjenstår.')+'</p><button type="button" class="child-outline companion-primary" data-adventure-action="finale" '+(!finaleOpen||finaleDone||input.companionBusy||(!demo&&!input.companion?.enabled)?'disabled':'')+'>'+ (finaleDone?'✓ +15 XP hentet':finaleOpen?'Åpne skattekisten · +15 XP':'Åpner fredag')+'</button></div></section>';
   const next=wardrobe.find(item=>!prefs.unlocked.includes(item.id));
-  const room='<div class="adventure-room"><div class="companion-room-heading"><div><p class="companion-kicker">MITT EGET STED</p><h3>Birks skogshytte</h3></div><span class="companion-owned">'+prefs.unlocked.length+' / '+wardrobe.length+' samlet</span></div>'+
-   '<div class="adventure-room-scene">'+roomArt()+birkArt(prefs.accessory)+'</div>'+
-   '<div class="companion-wardrobe-heading"><div><h3>Garderoben</h3><p class="adventure-note">Velg tilbehøret Birk skal ha på seg.</p></div></div>'+
+  const chooser='<section class="companion-chooser"><h3>Velg skolekompis</h3><p class="adventure-note">Alle fire er tilgjengelige. XP, nivå og garderobe følger med når du bytter.</p><div class="companion-character-grid">'+characters.map(c=>'<button type="button" class="child-outline companion-character-option" data-adventure-figure="'+c.id+'" aria-pressed="'+(c.id===character.id)+'" '+(input.companionBusy?'disabled':'')+'><span class="companion-character-picture">'+characterLandscape(c.id)+characterArt(c.id,prefs.accessory)+'</span><strong>'+c.name+'</strong><small>'+c.theme+'</small><span class="companion-item-status">'+(c.id===character.id?'✓ Valgt':'Velg')+'</span></button>').join('')+'</div></section>';
+  const room='<div class="adventure-room">'+chooser+'<div class="companion-room-heading"><div><p class="companion-kicker">MITT EGET STED</p><h3>'+character.home+'</h3></div><span class="companion-owned">'+prefs.unlocked.length+' / '+wardrobe.length+' samlet</span></div>'+
+   '<div class="adventure-room-scene">'+characterRoom(character.id)+characterArt(character.id,prefs.accessory)+'</div>'+
+   '<div class="companion-wardrobe-heading"><div><h3>Garderoben</h3><p class="adventure-note">Velg tilbehøret '+character.name+' skal ha på seg.</p></div></div>'+
    '<div class="adventure-accessories">'+wardrobe.map(item=>{
     const owned=prefs.unlocked.includes(item.id),chosen=prefs.accessory===item.id;
-    return '<button type="button" class="child-outline companion-item" data-adventure-accessory="'+item.id+'" aria-pressed="'+chosen+'" '+(owned?'':'disabled')+'><span class="companion-item-picture">'+accessoryArt(item.id)+'</span><strong>'+item.label+'</strong><span class="companion-item-status">'+(chosen?'✓ På Birk':owned?'Tilgjengelig':'Låst · '+item.threshold+' oppdrag')+'</span></button>';
+    return '<button type="button" class="child-outline companion-item" data-adventure-accessory="'+item.id+'" aria-pressed="'+chosen+'" '+(owned?'':'disabled')+'><span class="companion-item-picture">'+accessoryArt(item.id)+'</span><strong>'+item.label+'</strong><span class="companion-item-status">'+(chosen?'✓ På '+character.name:owned?'Tilgjengelig':'Låst · '+item.threshold+' oppdrag')+'</span></button>';
    }).join('')+'</div>'+
    (next?'<div class="companion-next-reward"><span class="companion-next-art">'+accessoryArt(next.id)+'</span><div><strong>Neste belønning: '+next.label+'</strong><p>'+next.description+'. Låses opp ved '+next.threshold+' belønnede oppdrag i samme uke.</p></div></div>':'<p class="companion-next-reward">Du har samlet alt tilbehøret som er tilgjengelig nå!</p>')+
    '<p class="adventure-note">'+(demo?'Tilbehør og oppdrag gjelder bare denne demoen.':remote?'Tilbehør og XP synkroniseres mellom enhetene.':'Tilbehør lagres lokalt inntil felles progresjon er tilgjengelig.')+'</p></div>';
 
   const focus=document.activeElement?.closest('#child-adventure')?document.activeElement:null;
-  const selector=focus?.dataset.adventureMission?'[data-adventure-mission="'+CSS.escape(focus.dataset.adventureMission)+'"]':focus?.matches('summary')?'.adventure-undated summary':focus?.dataset.adventureDay!==undefined?'[data-adventure-day="'+focus.dataset.adventureDay+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
+  const selector=focus?.dataset.adventureFigure?'[data-adventure-figure="'+focus.dataset.adventureFigure+'"]':focus?.dataset.adventureMission?'[data-adventure-mission="'+CSS.escape(focus.dataset.adventureMission)+'"]':focus?.matches('summary')?'.adventure-undated summary':focus?.dataset.adventureDay!==undefined?'[data-adventure-day="'+focus.dataset.adventureDay+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
   const xp=demo?demoXP+(input.demoBonusXP||0):input.companion?.xp;
   const hasXP=Number.isSafeInteger(xp);
   // Observe only settled snapshots: a response can be rendered while saving is still active.
@@ -84,7 +88,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const feedback=levelUp?'Nytt nivå!':newUnlock?'Nytt tilbehør!':gained?'+'+(xp-lastXP)+' XP':'';
   if(settled){if(hasXP)lastXP=xp;lastAccessory=prefs.accessory;lastUnlocked=prefs.unlocked.length;}
   const level=hasXP?'<div class="companion-level"><div class="companion-level-line"><strong>⭐ Nivå '+companionLevel(xp)+' · '+xp+' XP</strong><small>'+(50-xp%50)+' XP til neste nivå</small></div><progress max="50" value="'+xp%50+'" aria-label="XP til neste nivå" aria-valuetext="'+xp%50+' av 50 XP"></progress></div>':'';
-  host.innerHTML='<div class="adventure-card'+(gained||changedAccessory||newUnlock?' companion-celebrate':'')+'"><div class="adventure-header"><div class="companion-hero-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Hei, jeg er Birk!</h2><p>'+message+'</p>'+level+'</div><div class="companion-portrait">'+forestArt()+birkArt(prefs.accessory)+(feedback?'<span class="companion-feedback" role="status">'+feedback+'</span>':'')+'</div></div>'+
+  host.innerHTML='<div data-companion-theme="'+character.id+'" class="adventure-card'+(gained||changedAccessory||newUnlock?' companion-celebrate':'')+'"><div class="adventure-header"><div class="companion-hero-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Hei, jeg er '+character.name+'!</h2><p>'+message+'</p>'+level+'</div><div class="companion-portrait">'+portrait()+(feedback?'<span class="companion-feedback" role="status">'+feedback+'</span>':'')+'</div></div>'+
    (model?'<div class="adventure-meter"><div class="companion-week-line"><strong>🗺️ Ukens eventyr</strong><span>'+model.done+' av '+model.total+' oppdrag</span></div><progress max="100" value="'+percent+'" aria-label="Ukens fullførte oppdrag"></progress></div>':'')+
    '<div class="adventure-tabs"><button type="button" class="child-outline" data-adventure-action="map" aria-pressed="'+(view==='map')+'"><span aria-hidden="true">🗺️ </span>Ukekart</button><button type="button" class="child-outline" data-adventure-action="room" aria-pressed="'+(view==='room')+'"><span aria-hidden="true">🏡 </span>Rommet mitt</button></div>'+
    (view==='room'?room:map+quizCards+finale)+'<button type="button" class="adventure-off child-link" data-adventure-action="disable">Skjul eventyret</button></div>';
@@ -101,6 +105,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const action=button.dataset.adventureAction;
   if(action==='enable'||action==='disable'){if(last.companionBusy)return;if(remote){onPrefs({enabled:action==='enable'});return;}prefs={...prefs,enabled:action==='enable'};persist();render(last);}
   else if(action==='map'||action==='room'){view=action;render(last);}
+  else if(validFigure(button.dataset.adventureFigure)){if(last.companionBusy)return;if(remote){onPrefs({figure:button.dataset.adventureFigure});return;}prefs={...prefs,figure:button.dataset.adventureFigure};persist();render(last);}
   else if(action==='quiz-en'||action==='quiz-nb')onQuiz(action.slice(5));
   else if(action==='finale'&&!button.disabled)onFinale();
   else if(action==='homework'||action==='packing')onOpenChecklist(action);

@@ -49,6 +49,7 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
    assert.equal(route.request().headers().authorization,'Bearer '+session);
    assert.equal(body.xp,undefined);
    const profile=sharedCompanion.profile;
+   if(body.figure){profile.figure=body.figure;return route.fulfill({contentType:'application/json',body:JSON.stringify({companion:profile,verified:true})});}
    profile.exists=true;
    if(typeof body.enabled==='boolean')profile.enabled=body.enabled;
    if(profile.enabled){
@@ -531,6 +532,10 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await demo.locator('#child-adventure').getByRole('button',{name:'Rommet mitt'}).click();
  assert.equal(await demo.locator('[data-adventure-accessory="leaf"]').isDisabled(),false);
  await demo.locator('[data-adventure-accessory="leaf"]').click();
+ await demo.locator('[data-adventure-figure="luna"]').click();
+ await demo.locator('#child-adventure').getByRole('heading',{name:'Hei, jeg er Luna!'}).waitFor();
+ assert.match(await demo.locator('#child-adventure').innerText(),/37 XP/);
+ assert.equal(await demo.locator('.adventure-room-scene [data-companion-figure="luna"][data-birk-accessory="leaf"]').count(),1);
  await demo.locator('[data-child-quiz-language="en"]').click();
  await demo.locator('#child-quiz-game').waitFor({state:'visible'});
  await demo.locator('[data-child-help-task]').first().click();
@@ -570,8 +575,16 @@ test('Persistent companion earns once and restores profile on another device',as
  await task.check();
  await a.page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-action="disable"]')?.disabled);
  assert.equal(sharedCompanion.profile.xp,5);
+ await adventure.getByRole('button',{name:'Rommet mitt'}).click();
+ for(const figure of ['luna','flamme','pixel']){
+  const option=adventure.locator('[data-adventure-figure="'+figure+'"]');
+  await option.click();await a.page.waitForFunction(id=>document.querySelector('.adventure-card')?.dataset.companionTheme===id,figure);
+  assert.equal(await option.getAttribute('aria-pressed'),'true');
+  assert.match(await adventure.innerText(),/Nivå 1 · 5 XP/);
+ }
  const b=await open(t,'?pair='+pair,{sharedProgress,sharedCompanion});
  await b.page.locator('#child-adventure').getByText(/Nivå 1 · 5 XP/).waitFor();
+ await b.page.getByRole('heading',{name:'Hei, jeg er Pixel!'}).waitFor();
  assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
 });
 
@@ -581,7 +594,7 @@ test('Illustrated companion and wardrobe remain usable at mobile and desktop wid
  await host.getByRole('button',{name:'Prøv',exact:true}).click();
  await host.getByRole('button',{name:'Rommet mitt'}).click();
  assert.equal(await host.locator('.companion-room-art').count(),1);
- assert.equal(await host.locator('[data-birk-accessory="scarf"]').count(),2);
+ assert.equal(await host.locator('.companion-portrait [data-birk-accessory="scarf"],.adventure-room-scene [data-birk-accessory="scarf"]').count(),2);
  assert.equal(await host.locator('.companion-item').count(),3);
  for(const width of [320,390,768,1064]){
   await page.setViewportSize({width,height:790});

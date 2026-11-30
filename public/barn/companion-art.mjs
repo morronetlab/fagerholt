@@ -1,3 +1,4 @@
+import {figureFor} from './companion-characters.mjs';
 /** Original, self-contained SVG art. Only fixed, allowlisted cosmetic layers.
  * No remote assets, fonts, scripts, user-provided SVG or tracking.
  */
@@ -44,4 +45,28 @@ export function roomArt(){
 export function accessoryArt(id){
  const art=id==='leaf'?leaf:id==='star'?star:scarf;
  return '<svg class="companion-item-art" aria-hidden="true" viewBox="'+(id==='scarf'?'42 97 96 46':'40 4 100 58')+'">'+art+'</svg>';
+}
+
+export function characterArt(id,accessory='scarf'){
+ const c=figureFor(id);
+ if(c.id==='birk')return birkArt(accessory);
+ const safe=wardrobe.some(x=>x.id===accessory)?accessory:'scarf';
+ const faces={
+ luna:'<path d="M45 68L38 37L67 52M135 68L142 37L113 52" fill="#9b93ca" stroke="#55527e" stroke-width="3"/><ellipse cx="90" cy="99" rx="48" ry="47" fill="#a9a0d4" stroke="#55527e" stroke-width="3"/><path d="M45 92Q16 114 51 131M135 92Q164 114 129 131" fill="#8379b7" stroke="#55527e" stroke-width="3"/><ellipse cx="71" cy="86" rx="19" ry="22" fill="#f3eddc"/><ellipse cx="109" cy="86" rx="19" ry="22" fill="#f3eddc"/><circle cx="73" cy="86" r="7" fill="#38364f"/><circle cx="107" cy="86" r="7" fill="#38364f"/><path d="M84 98L96 98L90 108Z" fill="#d5a455"/><path d="M62 143L57 150M75 143L78 150M105 143L102 150M118 143L123 150" stroke="#98683d" stroke-width="5" stroke-linecap="round"/>',
+ flamme:'<path d="M43 115Q8 112 23 87Q25 106 47 97" fill="#d47945" stroke="#a45334" stroke-width="3"/><path d="M47 80L19 59L27 104L50 110M133 80L161 59L153 104L130 110" fill="#e5a168" stroke="#a45334" stroke-width="3"/><path d="M51 67L43 29L73 54M129 67L137 29L107 54" fill="#f2ce88" stroke="#a45334" stroke-width="3"/><ellipse cx="90" cy="96" rx="49" ry="47" fill="#e8975e" stroke="#a45334" stroke-width="3"/><ellipse cx="90" cy="115" rx="30" ry="25" fill="#f6d49c"/><circle cx="71" cy="84" r="6" fill="#553f38"/><circle cx="109" cy="84" r="6" fill="#553f38"/><ellipse cx="90" cy="101" rx="23" ry="13" fill="#f4bf83"/><circle cx="81" cy="98" r="2" fill="#9a5738"/><circle cx="99" cy="98" r="2" fill="#9a5738"/><path d="M83 106Q90 112 97 106" fill="none" stroke="#553f38" stroke-width="2.5"/><path d="M57 135L51 149H73M123 135L129 149H107" fill="#d47945" stroke="#a45334" stroke-width="3" stroke-linejoin="round"/>',
+ pixel:'<path d="M90 48V26" stroke="#39768b" stroke-width="5"/><circle cx="90" cy="20" r="9" fill="#f0c66b" stroke="#39768b" stroke-width="3"/><rect x="42" y="48" width="96" height="91" rx="23" fill="#82b8ce" stroke="#39768b" stroke-width="3"/><rect x="51" y="61" width="78" height="47" rx="13" fill="#e4f4f5" stroke="#39768b" stroke-width="2"/><rect x="63" y="75" width="14" height="15" rx="5" fill="#31596b"/><rect x="103" y="75" width="14" height="15" rx="5" fill="#31596b"/><path d="M83 96Q90 101 97 96" fill="none" stroke="#31596b" stroke-width="2.5"/><rect x="21" y="81" width="21" height="37" rx="9" fill="#b5dbe5" stroke="#39768b" stroke-width="3"/><rect x="138" y="81" width="21" height="37" rx="9" fill="#b5dbe5" stroke="#39768b" stroke-width="3"/><rect x="53" y="136" width="27" height="14" rx="6" fill="#39768b"/><rect x="100" y="136" width="27" height="14" rx="6" fill="#39768b"/>'
+ };
+ return '<svg class="adventure-mascot" viewBox="0 0 180 165" role="img" aria-label="'+c.name+'" data-companion-figure="'+c.id+'" data-birk-accessory="'+safe+'"><ellipse cx="90" cy="151" rx="58" ry="9" fill="#40546a" opacity=".17"/><g class="birk-character">'+faces[c.id]+scarf+(safe==='leaf'?leaf:safe==='star'?star:'')+'</g></svg>';
+}
+export function characterLandscape(id){
+ const c=figureFor(id);if(c.id==='birk')return forestArt();
+ const shapes=c.id==='luna'?'<circle cx="247" cy="44" r="27" fill="#fff2cc"/><circle cx="258" cy="36" r="24" fill="#c9c6ee"/><g fill="#fff7df"><circle cx="44" cy="34" r="3"/><circle cx="95" cy="58" r="4"/><circle cx="188" cy="22" r="3"/></g>':
+ c.id==='flamme'?'<circle cx="242" cy="61" r="37" fill="#ffdf8e"/><path d="M0 127L70 50L135 130L197 76L320 146" fill="#b97863"/>':
+ '<g fill="#def6fa" stroke="#6da7c0" stroke-width="2"><path d="M35 127L55 49L77 127Z"/><path d="M248 139L272 42L298 139Z"/><path d="M195 126L210 75L227 126Z"/></g>';
+ return '<svg class="companion-forest-art" viewBox="0 0 320 220" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="320" height="220" fill="'+c.sky+'"/>'+shapes+'<path d="M0 141Q75 93 151 139T320 123V220H0Z" fill="'+c.hill+'"/><path d="M0 187Q140 157 320 187V220H0Z" fill="'+c.surface+'"/><path d="M106 220Q161 175 219 220" fill="#f3dec0"/></svg>';
+}
+export function characterRoom(id){
+ const c=figureFor(id);if(c.id==='birk')return roomArt();
+ const decor=c.id==='luna'?'<circle cx="268" cy="55" r="17" fill="#fff3c8"/><path d="M231 52l4 9 9 4-9 4-4 9-4-9-9-4 9-4Z" fill="#fff3c8"/>':c.id==='flamme'?'<circle cx="268" cy="55" r="19" fill="#ffe5a3"/>':'<path d="M241 43L254 65L241 87L228 65Z" fill="#f6fbfd" stroke="#5899b7" stroke-width="2"/>';
+ return roomArt().replaceAll('#e7eed7',c.surface).replaceAll('#dfeacb',c.surface).replaceAll('#bedce2',c.sky).replaceAll('#83b28a',c.hill).replace('<circle cx="268" cy="55" r="17" fill="#ffdfa1"/>',()=>decor);
 }

@@ -19,6 +19,7 @@ grant usage on schema public to service_role;
 grant select on public.child_device_sessions,public.homework_progress,public.packing_progress to service_role;
 \ir ../../supabase/migrations/20261130092234_child_companion_progress_v1.sql
 \ir ../../supabase/migrations/20261130102351_child_companion_bonus_v1.sql
+\ir ../../supabase/companion_characters_v1.sql
 insert into public.children values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010'),
  ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000010');
@@ -128,6 +129,34 @@ begin
  exception when sqlstate 'P0001' then null;end;
  begin
   perform public.claim_child_companion_bonus(sibling,f,d1,y,w,'en');
+  raise exception 'Cross-child accepted' using errcode='P9999';
+ exception when sqlstate 'P0001' then null;end;
+end;$$;
+reset role;
+do $$ begin
+ if has_function_privilege('authenticated','public.set_child_companion_figure(uuid,uuid,uuid,text)','EXECUTE')
+ or has_function_privilege('anon','public.set_child_companion_figure(uuid,uuid,uuid,text)','EXECUTE') then raise exception 'Unexpected figure grant';end if;
+end;$$;
+set role service_role;
+do $$
+declare c uuid:='00000000-0000-4000-8000-000000000001';
+ f uuid:='00000000-0000-4000-8000-000000000010';
+ d uuid:='00000000-0000-4000-8000-000000000003';
+ other uuid:='00000000-0000-4000-8000-000000000002';
+ old_xp bigint;result jsonb;choice text;
+begin
+ select xp into old_xp from public.child_companion_profiles where child_id=c;
+ foreach choice in array array['luna','flamme','pixel','birk'] loop
+  result:=public.set_child_companion_figure(c,f,d,choice);
+  if result->>'figure'<>choice or (result->>'xp')::bigint<>old_xp or result->>'accessory'<>'leaf'
+   or not (result->'unlocked' ? 'leaf') then raise exception 'Figure lost progression';end if;
+ end loop;
+ begin
+  perform public.set_child_companion_figure(c,f,d,'invalid');
+  raise exception 'Invalid figure accepted' using errcode='P9999';
+ exception when sqlstate 'P0001' then null;end;
+ begin
+  perform public.set_child_companion_figure(other,f,d,'pixel');
   raise exception 'Cross-child accepted' using errcode='P9999';
  exception when sqlstate 'P0001' then null;end;
 end;$$;

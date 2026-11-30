@@ -17,3 +17,8 @@ test('Migration declares service-only access, atomic ledger and deletion cascade
  assert.match(sql,/security invoker/i);assert.match(sql,/from public,anon,authenticated/i);
  assert.match(sql,/on delete cascade/i);assert.match(sql,/enable row level security/i);
 });
+
+test('Every figure retains the same profile data',()=>{
+ for(const figure of ['birk','luna','flamme','pixel']){const profile={exists:true,enabled:true,figure,accessory:'leaf',unlocked:['scarf','leaf'],xp:125};assert.deepEqual(companionSnapshot(profile),profile);}
+ assert.equal(companionSnapshot({exists:true,enabled:true,figure:'invalid',accessory:'scarf',unlocked:['scarf'],xp:0}),null);
+});
