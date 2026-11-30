@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {companionSnapshot,companionLevel,missionXP} from '../public/barn/child-adventure-core.mjs';
+test('Server snapshot, level and fixed mission XP',()=>{
+ const base={exists:true,enabled:true,figure:'birk',accessory:'scarf',unlocked:['scarf'],xp:125};
+ assert.deepEqual(companionSnapshot(base),base);
+ assert.equal(companionLevel(125),3);assert.equal(companionLevel(150),4);
+ assert.equal(missionXP('homework'),5);assert.equal(missionXP('packing'),2);
+ assert.equal(companionSnapshot({...base,xp:-1}),null);
+ assert.equal(companionSnapshot({...base,accessory:'star'}),null);
+});
+test('Migration declares service-only access, atomic ledger and deletion cascade',()=>{
+ const sql=readFileSync(new URL('../supabase/companion_progress_v1.sql',import.meta.url),'utf8');
+ assert.match(sql,/primary key\(child_id,school_year,school_week,kind,task_key\)/i);
+ assert.match(sql,/for update/i);assert.match(sql,/on conflict do nothing/i);
+ assert.match(sql,/security invoker/i);assert.match(sql,/from public,anon,authenticated/i);
+ assert.match(sql,/on delete cascade/i);assert.match(sql,/enable row level security/i);
+});

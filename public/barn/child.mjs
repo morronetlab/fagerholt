@@ -11,7 +11,7 @@ import {childTaskKey,checkedProgress,importCandidates} from './child-progress.mj
 import {packingFingerprint} from '../shared/packing-fingerprint.mjs';
 import {activityOccurrences,activityTimeLabel} from '../shared/family-activities.mjs';
 import {contentCategoryLabel} from '../shared/content-categories.mjs';
-import {adventureProgress} from './child-adventure-core.mjs';
+import {adventureProgress,companionSnapshot,readAdventurePrefs} from './child-adventure-core.mjs';
 const demo=new URL(location.href).searchParams.get('demo')==='1';
 const [{renderChildQuiz,initChildQuiz},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v1':'./child-quiz.mjs'),
@@ -31,8 +31,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({
 const safeURL=raw=>{try{const u=new URL(raw);return u.protocol==='https:'?u.href:null;}catch{return null;}};
 const state={child:null,plan:null,planError:null,activities:[],municipal:null,day:0,calendar:null,session:null,installer:null,
  homework:[],bag:[],progress:null,progressBusy:false,progressError:'',
- packing:null,packingBusy:false,packingError:''};
-const adventure=initChildAdventure({host:$('child-adventure'),storage:demo?demoStorage:undefined,demo,
+ packing:null,packingBusy:false,packingError:'',companion:null,companionBusy:false,companionError:''};
+const adventure=initChildAdventure({host:$('child-adventure'),storage:demo?demoStorage:undefined,demo,onPrefs:patch=>void syncCompanion(patch),
  onSelectDay:day=>{if(Number.isInteger(day)&&day>=0&&day<5){state.day=day;render();}},
  onOpenChecklist:kind=>{const target=$(kind==='homework'?'child-homework-heading':'child-bag-heading');target?.scrollIntoView({block:'start'});target?.setAttribute('tabindex','-1');target?.focus({preventScroll:true});}});
 const getToken=()=>{if(demo)return null;try{return localStorage.getItem(KEY);}catch{return null;}};
@@ -67,7 +67,9 @@ async function get(path,{method='GET',body,token=null}={}){
  if(!r.ok)throw Object.assign(Error(data?.error||'Kunne ikke hente ukeplanen.'),{status:r.status});
  return data;
 }
+let companionGeneration=0,companionQueue=Promise.resolve();
 function setup(message){
+ companionGeneration++;state.companion=null;state.companionBusy=false;state.companionError='';
  schoolWeather.updateSchools([]);
  adventure.render(null);
  state.child=null;state.plan=null;state.planError=null;state.activities=[];state.municipal=null;state.progress=null;
@@ -93,6 +95,28 @@ async function reportInstalled(fromInstallEvent=false){
  }catch{/* Offline or unsupported network: retry next time child app opens. */}
 }
 
+function syncCompanion(patch={}){
+ if(demo||!state.companion||!state.child||!state.session||!state.calendar)return Promise.resolve();
+ const generation=companionGeneration,session=state.session,id=state.child.id,{year,week}=state.calendar;
+ const current=()=>generation===companionGeneration&&state.child?.id===id&&state.session===session;
+ const run=async()=>{
+  if(!current())return;
+  state.companionBusy=true;state.companionError='';render();
+  try{
+   let legacy;
+   if(!state.companion.exists){try{legacy=readAdventurePrefs(localStorage,id);}catch{}}
+   const response=await get('/api/child-access',{method:'POST',token:session,body:{action:'companion-sync',year,week,...patch,legacy}});
+   if(!current())return;
+   const next=companionSnapshot(response.companion);
+   if(!next?.exists)throw Error('Ugyldig progresjon');
+   state.companion=next;
+   if(!response.verified)state.companionError='Belønninger oppdateres når ukeplanen er tilgjengelig.';
+  }catch{if(current())state.companionError='Kunne ikke synkronisere skolekompisen. Prøv å oppdatere ukeplanen.';}
+  finally{if(current()){state.companionBusy=false;render();}}
+ };
+ companionQueue=companionQueue.then(run,run);
+ return companionQueue;
+}
 function render(){
  const {child,plan,calendar}=state;if(!child||!calendar)return;
  $('child-setup').hidden=true;$('child-ready').hidden=false;
@@ -197,7 +221,8 @@ function render(){
      '" type="button">✨ Få leksehjelp</button>':'')+'</article>';
   }).join('')+'</div>':empty('Ingen lekser registrert for denne uka.');
  adventure.render({child,calendar,plan:ok?plan:null,progress:state.progress,packing:state.packing,
-  day:state.day,busy:state.progressBusy||state.packingBusy});
+  day:state.day,busy:state.progressBusy||state.packingBusy,companion:state.companion,
+  companionBusy:state.companionBusy,companionError:state.companionError});
  renderChildQuiz(ok?vocabularyForProfile(plan?.vocabulary,child):[],{child,school:child.school,grade:child.grade,
   year:calendar.year,week:calendar.week});
  const link=safeURL(plan?.pdf)||safeURL(plan?.source);
@@ -211,7 +236,8 @@ function render(){
 }
 async function load(){
  if(demo){if(state.child)render();return;}
- if(state.progressBusy)return; // Keep in-flight writes from being overwritten by a refresh.
+ if(state.progressBusy||state.packingBusy||state.companionBusy)return; // Keep in-flight writes from being overwritten by a refresh.
+ companionGeneration++;
  state.session=getToken();
  state.planError=null;state.progress=null;state.progressError='';state.packing=null;state.packingError='';state.municipal=null;
  if(!/^[a-f0-9]{64}$/u.test(state.session||'')&&isPresent()){
@@ -243,6 +269,7 @@ async function load(){
   if(!child?.id||!siteConfig.schools[child.school]||
     !/^[1-7](?:[A-F])?$/iu.test(child.grade))throw Error('Barnets profil kan ikke vises.');
   state.child=child;state.activities=childData.activities||[];
+  state.companion=companionSnapshot(childData.companion);state.companionError='';
   const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+
    encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
   try{state.plan=await get(url);}catch(error){
@@ -268,6 +295,10 @@ async function load(){
   }
   state.day=cal.weekday;
   render();
+  if(state.companion?.enabled||state.companion&&!state.companion.exists){
+   let legacyEnabled=false;try{legacyEnabled=readAdventurePrefs(localStorage,child.id).enabled;}catch{}
+   if(state.companion.enabled||legacyEnabled)void syncCompanion();
+  }
   // Public read-only school calendar; never delay the child's interactive plan.
   const schoolId=child.school,year=cal.year,week=cal.week;
   void get('/api/school-calendar?school='+encodeURIComponent(schoolId)+
@@ -343,7 +374,7 @@ $('child-bag').addEventListener('change',async event=>{
   if(error.status===401){setToken(null);setup('Enhetens tilgang er utløpt.');return;}
   if(previous===undefined)state.packing.delete(key);else state.packing.set(key,previous);
   state.packingError='Pakkestatus ble ikke delt med foreldrene. Prøv igjen.';
- }finally{state.packingBusy=false;if(state.child)render();}
+ }finally{state.packingBusy=false;if(state.child){render();if(state.companion?.enabled)void syncCompanion();}}
 });
 $('child-homework').addEventListener('change',async event=>{
  const el=event.target.closest('[data-child-homework]');
@@ -364,7 +395,7 @@ $('child-homework').addEventListener('change',async event=>{
   }
   if(previous===undefined)state.progress.delete(key);else state.progress.set(key,previous);
   state.progressError='Endringen ble ikke lagret i familiekontoen. Prøv igjen.';
- }finally{state.progressBusy=false;if(state.child)render();}
+ }finally{state.progressBusy=false;if(state.child){render();if(state.companion?.enabled)void syncCompanion();}}
 });
 $('child-import-homework').addEventListener('click',async()=>{
  if(demo)return;
@@ -387,7 +418,7 @@ $('child-import-homework').addEventListener('click',async()=>{
    setToken(null);setup('Enhetens tilgang er avsluttet. Be en foresatt lage en ny QR-kode.');return;
   }
   state.progressError='Noen eldre avkrysninger kunne ikke overføres. Prøv igjen.';
- }finally{state.progressBusy=false;if(state.child)render();}
+ }finally{state.progressBusy=false;if(state.child){render();if(state.companion?.enabled)void syncCompanion();}}
 });
 $('child-homework').addEventListener('click',event=>{
  const btn=event.target.closest('[data-child-help-task]');
@@ -430,6 +461,7 @@ async function demoSnapshot(data){
  if(!child?.id||!siteConfig.schools[child.school]||!/^[1-7](?:[A-F])?$/iu.test(child.grade)||
     data.year!==cal.year||data.week!==cal.week)throw Error('Ugyldig eller utløpt demodata.');
  state.calendar=cal;state.child=child;state.activities=Array.isArray(data.activities)?data.activities:[];
+ state.companion=companionSnapshot(data.companion);
  state.day=cal.weekday;state.progress=checkedProgress(data.progress);state.packing=checkedProgress(data.packing);
  const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
  try{state.plan=await get(url);}catch(error){state.plan=null;state.planError=error.message;}

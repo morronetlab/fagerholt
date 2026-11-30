@@ -28,7 +28,7 @@ const otherPackingKey=packingFingerprint({school:'fagerholt',grade:'3',year:2026
  day:'Mandag',item:schoolPlan.days.Mandag.bring[1]});
 const ok=(payload,status=200)=>new Response(payload==null?null:JSON.stringify(payload),{
  status,headers:{'Content-Type':'application/json'}});
-function fixture({authStatus=200,planError=false}={}){
+function fixture({authStatus=200,planError=false,companionEnabled=false}={}){
  const pairs=[],devices=[],calls=[],progress=[],packing=[];let sequence=0;
  const secret=()=>String(++sequence).padStart(64,'a');
  const fetchImpl=async(raw,options={})=>{
@@ -86,6 +86,17 @@ function fixture({authStatus=200,planError=false}={}){
    if(hash)return ok(devices.filter(x=>x.secret_hash===hash&&!x.revoked_at));
    return ok(devices.filter(x=>!x.revoked_at&&
     (!params.get('child_id')||params.get('child_id')==='eq.'+x.child_id)));
+  }
+  if(pathname==='/rest/v1/child_companion_profiles')return companionEnabled?ok([]):ok({error:'missing'},404);
+  if(pathname==='/rest/v1/rpc/sync_child_companion'){
+   assert.ok(companionEnabled);
+   const body=JSON.parse(options.body);
+   assert.equal(body.p_child,child);assert.equal(body.p_family,family);
+   assert.equal(body.p_device,devices[0]?.id);
+   assert.equal(body.p_homework.includes(otherGroupKey),false);
+   assert.equal(body.p_packing.includes(otherPackingKey),false);
+   assert.equal(body.p_legacy.xp,undefined);
+   return ok({exists:true,enabled:true,figure:'birk',accessory:'scarf',unlocked:['scarf'],xp:0});
   }
   if(pathname==='/rest/v1/packing_progress'){
    if(options.method==='POST'){
@@ -463,4 +474,18 @@ test('Guardian preview rejects a child outside guardian RLS before reading priva
  assert.equal(r.status,403);
  assert.ok(f.calls.every(c=>c.path==='/auth/v1/user'||c.path==='/rest/v1/children'));
  assert.equal(f.devices.length,0);
+});
+
+test('Companion sync derives reward keys and identity on server, rejects guardian and ignores client XP',async()=>{
+ const f=fixture({companionEnabled:true});
+ const created=await (await f.request('create',{childId:child})).json();
+ const token=new URL(created.link).searchParams.get('pair');
+ const redeemed=await (await f.request('redeem',{token})).json();
+ const result=await f.request('companion-sync',{year:2026,week:45,enabled:true,childId:other,xp:999999,
+  legacy:{xp:999999},homework:[otherGroupKey]},{token:redeemed.session});
+ assert.equal(result.status,200);
+ const rpc=f.calls.find(x=>x.path==='/rest/v1/rpc/sync_child_companion');
+ assert.ok(rpc.body.p_homework.includes(taskKey));assert.ok(rpc.body.p_packing.includes(packingKey));
+ assert.equal((await result.json()).companion.xp,0);
+ assert.equal((await f.request('companion-sync',{year:2026,week:45,enabled:true})).status,401);
 });
