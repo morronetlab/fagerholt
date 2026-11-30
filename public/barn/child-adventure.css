@@ -206,8 +206,8 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 #companion-launcher[data-feedback][data-figure=luna] .birk-character{animation-name:sticky-luna-flutter}
 #companion-launcher[data-feedback][data-figure=flamme] .birk-character{animation-name:sticky-flamme-bounce}
 #companion-launcher[data-feedback][data-figure=pixel] .birk-character{animation-name:sticky-pixel-dance}
-#companion-launcher[data-feedback=packing] .birk-character{animation-name:sticky-companion-nod}
-#companion-launcher[data-feedback=level],#companion-launcher[data-feedback=reward],#companion-launcher[data-feedback=both]{animation:sticky-companion-glow .9s ease-out both}
+ #companion-launcher[data-feedback=packing][data-figure] .birk-character{animation-name:sticky-companion-nod}
+#companion-launcher[data-feedback=level],#companion-launcher[data-feedback=reward],#companion-launcher[data-feedback=both],#companion-launcher[data-feedback=quiz],#companion-launcher[data-feedback=finale]{animation:sticky-companion-glow .9s ease-out both}
 @keyframes sticky-birk-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-7px) rotate(-5deg)}75%{transform:translateY(0) scale(1.04,.96)}}
 @keyframes sticky-luna-flutter{0%,100%{transform:translateY(0)}35%{transform:translateY(-5px) rotate(-9deg)}65%{transform:translateY(-3px) rotate(7deg)}}
 @keyframes sticky-flamme-bounce{0%,100%{transform:translateY(0)}25%{transform:scale(1.07,.93)}55%{transform:translateY(-8px) scale(.97,1.04)}}

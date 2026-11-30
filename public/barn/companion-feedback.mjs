@@ -4,6 +4,8 @@ const messages=Object.freeze({
  packing:{text:'Pakket og klart!',symbol:'✓'},
  level:{text:'Nytt nivå!',symbol:'★'},
  reward:{text:'Nytt tilbehør!',symbol:'✧'},
+ quiz:{text:'Quizbelønning hentet!',symbol:'★'},
+ finale:{text:'Ukefinale fullført!',symbol:'★'},
  both:{text:'Nytt nivå og tilbehør!',symbol:'★'}
 });
 export function createCompanionFeedback({launcher,live,dialogStatus}={}){

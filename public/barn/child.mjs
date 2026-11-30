@@ -110,6 +110,7 @@ function syncCompanion(patch={},bonus=null){
    if(!current())return;
    const next=companionSnapshot(response.companion);
    if(!next?.exists)throw Error('Ugyldig progresjon');
+   if(bonus&&next.xp>state.companion.xp)adventure.celebrate(bonus.bonus==='finale'?'finale':'quiz');
    state.companion=next;if(response.bonus)state.bonus=response.bonus;
    if(!response.verified)state.companionError='Belønninger oppdateres når ukeplanen er tilgjengelig.';
    return true;
@@ -130,7 +131,7 @@ async function claimBonus(input){
   if(!state.bonus)state.bonus={year,week,visible:{en:false,nb:false,finale:false,missions:0,xp:0},finale:null};
   if(kind==='finale'&&!state.bonus.finale)state.bonus.finale={year,week,...state.bonus.visible};
   const target=kind==='finale'?state.bonus.finale:state.bonus.visible;
-  if(!target[kind]){target[kind]=true;state.demoBonusXP+=kind==='finale'?15:10;}
+  if(!target[kind]){target[kind]=true;state.demoBonusXP+=kind==='finale'?15:10;adventure.celebrate(kind==='finale'?'finale':'quiz');}
   if(kind==='finale'&&year===calendar.year&&week===calendar.week)state.bonus.visible.finale=true;
   render();return true;
  }

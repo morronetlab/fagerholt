@@ -514,10 +514,12 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  const demoTask=demo.locator('[data-adventure-mission^="homework:"]').first();
  await demoTask.click();
  assert.equal(await demoTask.getAttribute('aria-checked'),'true');
+ assert.equal(await demo.locator('#companion-launcher').getAttribute('data-feedback'),'homework');
  await demo.locator('[data-adventure-day="2"]').click();
  const demoBag=demo.locator('[data-adventure-mission^="packing:"]').first();
  await demoBag.click();
  assert.equal(await demoBag.getAttribute('aria-checked'),'true');
+ assert.equal(await demo.locator('#companion-launcher').getAttribute('data-feedback'),'packing');
  assert.equal(await demo.locator('#child-homework input:checked').count(),1);
  assert.equal(await demo.locator('#child-bag input:checked').count(),1);
  await demo.locator('#companion-dialog-close').click();
@@ -533,9 +535,11 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  }
  await demo.getByRole('button',{name:'Hent quizbelønning'}).click();
  await demo.getByText('Quizoppdrag fullført!',{exact:true}).waitFor();
+ assert.equal(await demo.locator('#companion-launcher').getAttribute('data-feedback'),'quiz');
  assert.match(await demo.locator('#child-adventure').innerText(),/22 XP/);
  await demo.locator('#companion-launcher').click();
  await demo.locator('[data-adventure-action="finale"]').click();
+ assert.equal(await demo.locator('#companion-launcher').getAttribute('data-feedback'),'finale');
  assert.match(await demo.locator('#child-adventure').innerText(),/37 XP/);
  assert.equal(await demo.locator('[data-adventure-action="finale"]').isDisabled(),true);
  await demo.locator('#companion-dialog-close').click();
@@ -727,7 +731,6 @@ test('Sticky reactions follow confirmed writes only, for all four figures and re
   await launcher.click();await dialog.locator('[data-adventure-onboard="'+figure+'"]').click();
   await page.locator('#companion-dialog-close').click();
   assert.equal(await launcher.getAttribute('data-figure'),figure);
-  if(figure==='pixel')await page.emulateMedia({reducedMotion:'reduce'});
   const task=page.locator('#child-homework [data-child-homework]').first();
   await task.check();
   await page.waitForFunction(()=>document.querySelector('#child-homework input')?.disabled);
@@ -735,14 +738,16 @@ test('Sticky reactions follow confirmed writes only, for all four figures and re
   release();
   await page.locator('#companion-launcher[data-feedback="homework"]').waitFor();
   const name=await launcher.locator('.birk-character').evaluate(el=>getComputedStyle(el).animationName);
-  assert.equal(name,figure==='pixel'?'none':{birk:'sticky-birk-hop',luna:'sticky-luna-flutter',flamme:'sticky-flamme-bounce'}[figure]);
+  assert.equal(name,{birk:'sticky-birk-hop',luna:'sticky-luna-flutter',flamme:'sticky-flamme-bounce',pixel:'sticky-pixel-dance'}[figure]);
   assert.match(await launcher.locator('.companion-launcher-feedback').textContent(),/Lekse gjort/);
   await page.waitForFunction(()=>!document.querySelector('#companion-launcher')?.dataset.feedback);
   await task.uncheck();
   await page.waitForFunction(()=>!document.querySelector('#child-homework input')?.disabled);
   assert.equal(await launcher.getAttribute('data-feedback'),null,'undo must not celebrate');
+  if(figure==='pixel')await page.emulateMedia({reducedMotion:'reduce'});
   await page.locator('#child-bag input').first().check();
   await page.locator('#companion-launcher[data-feedback="packing"]').waitFor();
+  assert.equal(await launcher.locator('.birk-character').evaluate(el=>getComputedStyle(el).animationName),figure==='pixel'?'none':'sticky-companion-nod');
   assert.match(await launcher.locator('.companion-launcher-feedback').textContent(),/Pakket og klart/);
   assert.ok(calls.some(c=>c.body?.action==='set-packing'));
   assert.deepEqual(errors,[]);
@@ -760,4 +765,21 @@ test('Rejected homework and packing never trigger sticky feedback',async t=>{
  await page.getByText('Pakkestatus ble ikke delt med foreldrene. Prøv igjen.',{exact:true}).first().waitFor();
  assert.equal(await launcher.getAttribute('data-feedback'),null);
  assert.deepEqual(errors,[]);
+});
+
+test('Sticky milestones use confirmed XP and wardrobe snapshots, not optimistic checks',async t=>{
+ for(const baseline of [10,45]){
+  const earned=new Set(Array.from({length:baseline/5},(_,i)=>'h:prior-'+i));
+  const profile={exists:true,enabled:true,figure:'flamme',accessory:'scarf',unlocked:baseline===45?['scarf','leaf']:['scarf'],xp:baseline};
+  const {page,errors}=await open(t,'?pair='+pair,{sharedCompanion:{profile,earned}});
+  const launcher=page.locator('#companion-launcher');
+  await launcher.waitFor();
+  await page.waitForFunction(x=>document.querySelector('#child-adventure')?.textContent.includes(x+' XP'),baseline);
+  await page.waitForFunction(()=>!document.querySelector('#child-adventure [data-adventure-action="disable"]')?.disabled);
+  assert.equal(await launcher.getAttribute('data-feedback'),null,'restored progress must not celebrate');
+  await page.locator('#child-homework [data-child-homework]').first().check();
+  await page.locator('#companion-launcher[data-feedback="'+(baseline===45?'level':'reward')+'"]').waitFor();
+  assert.equal(profile.xp,baseline+5);
+  assert.deepEqual(errors,[]);
+ }
 });
