@@ -25,3 +25,12 @@ test('All four figures have safe local artwork and shared accessories',()=>{
 });
 
 test('All 48 evolution forms are distinct and render only requested stage',()=>{const all=new Set();for(const c of characters){for(let level=1;level<=12;level++){const art=characterArt(c.id,'leaf',level);assert.match(art,new RegExp('data-companion-level="'+level+'"'));assert.match(art,/data-birk-accessory="leaf"/);assert.doesNotMatch(art,/<script|foreignObject|https?:|onload=/i);all.add(art.replace(/data-companion-level="\d+"/g,'').replace(/nivå \d+/g,''));}}assert.equal(all.size,48);assert.match(characterArt('luna','scarf',999),/data-companion-level="12"/);});
+
+test('Sticky artwork omits the scene scale and ground shadow, preserving current form',()=>{
+ for(const c of characters)for(let n=1;n<=12;n++){
+  const sticky=characterArt(c.id,'scarf',n,'sticky'),scene=characterArt(c.id,'scarf',n);
+  assert.match(sticky,/class="companion-art-body">/);assert.doesNotMatch(sticky,/opacity="\.14"/);
+  assert.match(scene,/class="companion-art-body" transform=/);
+  assert.match(sticky,new RegExp('data-companion-level="'+n+'"'));
+ }
+});

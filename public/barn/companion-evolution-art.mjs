@@ -8,9 +8,9 @@ const rect=(x,y,w,h,rx,fill,stroke='none',sw=2)=>'<rect x="'+x+'" y="'+y+'" widt
 const sparkle=(x,y,r,fill)=>path('M'+x+' '+(y-r)+'L'+(x+r*.28)+' '+(y-r*.28)+'L'+(x+r)+' '+y+'L'+(x+r*.28)+' '+(y+r*.28)+'L'+x+' '+(y+r)+'L'+(x-r*.28)+' '+(y+r*.28)+'L'+(x-r)+' '+y+'L'+(x-r*.28)+' '+(y-r*.28)+'Z',fill);
 const eye=(x,y,r)=>circle(x,y,r,'#30293a')+circle(x-r*.28,y-r*.32,r*.32,'#fff')+circle(x+r*.35,y+r*.37,r*.13,'#fff');
 const emblem=(id,x,y,size,color)=>'<g transform="translate('+x+' '+y+') scale('+size/20+')">'+(id==='birk'?path('M-9 7Q-15 -11 10 -10Q11 6 -9 7M-8 7L5 -5',color,'#f7e8ac',1.3):id==='luna'?path('M6 -10A12 12 0 1 0 9 8A10 10 0 0 1 6 -10Z',color):id==='flamme'?path('M0 -12Q12 -4 8 3Q15 -1 10 9Q0 18 -8 8Q-13 0 -5 -7Q-6 2 0 1Z',color):path('M0 -12L10 -2L0 12L-10 -2Z',color,'#ecffff',1.2))+'</g>';
-export function evolvedCharacterArt(id,accessory='scarf',requestedLevel=1){
+export function evolvedCharacterArt(id,accessory='scarf',requestedLevel=1,presentation='scene'){
  const c=figureFor(id),n=Number.isInteger(requestedLevel)?Math.min(12,Math.max(1,requestedLevel)):1,[body,cream,accent,stroke,magic]=palettes[c.id];
- const safe=['scarf','leaf','star'].includes(accessory)?accessory:'scarf';
+ const safe=['scarf','leaf','star'].includes(accessory)?accessory:'scarf',sticky=presentation==='sticky';
  const size=.64+(n-1)*.032,offset=151*(1-size),x=90*(1-size),cy=81-n*1.7,rx=41-n*.45,ry=35-n*.37,e=8-n*.22,h=25+n*2.4,y=139-h;
  let art='';
  if(n>=11)art+=path('M16 119Q-3 142 25 157Q91 184 166 145Q192 125 162 108','none',magic,3);
@@ -66,5 +66,18 @@ export function evolvedCharacterArt(id,accessory='scarf',requestedLevel=1){
  if(safe==='scarf')art+=path('M61 101Q90 109 119 101L116 112Q90 120 64 112Z','#e6ad55','#aa7636')+path('M109 112L118 129L128 124L117 110Z','#f4c778','#aa7636');
  if(safe==='leaf')art+=path('M86 101Q68 86 69 99Q74 109 86 101Q105 85 108 98Q103 108 86 101','#6da456','#326446');
  if(safe==='star')art+=sparkle(90,106,10,'#f9d778');
- return '<svg class="adventure-mascot" viewBox="0 0 180 165" role="img" aria-label="'+c.name+', nivå '+n+'" data-companion-figure="'+c.id+'" data-companion-level="'+n+'" data-birk-accessory="'+safe+'">'+ellipse(90,152,36+2*n,7,'#40546a').replace('/>',' opacity=".14"/>')+'<g class="birk-character"><g transform="translate('+x+' '+offset+') scale('+size+')">'+art+'</g></g></svg>';
+ return '<svg class="adventure-mascot" viewBox="0 0 180 165" role="img" aria-label="'+c.name+', nivå '+n+'" data-companion-figure="'+c.id+'" data-companion-level="'+n+'" data-birk-accessory="'+safe+'">'+(sticky?'':ellipse(90,152,36+2*n,7,'#40546a').replace('/>',' opacity=".14"/>'))+'<g class="birk-character"><g class="companion-art-body"'+(sticky?'':' transform="translate('+x+' '+offset+') scale('+size+')"')+'>'+art+'</g></g></svg>';
+}
+
+/** Fit the actual unanimated character silhouette, not the scene's growth canvas.
+ * The extra padding accommodates outlines and leaves a small margin.
+ */
+export function fitStickyCharacter(svg){
+ const body=svg?.querySelector('.companion-art-body');
+ if(!body)return;
+ try{
+  const b=body.getBBox();if(!(b.width>0&&b.height>0))return;
+  const pad=5,side=Math.max(b.width,b.height)+2*pad;
+  svg.setAttribute('viewBox',[(b.x+b.width/2-side/2),(b.y+b.height/2-side/2),side,side].join(' '));
+ }catch{/* SVG stays on its unscaled fallback canvas. */}
 }

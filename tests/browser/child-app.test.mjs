@@ -515,6 +515,7 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await page.setViewportSize({width:390,height:790});
  const demo=page.frameLocator('iframe');
  await demo.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
+ assert.equal(await demo.locator('[data-demo-xp]').count(),0);
  await demo.locator('#companion-launcher').click();
  await demo.locator('[data-adventure-onboard="birk"]').click();
  assert.equal(await demo.locator('[data-adventure-action="finale"]').isDisabled(),true);
@@ -560,6 +561,21 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await demo.locator('#child-adventure').getByRole('heading',{name:'Hei, jeg er Birk!'}).waitFor();
  assert.match(await demo.locator('#child-adventure').innerText(),/37 XP/);
  assert.equal(await demo.locator('.adventure-room-scene [data-birk-accessory="leaf"]').count(),1);
+ // Test controls exist only inside an initialized guardian preview.
+ const xpPanel=demo.locator('.companion-demo-xp');
+ await xpPanel.getByRole('button',{name:'+50 XP',exact:true}).click();
+ assert.match(await demo.locator('#child-adventure').innerText(),/Nivå 2 · 87 XP/);
+ assert.equal(await demo.locator('#companion-launcher').getAttribute('data-level'),'2');
+ assert.equal(await demo.locator('#companion-launcher').getAttribute('data-feedback'),'level');
+ await xpPanel.getByRole('button',{name:'+250 XP',exact:true}).click();
+ assert.match(await demo.locator('#child-adventure').innerText(),/Nivå 4 · 337 XP/);
+ for(let n=5;n<=12;n++){
+  await xpPanel.getByRole('button',{name:'Neste nivå',exact:true}).click();
+  assert.equal(await demo.locator('#companion-launcher').getAttribute('data-level'),String(n));
+  assert.equal(await demo.locator('.adventure-room-scene [data-companion-level]').getAttribute('data-companion-level'),String(n));
+ }
+ assert.match(await demo.locator('#child-adventure').innerText(),/Nivå 12 · 1750 XP/);
+ assert.equal(await xpPanel.locator('button:disabled').count(),3);
  await demo.locator('#companion-dialog-close').click();
  await demo.locator('[data-child-quiz-language="en"]').click();
  await demo.locator('#child-quiz-game').waitFor({state:'visible'});
@@ -578,6 +594,9 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await demo.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  await demo.locator('#companion-launcher').click();
  await demo.locator('[data-adventure-onboard="birk"]').waitFor();
+ assert.equal(await demo.locator('[data-demo-xp]').count(),0);
+ await demo.locator('[data-adventure-onboard="birk"]').click();
+ assert.match(await demo.locator('#child-adventure').innerText(),/Nivå 1 · 0 XP/);
  await demo.locator('#companion-dialog-close').click();
  assert.match(await demo.locator('#child-homework-progress').innerText(),/0 av 2/);
  assert.equal(await demo.locator('#child-quiz-game').isVisible(),false);
@@ -797,7 +816,14 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   const earned=new Set(Array.from({length:xp/5},(_,i)=>'h:prior-'+i));
   const {page,errors}=await open(t,'?pair='+pair,{sharedCompanion:{profile,earned}});
   const launcher=page.locator('#companion-launcher'),host=page.locator('#child-adventure');
-  await launcher.locator('[data-companion-level="'+level+'"]').waitFor();await launcher.click();
+  await launcher.locator('[data-companion-level="'+level+'"]').waitFor();
+  const fit=await launcher.evaluate(el=>{
+   const svg=el.querySelector('svg'),b=svg.querySelector('.companion-art-body').getBBox(),v=svg.viewBox.baseVal,s=getComputedStyle(el);
+   return {fill:Math.max(b.width/v.width,b.height/v.height),background:s.backgroundColor,border:s.borderTopWidth,shadow:s.boxShadow};
+  });
+  assert.ok(fit.fill>=.85&&fit.fill<=1,'Avatar silhouette fills the launcher at every tested stage');
+  assert.equal(fit.background,'rgba(0, 0, 0, 0)');assert.equal(fit.border,'0px');assert.equal(fit.shadow,'none');
+  await launcher.click();assert.equal(await host.locator('[data-demo-xp]').count(),0);
   assert.equal(await host.locator('.companion-portrait [data-companion-level]').getAttribute('data-companion-level'),String(level));
   await host.getByRole('button',{name:'Rommet mitt'}).click();
   assert.equal(await host.locator('.adventure-room-scene [data-companion-level]').getAttribute('data-companion-level'),String(level));
