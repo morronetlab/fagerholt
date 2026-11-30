@@ -1,0 +1,2 @@
+# 12 evolution levels
+Lifetime XP unchanged; new thresholds 0,50,130,230,350,490,650,830,1030,1250,1490,1750. 38 school weeks averaging 46 XP reaches max. Old displayed levels recalculated, no XP or inventory loss. Current stage derived from settled profile or isolated demo; onboarding shows level 1 only. Original SVG adaptations, not raster concept sheets. All views share current stage, finite evolution animation and reduced motion. No database change. Modal responds to its own width.

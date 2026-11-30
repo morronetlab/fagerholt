@@ -65,7 +65,9 @@ export function companionSnapshot(value){
  if(!unlocked.includes(value.accessory))return null;
  return {exists:value.exists,enabled:value.enabled,figure:value.figure,xp:value.xp,accessory:value.accessory,unlocked,...(typeof value.name==='string'&&normalizeCompanionName(value.name)!==null?{name:normalizeCompanionName(value.name)}:{})};
 }
-export const companionLevel=xp=>1+Math.floor(xp/50);
+export const EVOLUTION_XP=Object.freeze([0,50,130,230,350,490,650,830,1030,1250,1490,1750]);
+export function companionLevel(xp){const n=Number.isSafeInteger(xp)&&xp>=0?xp:0;return EVOLUTION_XP.reduce((l,t,i)=>n>=t?i+1:l,1);}
+export function companionLevelProgress(xp){const n=Number.isSafeInteger(xp)&&xp>=0?xp:0,level=companionLevel(n),start=EVOLUTION_XP[level-1],next=EVOLUTION_XP[level]??null;return {level,start,next,remaining:next===null?0:next-n,value:next===null?1:n-start,max:next===null?1:next-start};}
 export const missionXP=kind=>kind==='homework'?5:kind==='packing'?2:0;
 
 export function normalizeCompanionName(value){

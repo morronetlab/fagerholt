@@ -786,6 +786,24 @@ test('Sticky milestones use confirmed XP and wardrobe snapshots, not optimistic 
   await page.locator('#child-homework [data-child-homework]').first().check();
   await page.locator('#companion-launcher[data-feedback="'+(baseline===45?'level':'reward')+'"]').waitFor();
   assert.equal(profile.xp,baseline+5);
+  assert.equal(await launcher.locator('[data-companion-level]').getAttribute('data-companion-level'),baseline===45?'2':'1');
+  assert.deepEqual(errors,[]);
+ }
+});
+
+test('Current evolution is consistent in launcher, portrait and room; no future forms',async t=>{
+ for(const [figure,xp,level] of [['birk',0,1],['luna',130,3],['flamme',830,8],['pixel',1750,12]]){
+  const profile={exists:true,enabled:true,figure,accessory:'scarf',unlocked:['scarf'],xp};
+  const earned=new Set(Array.from({length:xp/5},(_,i)=>'h:prior-'+i));
+  const {page,errors}=await open(t,'?pair='+pair,{sharedCompanion:{profile,earned}});
+  const launcher=page.locator('#companion-launcher'),host=page.locator('#child-adventure');
+  await launcher.locator('[data-companion-level="'+level+'"]').waitFor();await launcher.click();
+  assert.equal(await host.locator('.companion-portrait [data-companion-level]').getAttribute('data-companion-level'),String(level));
+  await host.getByRole('button',{name:'Rommet mitt'}).click();
+  assert.equal(await host.locator('.adventure-room-scene [data-companion-level]').getAttribute('data-companion-level'),String(level));
+  assert.equal(await host.locator('[data-companion-level]:not([data-companion-level="'+level+'"])').count(),0);
+  if(level===12)await host.getByText('Maksnivå nådd!',{exact:true}).waitFor();
+  for(const width of [320,390,768,1064]){await page.setViewportSize({width,height:790});const m=await host.evaluate(el=>({overflow:el.scrollWidth>el.clientWidth+1,tabs:[...el.querySelectorAll('.adventure-tabs button')].map(b=>b.getBoundingClientRect().height)}));assert.equal(m.overflow,false);assert.ok(m.tabs.every(h=>h>=44));}
   assert.deepEqual(errors,[]);
  }
 });
