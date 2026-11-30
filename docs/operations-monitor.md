@@ -62,3 +62,7 @@ E-postfeil logges uten at private data kommer med.
    kan ha andre Blobs enn produksjon; test også produksjonsdashboardet.
 
 Ikke test e-postalarm ved å gjøre reelle skolekilder utilgjengelige.
+
+## Rotasjon av OpenAI API-nøkkel
+
+Ved utløpt eller tilbakekalt `OPENAI_API_KEY`: opprett en ny nøkkel i riktig OpenAI-prosjekt, oppdater den hemmelige miljøvariabelen i Netlify for produksjon og start et nytt produksjonsbygg fra `main`. Ikke legg nøkkelverdier i repository eller logger. Behold `AI_JOB_SECRET` ved ordinær nøkkelrotasjon. Kontroller en ny, ikke tidligere AI-tolket ukeplan: en HTTP 202 fra bakgrunnsfunksjonen betyr bare at jobben er mottatt; bekreft fullført analyse (`aiStatus: ready`) eller `ukeplan.background_timings` i Netlify-loggen. En tidligere mislykket jobb kan ha fem minutters retry-cooldown. En grønn produksjons-smoke-test alene er ikke tilstrekkelig dersom AI-status rapporteres som en advarsel.
