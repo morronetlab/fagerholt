@@ -735,6 +735,10 @@ test('Sticky avatar opens an optional modal, stays in viewport and persists firs
  const {page,calls,errors}=await open(t,'?pair='+pair,{sharedCompanion});
  const launcher=page.locator('#companion-launcher'),dialog=page.locator('#companion-dialog');
  await launcher.waitFor();assert.equal(await dialog.isVisible(),false);
+ assert.equal(await launcher.getAttribute('data-launcher-mode'),'welcome');
+ assert.equal(await launcher.getByText('Start eventyret!',{exact:true}).count(),1);
+ assert.equal(await launcher.locator('[data-companion-level]').count(),0);
+ assert.equal(await launcher.locator('img.companion-frame-image').count(),0);
  for(const width of [320,390,768,1064]){
   await page.setViewportSize({width,height:790});
   const m=await launcher.evaluate(el=>{const b=el.getBoundingClientRect();return {position:getComputedStyle(el).position,w:b.width,h:b.height,right:innerWidth-b.right,bottom:innerHeight-b.bottom};});
@@ -749,6 +753,8 @@ test('Sticky avatar opens an optional modal, stays in viewport and persists firs
  await dialog.getByRole('heading',{name:'Hei, jeg er Måne!'}).waitFor();
  await page.locator('#companion-dialog-close').click();await launcher.waitFor();
  assert.equal(await launcher.getAttribute('data-figure'),'luna');
+ assert.equal(await launcher.getAttribute('data-launcher-mode'),'avatar');
+ assert.equal(await launcher.locator('.companion-welcome-copy').count(),0);
  assert.equal(calls.filter(c=>c.body?.onboard).length,1);
  const b=await open(t,'?pair='+pair,{sharedCompanion});await b.page.locator('#companion-launcher[data-figure="luna"]').waitFor();
  await b.page.locator('#companion-launcher').click();assert.equal(await b.page.locator('[data-adventure-onboard]').count(),0);
@@ -834,10 +840,11 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   assert.equal(asset,'/barn/avatar-assets/'+figure+'-'+String(level).padStart(2,'0')+'.webp');
   const loaded=await page.evaluate(async src=>{const i=new Image();i.src=src;await i.decode();return i.naturalWidth===384&&i.naturalHeight===384;},asset);assert.equal(loaded,true);
   const fit=await launcher.evaluate(el=>{
-   const svg=el.querySelector('svg'),b=svg.querySelector('.companion-art-body').getBBox(),v=svg.viewBox.baseVal,s=getComputedStyle(el);
-   return {fill:Math.max(b.width/v.width,b.height/v.height),background:s.backgroundColor,border:s.borderTopWidth,shadow:s.boxShadow};
+   const svg=el.querySelector('svg'),v=svg.viewBox.baseVal,s=getComputedStyle(el),rect=svg.getBoundingClientRect(),button=el.getBoundingClientRect();
+   return {viewBox:v.width,svgWidth:rect.width,svgHeight:rect.height,buttonWidth:button.width,buttonHeight:button.height,background:s.backgroundColor,border:s.borderTopWidth,shadow:s.boxShadow};
   });
-  assert.ok(fit.fill>=.85&&fit.fill<=1,'Avatar silhouette fills the launcher at every tested stage');
+  assert.ok(fit.viewBox<=160&&fit.viewBox>=65,'Measured ink bounds, including all motion poses');
+  assert.ok(fit.svgWidth>=100&&fit.svgHeight>=100&&Math.abs(fit.svgWidth-fit.buttonWidth)<1&&Math.abs(fit.svgHeight-fit.buttonHeight)<1,'Artwork fills the larger launcher');
   assert.equal(fit.background,'rgba(0, 0, 0, 0)');assert.equal(fit.border,'0px');assert.equal(fit.shadow,'none');
   const clip=figure+'-'+String(level).padStart(2,'0');
   assert.equal(await launcher.locator('svg').getAttribute('data-idle-clip'),clip);
