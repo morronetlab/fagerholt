@@ -355,6 +355,15 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 .adventure-room-scene[data-room-theme=pixel] .room-decor-display{--room-x:77.9167%;--room-y:50.6667%}
 @media(max-width:360px){.room-week-rewards,.room-collection{padding:9px}.room-reward-card{padding:7px 4px}.room-teaser{flex-wrap:wrap}.room-filters button{white-space:normal;overflow-wrap:anywhere}}
 
+/* Living homes: quiet atmospheric effects, behind avatar and earned decor. */
+.room-ambient-light{animation:room-ambient-breathe 8s ease-in-out infinite}
+.room-ambient-particle{opacity:.6;animation:room-ambient-drift 7s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.room-particle-1,.room-particle-3{animation-delay:-2s}
+.room-particle-2,.room-particle-4{animation-delay:-4s}
+@keyframes room-ambient-breathe{0%,100%{opacity:.07}50%{opacity:.15}}
+@keyframes room-ambient-drift{0%,100%{transform:translateY(0);opacity:.35}50%{transform:translateY(-4px);opacity:.8}}
+@media(prefers-reduced-motion:reduce){.room-ambient-light,.room-ambient-particle{animation:none!important}}
+
 /* Collection 2.0: compact overview and explicit preview before equip. */
 .room-collection-summary{display:grid;gap:6px;margin:12px 0;padding:10px;border-radius:10px;background:#eef3e7;font-size:13px}
 .room-collection-summary progress{width:100%;accent-color:#448355}
