@@ -164,3 +164,15 @@ dialog.child-helper::backdrop{background:#0b3526a8}
 .child-helper-companion img{width:88px;height:88px;object-fit:contain;flex:none}
 .child-helper-companion p{font-size:14px;line-height:1.45;margin:4px 0}
 .child-helper-companion small{font-size:12px;color:#496c57}
+
+/* Guided homework conversation, scoped to the current task. */
+.child-helper-actions[hidden],#child-helper-limit[hidden]{display:none!important}
+.child-helper-history{display:grid;gap:8px;min-width:0;margin-block:8px}
+.child-helper-history:empty{display:none}
+.child-helper-bubble{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:12px;padding:10px 12px;margin:0;max-width:90%;font-size:14px;line-height:1.5}
+.child-helper-bubble--ai{background:#edf5eb;color:#305745;justify-self:start}
+.child-helper-bubble--child{background:#e0ecf9;color:#244a66;justify-self:end}
+.child-helper-followup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.child-helper-followup button{min-height:44px;white-space:normal;overflow-wrap:anywhere;width:100%}
+.child-helper-result{overflow-wrap:anywhere}
+@media(max-width:350px){.child-helper-followup{grid-template-columns:1fr}}

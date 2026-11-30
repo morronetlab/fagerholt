@@ -5,49 +5,72 @@ import {figureFor,validFigure} from './companion-characters.mjs';
 import {avatarAssetPath} from './companion-evolution-art.mjs';
 import {companionLevel} from './child-adventure-core.mjs';
 const $=id=>document.getElementById(id);
-let active=null,controller=null,focused=null;
+// Ephemeral, task-specific guided dialog. No child free text or conversation storage.
+const MAX_TURNS=5;
+const choices=Object.freeze({explain:'Forklar oppgaven',hint:'Gi meg et hint',simpler:'Forklar enklere',next:'Et lite hint til',stuck:'Jeg står fast',tried:'Jeg har prøvd'});
+const demoReplies=Object.freeze({explain:'Les oppgaven rolig og del den opp i mindre steg.',hint:'Prøv å finne nøkkelordene i oppgaven.',simpler:'Finn én ting oppgaven ber deg om å gjøre.',next:'Tenk på hva du allerede vet om dette.',stuck:'Det er greit å stå fast. Prøv å finne ett ord du kjenner, eller spør en voksen.',tried:'Hva vet du allerede, og hva gjenstår? Prøv å forklare det for deg selv.'});
+let active=null,controller=null,focused=null,turns=0,previous='',finished=false;
+const state=value=>{$('child-helper').dataset.helperState=value;};
+function controls(busy=false){
+ const initial=$('child-helper-initial'),follow=$('child-helper-followup');
+ initial.hidden=turns>0||finished;
+ follow.hidden=turns===0||finished;
+ $('child-helper').querySelectorAll('[data-child-help]').forEach(b=>{b.disabled=busy||finished||(turns>=MAX_TURNS&&!['self','understood'].includes(b.dataset.childHelp));});
+ $('child-helper-limit').hidden=turns<MAX_TURNS||finished;
+}
+function reset(){
+ controller?.abort();controller=null;active=null;turns=0;previous='';finished=false;
+ $('child-helper-history').replaceChildren();$('child-helper-result').textContent='';$('child-helper-status').textContent='';
+ controls();state('idle');
+}
 function close(){
- controller?.abort();controller=null;active=null;
  if($('child-helper').open)$('child-helper').close();
- focused?.focus?.({preventScroll:true});focused=null;
+ reset();focused?.focus?.({preventScroll:true});focused=null;
+}
+function bubble(role,message){
+ const node=document.createElement('p');node.className='child-helper-bubble child-helper-bubble--'+role;node.textContent=message;$('child-helper-history').append(node);
 }
 export function initChildHelper({demo=false}={}){
  $('child-helper-close').addEventListener('click',close);
- $('child-helper').addEventListener('click',event=>{
-  if(event.target===$('child-helper'))close();
- });
- $('child-helper').addEventListener('close',()=>{controller?.abort();controller=null;active=null;});
+ $('child-helper').addEventListener('click',event=>{if(event.target===$('child-helper'))close();});
+ $('child-helper').addEventListener('close',()=>{if($('child-helper').open)return;reset();focused?.focus?.({preventScroll:true});focused=null;});
  $('child-helper').addEventListener('click',async event=>{
-  const button=event.target.closest('[data-child-help]');if(!button||!active)return;
-  const mode=button.dataset.childHelp;
-  if(!['hint','explain'].includes(mode))return;
-  if(demo){$('child-helper-status').textContent='Demomodus – ingen AI-forespørsel sendt.';
-   $('child-helper-result').textContent=mode==='hint'?'Prøv å finne nøkkelordene i oppgaven.':'Les oppgaven rolig og del den opp i mindre steg.';return;}
-  controller?.abort();const ctrl=controller=new AbortController();
-  $('child-helper-status').textContent='✨ Finner en god forklaring …';
-  $('child-helper-result').textContent='';
-  $('child-helper').querySelectorAll('[data-child-help]').forEach(x=>x.disabled=true);
+  const button=event.target.closest('[data-child-help]');if(!button||!active||button.disabled||controller||finished)return;
+  const choice=button.dataset.childHelp;
+  if(['self','understood'].includes(choice)){
+   if(!turns)return;
+   if(previous)bubble('ai',previous); // Preserve last explanation in the transcript.
+   bubble('child',choice==='self'?'Jeg vil prøve selv':'Jeg har forstått');
+   $('child-helper-result').textContent=choice==='self'?'Lykke til! Ta ett steg om gangen.':'Så fint at du føler du har forstått! Prøv oppgaven selv.';
+   $('child-helper-status').textContent='Leksehjelpen er avsluttet. Ingen lekser er markert som ferdige.';
+   finished=true;controls();state(choice==='understood'?'celebrating':'encouraging');$('child-helper-close').focus();return;
+  }
+  if(!Object.hasOwn(choices,choice)||turns>=MAX_TURNS||(!turns&&!['hint','explain'].includes(choice)))return;
+  const mode=choice==='explain'||choice==='simpler'?'explain':'hint';
+  const payload={...active,mode,...(turns?{followup:{choice,step:turns+1,previous:previous.slice(0,600)}}:{})};
+  const ctrl=controller=new AbortController();controls(true);state('thinking');
+  $('child-helper-status').textContent='Finner en god forklaring …';
   try{
-   const res=await fetch('/api/homework-helper',{method:'POST',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({...active,mode}),
-    signal:ctrl.signal,cache:'no-store'});
-   const data=await res.json();
-   if(!res.ok)throw Error(data.error||'Leksehjelpen er utilgjengelig.');
+   let help;
+   if(demo){help=demoReplies[choice];}
+   else{
+    const res=await fetch('/api/homework-helper',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+    const data=await res.json();if(!res.ok)throw Error('Leksehjelpen er utilgjengelig. Prøv igjen.');help=String(data.help||'').trim();if(!help)throw Error('Tomt svar.');
+   }
    if(controller!==ctrl)return;
-   $('child-helper-result').textContent=String(data.help||'Ingen forklaring tilgjengelig.');
-   $('child-helper-status').textContent='Svar fra AI – sjekk med en voksen hvis noe er uklart.';
+   if(previous)bubble('ai',previous);
+   bubble('child',choices[choice]);previous=help;turns++;
+   $('child-helper-result').textContent=help;
+   $('child-helper-status').textContent=demo?'Demomodus – ingen AI-forespørsel sendt.':'Svar fra AI – sjekk med en voksen hvis noe er uklart.';
+   state(['stuck','tried'].includes(choice)?'encouraging':'explaining');
   }catch(error){if(controller===ctrl&&error.name!=='AbortError'){
-    $('child-helper-status').textContent='Leksehjelperen kunne ikke svare.';
-    $('child-helper-result').textContent=error.message;
-  }}finally{if(controller===ctrl){
-   $('child-helper').querySelectorAll('[data-child-help]').forEach(x=>x.disabled=false);
-   controller=null;
-  }}
+   $('child-helper-status').textContent='Leksehjelperen kunne ikke svare. Prøv igjen eller spør en voksen.';state('encouraging');
+  }}finally{if(controller===ctrl){controller=null;controls();if(turns&&document.activeElement===document.body)$('child-helper-result').focus({preventScroll:true});}}
  });
 }
 export function openChildHelper(item,grade,companion=null){
  if(!item?.text)return;
- focused=document.activeElement;
+ reset();focused=document.activeElement;
  active={text:String(item.text).slice(0,700),
   subject:String(item.subject||'').slice(0,80),
   grade:String(grade||'').slice(0,3)};
@@ -63,6 +86,7 @@ export function openChildHelper(item,grade,companion=null){
  $('child-helper-task').textContent=active.text;
  $('child-helper-result').textContent='Velg om du vil ha en forklaring eller et hint.';
  $('child-helper-status').textContent='';
+ controls();state('idle');
  $('child-helper').showModal();
  $('child-helper').querySelector('[data-child-help]')?.focus();
 }

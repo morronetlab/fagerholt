@@ -112,13 +112,23 @@
    <div id="child-helper-companion" class="child-helper-companion" hidden><img id="child-helper-portrait" alt="" width="88" height="88"><div><strong>Skolekompisen</strong><p id="child-helper-intro"></p><small>AI-leksehjelp</small></div></div>
    <p id="child-helper-task" class="child-helper-task"></p>
    <p>Velg en forklaring eller et hint. Du skal løse oppgaven selv.</p>
-   <div class="child-helper-actions">
+   <div class="child-helper-actions" id="child-helper-initial">
     <button type="button" data-child-help="explain" class="child-outline sk-action sk-action--utility">💡 Forklar oppgaven</button>
     <button type="button" data-child-help="hint" class="child-outline sk-action sk-action--utility">🧩 Gi meg et hint</button>
    </div>
    <p id="child-helper-status" role="status" aria-live="polite"></p>
-   <div id="child-helper-result" class="child-helper-result"></div>
-   <p class="child-local-note">AI kan ta feil. Ikke oppgi navn eller private opplysninger.</p>
+   <div id="child-helper-history" class="child-helper-history" aria-label="Tidligere hjelp"></div>
+   <div id="child-helper-result" class="child-helper-result" tabindex="-1" aria-live="polite"></div>
+   <div id="child-helper-followup" class="child-helper-actions child-helper-followup" hidden>
+    <button type="button" data-child-help="simpler" class="child-outline sk-action sk-action--utility">Forklar enklere</button>
+    <button type="button" data-child-help="next" class="child-outline sk-action sk-action--utility">Et lite hint til</button>
+    <button type="button" data-child-help="stuck" class="child-outline sk-action sk-action--utility">Jeg står fast</button>
+    <button type="button" data-child-help="tried" class="child-outline sk-action sk-action--utility">Jeg har prøvd</button>
+    <button type="button" data-child-help="self" class="child-outline sk-action sk-action--utility">Jeg vil prøve selv</button>
+    <button type="button" data-child-help="understood" class="child-outline sk-action sk-action--utility">Jeg har forstått</button>
+   </div>
+   <p id="child-helper-limit" hidden>Ta en pause fra AI-hjelpen og prøv selv, eller spør en voksen.</p>
+   <p class="child-local-note">AI kan ta feil. Samtalen lagres ikke i Skoleuka og forsvinner når du lukker vinduet. Ikke oppgi private opplysninger. Hjelpen er frivillig.</p>
   </dialog>
   <p class="child-source" id="child-source"></p>
   <div class="child-footer-actions">
