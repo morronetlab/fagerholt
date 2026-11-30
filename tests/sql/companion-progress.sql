@@ -85,13 +85,13 @@ begin
  if (result->>'xp')::int<>12 then raise exception 'Undo removed earned XP';end if;
 end;$$;
 reset role;
-do $ begin
+do $$ begin
  if has_function_privilege('authenticated','public.claim_child_companion_bonus(uuid,uuid,uuid,integer,integer,text)','EXECUTE')
  or has_function_privilege('anon','public.claim_child_companion_bonus(uuid,uuid,uuid,integer,integer,text)','EXECUTE')
  then raise exception 'Unexpected bonus client grant'; end if;
-end;$;
+end;$$;
 set role service_role;
-do $
+do $$
 declare
  c uuid:='00000000-0000-4000-8000-000000000001';
  sibling uuid:='00000000-0000-4000-8000-000000000002';
@@ -130,7 +130,7 @@ begin
   perform public.claim_child_companion_bonus(sibling,f,d1,y,w,'en');
   raise exception 'Cross-child accepted' using errcode='P9999';
  exception when sqlstate 'P0001' then null;end;
-end;$;
+end;$$;
 reset role;
 delete from public.children where id='00000000-0000-4000-8000-000000000001';
 do $$begin

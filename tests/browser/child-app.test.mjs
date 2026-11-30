@@ -612,7 +612,7 @@ test('Illustrated destinations navigate all five days and toggle the original ch
   const stop=host.locator('[data-adventure-day="'+i+'"]');
   await stop.click();
   assert.equal(await stop.getAttribute('aria-pressed'),'true');
-  assert.equal(await host.locator('.adventure-destination-scene').count(),1);
+  assert.equal(await host.locator('.adventure-destination-banner .adventure-destination-scene').count(),1);
  }
  const task=host.locator('[data-adventure-mission^="homework:"]').first();
  await task.click();await page.waitForFunction(()=>document.querySelector('[data-adventure-mission^="homework:"]')?.getAttribute('aria-disabled')==='false');
