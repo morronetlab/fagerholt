@@ -1,0 +1,1 @@
+48 individual transparent WebP images, 384x384, named birk-01.webp through birk-12.webp and similarly luna, flamme, pixel. Upload the prepared individual images here (not the review sheets). CI intentionally fails if assets are absent or duplicated. Only the current stage is loaded; service worker caches assets when requested.

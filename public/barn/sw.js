@@ -1,5 +1,5 @@
 /** Cache ONLY public app shell files. Never cache sessions, school APIs or private responses. */
-const CACHE='skoleuka-child-shell-v23';
+const CACHE='skoleuka-child-shell-v24';
 const FILES=['/barn/','/barn/index.html','/barn/child.css','/barn/child.mjs',
  '/barn/child-adventure.css','/barn/child-adventure.mjs','/barn/child-adventure-core.mjs','/barn/companion-art.mjs','/barn/companion-evolution-art.mjs','/barn/adventure-art.mjs','/barn/companion-bonus-core.mjs','/barn/companion-characters.mjs','/barn/companion-feedback.mjs',
  '/barn/content-categories.css','/shared/content-categories.mjs',
@@ -25,7 +25,8 @@ self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET'||url.origin!==self.location.origin)return;
  // Pairing credentials, all API responses and document requests must be network-only.
  if(url.search||url.pathname.startsWith('/api/')||url.pathname.startsWith('/.netlify/'))return;
- if(!FILES.includes(url.pathname))return;
+ const avatar=/^\/barn\/avatar-assets\/(birk|luna|flamme|pixel)-(0[1-9]|1[0-2])\.webp$/.test(url.pathname);
+ if(!FILES.includes(url.pathname)&&!avatar)return;
  event.respondWith(fetch(event.request).then(async response=>{
   if(response.ok){const cache=await caches.open(CACHE);await cache.put(event.request,response.clone());}
   return response;
