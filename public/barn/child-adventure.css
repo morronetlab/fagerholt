@@ -250,3 +250,20 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 @keyframes companion-evolve{0%{opacity:.25;transform:scale(.67);filter:brightness(1.4)}55%{opacity:1;transform:scale(1.07);filter:brightness(1.12)}100%{opacity:1;transform:scale(1);filter:none}}
 @keyframes companion-evolve-light{0%,100%{box-shadow:none}45%{box-shadow:inset 0 0 25px #ffe0a0,0 0 15px #f2cc72}}
 @media(prefers-reduced-motion:reduce){#companion-launcher[data-feedback=level] .birk-character,#companion-launcher[data-feedback=both] .birk-character,.companion-evolution .companion-portrait,.companion-evolution .birk-character{animation:none!important}}
+
+/* Transparent launcher: the character itself is the visual button. */
+#child-app #companion-launcher.companion-launcher{width:76px;height:76px;min-width:44px;min-height:44px;padding:1px;border:0;background:transparent;box-shadow:none;overflow:visible;border-radius:16px;--sk-intent-bg:transparent;--sk-intent-border:transparent}
+#child-app #companion-launcher.companion-launcher:hover{background:transparent;border:0;box-shadow:none}
+#child-app #companion-launcher.companion-launcher[hidden]{display:none}
+#companion-launcher .adventure-mascot{width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 2px 2px #233a3550)}
+#child-app #companion-launcher[data-feedback=level],#child-app #companion-launcher[data-feedback=both],#child-app #companion-launcher[data-feedback=reward],#child-app #companion-launcher[data-feedback=quiz],#child-app #companion-launcher[data-feedback=finale]{animation:none}
+#companion-launcher[data-feedback=level] .adventure-mascot,#companion-launcher[data-feedback=both] .adventure-mascot,#companion-launcher[data-feedback=reward] .adventure-mascot,#companion-launcher[data-feedback=quiz] .adventure-mascot,#companion-launcher[data-feedback=finale] .adventure-mascot{animation:sticky-avatar-light .9s ease-out both}
+@keyframes sticky-avatar-light{0%,100%{filter:drop-shadow(0 2px 2px #233a3550)}45%{filter:drop-shadow(0 0 7px #e9bc4b) drop-shadow(0 0 4px #ffe4a1)}}
+@media(max-width:650px){#child-app #companion-launcher.companion-launcher{width:68px;height:68px}}
+@media(prefers-reduced-motion:reduce){#companion-launcher[data-feedback] .adventure-mascot{animation:none!important}}
+.companion-demo-xp{display:grid;gap:8px;margin:12px 0;padding:10px;border:1px dashed #d5ad60;border-radius:12px;background:#fff7e4;color:#684b18}
+.companion-demo-xp strong,.companion-demo-xp small{display:block;line-height:1.45}
+.companion-demo-xp small{font-size:11px}
+.companion-demo-xp-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#child-app .companion-demo-xp-actions button{min-width:0;min-height:44px;padding:6px 4px;white-space:normal;font-size:12px}
+@container(max-width:330px){.companion-demo-xp-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.companion-demo-xp-actions button:last-child{grid-column:1/-1}}
