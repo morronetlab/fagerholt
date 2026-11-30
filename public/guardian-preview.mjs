@@ -27,10 +27,10 @@ export function initGuardianPreview({getCloud,getCalendar}){
   const current=()=>controller===request&&dialog?.open&&getCloud()?.familyId===owner;
   dialog=document.createElement('dialog');dialog.className='guardian-preview-dialog';
   dialog.setAttribute('aria-labelledby','guardian-preview-heading');
-  dialog.innerHTML='<div class="guardian-preview-banner"><div><h2 id="guardian-preview-heading">Demomodus</h2>'+
+  dialog.innerHTML='<div class="guardian-preview-banner"><div class="guardian-preview-copy"><h2 id="guardian-preview-heading">Demomodus</h2>'+
    '<p data-preview-description></p></div><div class="guardian-preview-actions">'+
    '<button type="button" class="sk-action sk-action--utility" data-preview-reset disabled>Nullstill demo</button>'+
-   '<button type="button" class="sk-action sk-action--close" data-preview-close>Avslutt demo</button></div></div>'+
+   '<button type="button" class="sk-action sk-action--navigate" data-preview-close>Avslutt demo</button></div></div>'+
    '<p role="status" data-preview-status>Henter en kopi av ukeplanen og progresjonen …</p>'+
    '<div class="guardian-preview-frame" data-preview-frame></div>';
   dialog.querySelector('[data-preview-description]').textContent='Du tester som '+profile.name+

@@ -149,3 +149,11 @@ dialog.child-helper::backdrop{background:#0b3526a8}
 .child-sync-note{font-size:12px;font-weight:750;color:#416e5a;line-height:1.5;margin:14px 0 8px}
 #child-import-homework{font-size:12px;min-height:42px;margin:5px 0 8px}
 .child-homework-item input:disabled{opacity:.45;cursor:wait}
+
+/* Keep the demo-only control compact; the parent dialog owns the persistent banner. */
+.child-demo-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;box-sizing:border-box;padding:9px 12px;margin:0 0 12px;border:1px solid #d6e5d5;border-radius:12px;background:#f5faf4;color:#285b41}
+.child-demo-toolbar>div{display:flex;flex-direction:column;min-width:0;gap:2px}
+.child-demo-toolbar strong{font-size:13px;line-height:1.35}
+.child-demo-toolbar span{font-size:12px;line-height:1.35}
+.child-demo-toolbar button{min-height:44px;white-space:nowrap}
+@media(max-width:360px){.child-demo-toolbar{gap:6px}.child-demo-toolbar button{width:100%}}

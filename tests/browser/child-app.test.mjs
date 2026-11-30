@@ -1,6 +1,7 @@
 /** Mock-isolated child app tests; optionally run in WebKit and Firefox in CI. */
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {chromium,firefox,webkit} from 'playwright';
 import {startStaticServer} from './static-server.mjs';
 import {taskFingerprint} from '../../public/shared/task-fingerprint.mjs';
@@ -441,8 +442,12 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
   })});
  });
  await page.route('**/api/homework-helper',route=>{helperRequests.push(route.request().method());return route.abort();});
+ // Use the production stylesheet cascade, including action-system.css.
+ const parentHTML=readFileSync(new URL('../../public/index.html',import.meta.url),'utf8');
+ const styles=parentHTML.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g).join('');
  await page.route('**/demo-test-host',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:
-  '<!doctype html><html lang="nb"><head><meta charset="utf-8"><link rel="stylesheet" href="/family-look.css"></head><body><button type="button" id="open-demo">Forhåndsvis barneappen</button></body></html>'}));
+  '<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+styles+
+  '</head><body><button type="button" id="open-demo">Forhåndsvis barneappen</button></body></html>'}));
  await page.goto(server.baseURL+'/demo-test-host');
  await page.evaluate(async({child,plan})=>{
   const {initGuardianPreview}=await import('/guardian-preview.mjs');
@@ -455,6 +460,29 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await page.getByRole('button',{name:'Forhåndsvis barneappen',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Demomodus'});
  await dialog.waitFor();
+ for(const width of [1064,768,390,320]){
+  await page.setViewportSize({width,height:790});
+  const geometry=await dialog.evaluate(el=>{
+   const banner=el.querySelector('.guardian-preview-banner'),actions=el.querySelector('.guardian-preview-actions');
+   const buttons=[...actions.querySelectorAll('button')];
+   const bounds=banner.getBoundingClientRect();
+   return {width:bounds.width,scrollWidth:banner.scrollWidth,clientWidth:banner.clientWidth,
+    buttons:buttons.map(b=>{const r=b.getBoundingClientRect(),s=getComputedStyle(b);return {
+     width:r.width,height:r.height,left:r.left,right:r.right,top:r.top,
+     textFits:b.scrollWidth<=b.clientWidth,whiteSpace:s.whiteSpace,
+     background:s.backgroundColor,color:s.color};}),left:bounds.left,right:bounds.right,
+     copyBottom:el.querySelector('.guardian-preview-copy').getBoundingClientRect().bottom};
+  });
+  assert.ok(geometry.scrollWidth<=geometry.clientWidth+1,'Toolbar must not overflow at '+width);
+  for(const b of geometry.buttons){
+   assert.ok(b.width>=90&&b.height>=44,'Text button must be full-size at '+width);
+   assert.ok(b.left>=geometry.left-1&&b.right<=geometry.right+1,'Button must remain inside banner at '+width);
+   assert.ok(b.textFits&&b.whiteSpace==='nowrap','Label must fit on one line at '+width);
+   if(width<=700)assert.ok(b.top>=geometry.copyBottom,'Mobile actions must be below copy');
+  }
+  assert.notEqual(geometry.buttons[0].background,geometry.buttons[1].background,'Close action is visually primary');
+ }
+ await page.setViewportSize({width:390,height:790});
  const demo=page.frameLocator('iframe');
  await demo.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  await demo.locator('#child-adventure').getByRole('button',{name:'Prøv',exact:true}).click();
