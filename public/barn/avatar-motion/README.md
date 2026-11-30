@@ -1,0 +1,1 @@
+Upload the eight individual animated WebP assets from skoleuka-avatar-motion-8.zip here. Do not overwrite avatar-assets. Each file is 384x384, transparent with six frames. CI refuses missing/invalid clips.

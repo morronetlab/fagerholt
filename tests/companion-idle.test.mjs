@@ -25,3 +25,27 @@ test('Guardian preview uses the current clip without discarding scene growth',()
 test('All clips have generous early lift and a neutral resting phase',()=>{
  for(const id of IDLE_CLIPS){const line=css.split('\n').find(l=>l.startsWith('@keyframes companion-idle-'+id+'{'));const match=line.match(/28%\{transform:translate\([\d.]+px,-([\d.]+)px\)\}/);assert.ok(match&&Number(match[1])>=30,id+' needs sufficient lift at the designed peak');assert.match(line,/0%,5%,65%,100%\{transform:none\}/);}
 });
+
+import {FRAME_CLIPS,frameMotionPath} from '../public/barn/companion-frame-motion.mjs';
+test('Reviewed frame animations are distinct, transparent, animated WebP files',()=>{
+ const seen=new Set();
+ for(const id of FRAME_CLIPS){
+  const path=frameMotionPath(id),b=readFileSync(new URL('../public'+path,import.meta.url));
+  assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
+  let frames=0,animated=false,alpha=false;
+  for(let off=12;off+8<=b.length;){
+   const tag=b.toString('ascii',off,off+4),size=b.readUInt32LE(off+4);
+   assert.ok(off+8+size<=b.length);
+   if(tag==='VP8X'){animated=Boolean(b[off+8]&2);alpha=Boolean(b[off+8]&16);}
+   if(tag==='ANMF')frames++;
+   off+=8+size+(size%2);
+  }
+  assert.ok(animated&&alpha&&frames>=6,id+' must be a transparent animation');
+  seen.add(b.toString('base64'));
+  const [figure,n]=id.split('-');
+  assert.match(evolvedCharacterArt(figure,'scarf',Number(n),'sticky'),new RegExp('data-frame-clip="'+id+'"'));
+  assert.doesNotMatch(evolvedCharacterArt(figure,'scarf',Number(n)),/data-frame-clip/);
+ }
+ assert.equal(seen.size,FRAME_CLIPS.length);
+ assert.equal(frameMotionPath('luna-01'),null);assert.equal(frameMotionPath('../secret'),null);
+});

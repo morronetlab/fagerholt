@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {chromium,firefox,webkit} from 'playwright';
 import {startStaticServer} from './static-server.mjs';
 import {measureIdleLift} from './companion-motion-helpers.mjs';
+import {frameMotionPath} from '../../public/barn/companion-frame-motion.mjs';
 import {taskFingerprint} from '../../public/shared/task-fingerprint.mjs';
 const engine={chromium,firefox,webkit}[process.env.QA_BROWSER||'chromium'];
 if(!engine)throw Error('Unsupported QA_BROWSER');
@@ -578,9 +579,12 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  assert.match(await demo.locator('#child-adventure').innerText(),/Nivå 12 · 1750 XP/);
  assert.equal(await demo.locator('#companion-launcher svg').getAttribute('data-idle-clip'),'birk-12');
  const portraitMotion=demo.locator('.companion-portrait .companion-idle-motion');
- assert.equal(await portraitMotion.evaluate(el=>getComputedStyle(el).animationName),'companion-idle-birk-12');
+ await demo.locator('.companion-portrait svg[data-frame-playing=true]').waitFor();
+ assert.equal(await portraitMotion.evaluate(el=>getComputedStyle(el).animationName),'none');
+ assert.equal(await demo.locator('.companion-portrait img.companion-frame-image').getAttribute('src'),'/barn/avatar-motion/birk-12.webp');
  const motion=demo.locator('#companion-motion-toggle');await motion.click();assert.equal(await motion.getAttribute('aria-pressed'),'false');
  assert.equal(await portraitMotion.evaluate(el=>getComputedStyle(el).animationName),'none');
+ assert.equal(await demo.locator('.companion-portrait img.companion-frame-image').getAttribute('src'),null);
  assert.equal(await xpPanel.locator('button:disabled').count(),3);
  await demo.locator('#companion-dialog-close').click();
  await demo.locator('[data-child-quiz-language="en"]').click();
@@ -840,16 +844,24 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   // Wait for confirmed initial sync and any higher-priority feedback to settle.
   await page.waitForFunction(()=>document.querySelector('#child-adventure .adventure-card')?.dataset.companionBusy==='false');
   await page.waitForFunction(()=>!document.hidden&&!document.querySelector('#companion-launcher')?.hasAttribute('data-feedback'));
+  if(frameMotionPath(clip)){
+   await launcher.locator('svg[data-frame-playing=true]').waitFor();
+   assert.equal(await launcher.locator('img.companion-frame-image').getAttribute('src'),frameMotionPath(clip));
+   assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationName),'none');
+  }else{
   await page.waitForFunction(id=>{const el=document.querySelector('#companion-launcher .companion-idle-motion');return el&&getComputedStyle(el).animationName==='companion-idle-'+id;},clip);
   assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationIterationCount),'infinite');
   // Measure the actual screen-space motion of the artwork, not just a CSS animation name.
   const motion=await launcher.locator('.companion-idle-motion').evaluate(measureIdleLift);
   assert.ok(motion.lift>=5,'Visible lift must be >=5 CSS pixels: '+JSON.stringify({clip,...motion}));
   assert.ok(motion.returnOffset<1,'Loop must return to resting position: '+JSON.stringify({clip,...motion}));
+  }
   await launcher.click();assert.equal(await host.locator('[data-demo-xp]').count(),0);
+  if(frameMotionPath(clip))assert.equal(await launcher.locator('img.companion-frame-image').getAttribute('src'),null);
   assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationName),'none');
   const toggle=page.locator('#companion-motion-toggle');await toggle.click();assert.equal(await toggle.getAttribute('aria-pressed'),'false');
   await page.locator('#companion-dialog-close').click();assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationName),'none');
+  if(frameMotionPath(clip))assert.equal(await launcher.locator('img.companion-frame-image').getAttribute('src'),null);
   await launcher.click();await toggle.click();assert.equal(await toggle.getAttribute('aria-pressed'),'true');
   assert.equal(await host.locator('.companion-portrait [data-companion-level]').getAttribute('data-companion-level'),String(level));
   await host.getByRole('button',{name:'Rommet mitt'}).click();

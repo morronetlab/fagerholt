@@ -6,6 +6,7 @@ import {wardrobe,characterArt,characterLandscape,characterRoom,accessoryArt} fro
 import {characters,figureFor,validFigure} from './companion-characters.mjs';
 import {createCompanionFeedback} from './companion-feedback.mjs';
 import {fitStickyCharacter} from './companion-evolution-art.mjs';
+import {syncFrameMotion} from './companion-frame-motion.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
@@ -23,6 +24,9 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const enabled=Boolean(chosen&&motionAllowed&&!motionQuery.matches&&!document.hidden);
   host.dataset.demoIdleEnabled=String(demo&&enabled&&Boolean(dialog?.open));
   if(launcher)launcher.dataset.idleEnabled=String(enabled);
+  const typing=Boolean(document.activeElement?.matches?.('input:not([type=checkbox])'));
+  syncFrameMotion(launcher,enabled&&!dialog?.open&&!typing&&!launcher?.hasAttribute('data-feedback'));
+  syncFrameMotion(host,demo&&enabled&&Boolean(dialog?.open)&&!launcher?.hasAttribute('data-feedback'));
   if(motionToggle){motionToggle.hidden=!chosen;motionToggle.disabled=motionQuery.matches;
    motionToggle.setAttribute('aria-pressed',String(motionAllowed&&!motionQuery.matches));
    motionToggle.textContent=motionQuery.matches?'Redusert bevegelse':motionAllowed?'Animasjon: på':'Animasjon: av';}
@@ -34,9 +38,11 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   updateMotion();
  });
  document.addEventListener('visibilitychange',updateMotion);
+ document.addEventListener('focusin',updateMotion);
+ document.addEventListener('focusout',()=>queueMicrotask(updateMotion));
  if(motionQuery.addEventListener)motionQuery.addEventListener('change',updateMotion);else motionQuery.addListener?.(updateMotion);
  let launcherKey='',nameDraft='',demoTestXP=0;
- const stickyFeedback=createCompanionFeedback({launcher,live:document.getElementById('companion-feedback-live'),dialogStatus:document.getElementById('companion-feedback-dialog')});
+ const stickyFeedback=createCompanionFeedback({launcher,live:document.getElementById('companion-feedback-live'),dialogStatus:document.getElementById('companion-feedback-dialog'),onChange:updateMotion});
  function celebrate(kind){if(prefs?.enabled&&last?.child)stickyFeedback.show(kind);}
  function close(){if(dialog?.open)dialog.close();}
  launcher?.addEventListener('click',()=>{if(dialog&&!dialog.open){dialog.showModal();launcher.setAttribute('aria-expanded','true');updateMotion();}});
@@ -135,6 +141,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   host.innerHTML='<div data-companion-theme="'+character.id+'" data-companion-busy="'+Boolean(input.companionBusy)+'" class="adventure-card'+(gained||changedAccessory||newUnlock?' companion-celebrate':'')+(levelUp?' companion-evolution':'')+'">'+'<div class="adventure-tabs"><button type="button" class="child-outline" data-adventure-action="map" aria-pressed="'+(view==='map')+'"><span aria-hidden="true">🗺️ </span>Ukekart</button><button type="button" class="child-outline" data-adventure-action="room" aria-pressed="'+(view==='room')+'"><span aria-hidden="true">🏡 </span>Rommet mitt</button></div>'+'<div class="adventure-header"><div class="companion-hero-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Hei, jeg er '+displayName+'!</h2><p>'+message+'</p>'+level+'</div><div class="companion-portrait">'+portrait()+(feedback?'<span class="companion-feedback" role="status">'+feedback+'</span>':'')+'</div></div>'+demoControls+
    (model?'<div class="adventure-meter"><div class="companion-week-line"><strong>🗺️ Ukens eventyr</strong><span>'+model.done+' av '+model.total+' oppdrag</span></div><progress max="100" value="'+percent+'" aria-label="Ukens fullførte oppdrag"></progress></div>':'')+
    (view==='room'?room:map+quizCards+finale)+'</div>';
+  updateMotion();
 
   if(input.companionError)host.insertAdjacentHTML('beforeend','<p role="status" class="adventure-note">'+esc(input.companionError)+'</p>');
   if(input.companionBusy)host.querySelectorAll('[data-adventure-accessory],[data-adventure-action="enable"],[data-adventure-action="disable"]').forEach(b=>b.disabled=true);

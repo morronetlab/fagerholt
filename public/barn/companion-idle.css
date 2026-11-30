@@ -111,3 +111,14 @@ body:has(dialog[open]) #companion-launcher .companion-idle-motion,body:has(dialo
 #child-adventure[data-demo-idle-enabled="true"] .companion-portrait .companion-idle-motion{transform-box:fill-box;transform-origin:center bottom;animation:var(--idle-name,none) var(--idle-duration,5s) ease-in-out infinite}
 #child-adventure[data-demo-idle-enabled="true"] .companion-portrait .companion-idle-effects{animation:companion-idle-particles var(--idle-duration,5s) ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){#child-adventure .companion-portrait .companion-idle-motion,#child-adventure .companion-portrait .companion-idle-effects{animation:none!important}}
+
+/* Native frame clips replace procedural idle movement, never stack with it. */
+svg[data-frame-clip] .companion-idle-motion{animation:none!important}
+.companion-frame-layer{visibility:hidden;pointer-events:none}
+.companion-frame-image{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+svg[data-frame-playing=true] .companion-static-image{visibility:hidden}
+svg[data-frame-playing=true] .companion-frame-layer{visibility:visible}
+@media(prefers-reduced-motion:reduce){
+ svg[data-frame-playing=true] .companion-frame-layer{visibility:hidden}
+ svg[data-frame-playing=true] .companion-static-image{visibility:visible}
+}
