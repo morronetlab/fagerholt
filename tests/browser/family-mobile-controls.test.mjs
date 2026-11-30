@@ -21,8 +21,7 @@ for(const width of [320,390,700]){
   const context=await browser.newContext({viewport:{width,height:800}});
   try{
    const page=await context.newPage();
-   await page.goto(server.baseURL+'/barn/',{waitUntil:'domcontentloaded'});
-   await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+   await page.route('**/family-controls-fixture',route=>route.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="stylesheet" href="/family-mobile.css">
     <link rel="stylesheet" href="/family-mobile-polish.css">
     </head><body class="family-dashboard-active family-cloud-active">
@@ -41,7 +40,8 @@ for(const width of [320,390,700]){
           <button class="family-mobile-more">Mer</button>
         </div></div>
       </section>
-    </main></body></html>`,{waitUntil:'load'});
+    </main></body></html>`}));
+   await page.goto(server.baseURL+'/family-controls-fixture',{waitUntil:'load'});
    const measurements=await page.evaluate(()=>{
     const selectors=['.family-mobile-nav button','#family-mobile-add',
      '#family-mobile-admin-toggle','[data-family-open]','.family-mobile-more'];
