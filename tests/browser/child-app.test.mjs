@@ -29,10 +29,15 @@ const plan={status:'ok',parser:'ai',aiStatus:'ready',year:2026,week:44,
   {category:'norske øveord',text:'skole, sol'}],notices:[]};
 async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false,readReject=false,
  planResponse=plan,planHttpStatus=200,standalone=false,transferCookie=false,
- childHttpStatus=200,sharedCompanion=null,saveGate=null,packReject=false,sharedRoom=null}={}){
+ childHttpStatus=200,sharedCompanion=null,saveGate=null,packReject=false,sharedRoom=null,mockLocalVoice=false}={}){
  const context=await browser.newContext({viewport:{width:390,height:790},locale:'nb-NO',timezoneId:'Europe/Oslo',serviceWorkers:'block'});
  t.after(()=>context.close());
  const page=await context.newPage(),errors=[];
+ if(mockLocalVoice)await page.addInitScript(()=>{
+  window.__voiceEvents=[];
+  Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(text){this.text=text;}}});
+  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[{name:'Local NB',lang:'nb-NO',localService:true,default:true}],speak:u=>window.__voiceEvents.push(['speak',u.text,u.rate,u.pitch]),cancel:()=>window.__voiceEvents.push(['cancel']),addEventListener:()=>{}}});
+ });
  if(standalone)await page.addInitScript(()=>
   Object.defineProperty(navigator,'standalone',{value:true,configurable:true}));
  page.on('pageerror',e=>errors.push(e.message));
@@ -964,4 +969,15 @@ test('Homework companion reactions respect reduced motion and do not award progr
  await dialog.locator('#child-helper-result').getByText('Finn nøkkelord i oppgaven.').waitFor();assert.equal(await dialog.getAttribute('data-helper-state'),'explaining');
  await dialog.locator('[data-child-help="stuck"]').click();await page.waitForFunction(()=>document.querySelector('#child-helper').dataset.helperState==='encouraging');
  await dialog.locator('[data-child-help="understood"]').click();assert.equal(await dialog.getAttribute('data-helper-state'),'celebrating');assert.equal(requests,2);assert.equal(sharedCompanion.profile.xp,0);assert.equal(calls.filter(x=>x.body?.action==='companion-bonus').length,0);assert.deepEqual(errors,[]);
+});
+
+test('Homework read aloud is opt-in and stops when dialog closes',async t=>{
+ const {page,errors}=await open(t,'?pair='+pair,{mockLocalVoice:true});let requests=0;
+ await page.route('**/api/homework-helper',route=>{requests++;return route.fulfill({contentType:'application/json',body:JSON.stringify({help:'Finn et nøkkelord.'})});});
+ await page.locator('#child-homework [data-child-help-task="1"]').click();assert.equal(await page.locator('#child-helper-voice').isVisible(),false);
+ await page.locator('[data-child-help="hint"]').click();await page.locator('#child-helper-result').getByText('Finn et nøkkelord.').waitFor();
+ assert.deepEqual(await page.evaluate(()=>window.__voiceEvents),[]);
+ await page.locator('#child-helper-read').click();assert.equal(await page.locator('#child-helper').getAttribute('data-helper-speaking'),'true');
+ assert.equal((await page.evaluate(()=>window.__voiceEvents))[0][1],'Finn et nøkkelord.');
+ await page.locator('#child-helper-close').click();assert.deepEqual((await page.evaluate(()=>window.__voiceEvents)).at(-1),['cancel']);assert.equal(requests,1);assert.deepEqual(errors,[]);
 });

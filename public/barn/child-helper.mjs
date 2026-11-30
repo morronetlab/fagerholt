@@ -4,6 +4,7 @@
 import {figureFor,validFigure} from './companion-characters.mjs';
 import {avatarAssetPath} from './companion-evolution-art.mjs';
 import {companionLevel} from './child-adventure-core.mjs';
+import {createHelperVoice} from './child-helper-voice.mjs';
 const $=id=>document.getElementById(id);
 // Ephemeral, task-specific guided dialog. No child free text or conversation storage.
 const MAX_TURNS=5;
@@ -11,7 +12,16 @@ const choices=Object.freeze({explain:'Forklar oppgaven',hint:'Gi meg et hint',si
 const demoReplies=Object.freeze({explain:'Les oppgaven rolig og del den opp i mindre steg.',hint:'Prøv å finne nøkkelordene i oppgaven.',simpler:'Finn én ting oppgaven ber deg om å gjøre.',next:'Tenk på hva du allerede vet om dette.',stuck:'Det er greit å stå fast. Prøv å finne ett ord du kjenner, eller spør en voksen.',tried:'Hva vet du allerede, og hva gjenstår? Prøv å forklare det for deg selv.'});
 let active=null,controller=null,focused=null,turns=0,previous='',finished=false;
 const reactions=Object.freeze({idle:['Klar til å hjelpe','📚'],listening:['Velg hvordan jeg kan hjelpe','👂'],thinking:['Tenker …','💭'],explaining:['Her er et tips','💡'],encouraging:['Prøv ett steg om gangen','🌱'],celebrating:['Fint at du vil prøve selv!','✨']});
-let lastReaction='idle';
+let lastReaction='idle',voice=null,voiceState='idle';
+function updateVoice(){
+ const row=$('child-helper-voice'),play=$('child-helper-read'),stop=$('child-helper-stop');
+ row.hidden=!active||turns===0;
+ const available=voice?.available()===true;
+ play.disabled=!available||Boolean(controller)||voiceState==='speaking';
+ stop.hidden=voiceState!=='speaking';
+ $('child-helper-voice-status').textContent=voiceState==='speaking'?'Leser opp …':voiceState==='error'?'Kunne ikke lese opp. Du kan lese teksten selv.':!available?'Ingen lokal norsk stemme tilgjengelig på denne enheten.':'';
+ $('child-helper').dataset.helperSpeaking=String(voiceState==='speaking');
+}
 const state=value=>{
  const dialog=$('child-helper'),[label,icon]=reactions[value]||reactions.idle;
  lastReaction=value;
@@ -24,9 +34,10 @@ function controls(busy=false){
  follow.hidden=turns===0||finished;
  $('child-helper').querySelectorAll('[data-child-help]').forEach(b=>{b.disabled=busy||finished||(turns>=MAX_TURNS&&!['self','understood'].includes(b.dataset.childHelp));});
  $('child-helper-limit').hidden=turns<MAX_TURNS||finished;
+ updateVoice();
 }
 function reset(){
- controller?.abort();controller=null;active=null;turns=0;previous='';finished=false;
+ voice?.stop();voiceState='idle';controller?.abort();controller=null;active=null;turns=0;previous='';finished=false;
  $('child-helper-history').replaceChildren();$('child-helper-result').textContent='';$('child-helper-status').textContent='';
  controls();state('idle');
 }
@@ -38,6 +49,12 @@ function bubble(role,message){
  const node=document.createElement('p');node.className='child-helper-bubble child-helper-bubble--'+role;node.textContent=message;$('child-helper-history').append(node);
 }
 export function initChildHelper({demo=false}={}){
+ voice=createHelperVoice({onState:value=>{voiceState=value;updateVoice();}});
+ $('child-helper-read').addEventListener('click',()=>{if(active&&turns&&!controller&&voice.available())voice.speak($('child-helper-result').textContent,active.figure,active.grade);});
+ $('child-helper-stop').addEventListener('click',()=>voice.stop());
+ globalThis.speechSynthesis?.addEventListener?.('voiceschanged',updateVoice);
+ window.addEventListener('pagehide',()=>voice.stop());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)voice.stop();});
  $('child-helper-close').addEventListener('click',close);
  const dialog=$('child-helper');
  // A focused choice represents readiness to listen, not surveillance or evaluation.
@@ -53,6 +70,7 @@ export function initChildHelper({demo=false}={}){
  $('child-helper').addEventListener('click',async event=>{
   const button=event.target.closest('[data-child-help]');if(!button||!active||button.disabled||controller||finished)return;
   const choice=button.dataset.childHelp;
+  voice?.stop();
   if(['self','understood'].includes(choice)){
    if(!turns)return;
    if(previous)bubble('ai',previous); // Preserve last explanation in the transcript.

@@ -197,3 +197,13 @@ dialog.child-helper::backdrop{background:#0b3526a8}
 @keyframes helper-encourage{0%,100%{transform:scale(1)}45%{transform:scale(1.06) rotate(-3deg)}}
 @keyframes helper-celebrate{0%,100%{transform:translateY(0)}35%{transform:translateY(-8px) rotate(-4deg)}65%{transform:translateY(-3px) rotate(3deg)}}
 @media(prefers-reduced-motion:reduce){.child-helper-avatar-stage img{animation:none!important;transition:none!important;transform:none!important}}
+
+/* Optional, local text-to-speech. */
+.child-helper-voice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.child-helper-voice[hidden],.child-helper-voice button[hidden]{display:none!important}
+.child-helper-voice button{min-height:44px;white-space:normal}
+.child-helper-voice small{font-size:12px;color:#496c57;flex-basis:100%}
+.child-helper-voice small:empty{display:none}
+[data-helper-speaking=true] .child-helper-avatar-stage img{animation:helper-speak 1s ease-in-out infinite}
+@keyframes helper-speak{0%,100%{transform:scale(1)}50%{transform:scale(1.035) translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){[data-helper-speaking=true] .child-helper-avatar-stage img{animation:none!important}}
