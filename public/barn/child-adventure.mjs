@@ -1,20 +1,19 @@
 import {adventureProgress,readAdventurePrefs,saveAdventurePrefs,unlockAdventureDecor,companionLevel,missionXP} from './child-adventure-core.mjs';
 
-const places=['Skogshytta','Den magiske broen','Krystallgrotten','Fossen','Skattkisten'];
-const symbols=['🏡','🌉','💎','🌊','🏆'];
+import {destinations,destinationIcon,adventureLandscape,destinationScene} from './adventure-art.mjs';
 import {wardrobe,birkArt,forestArt,roomArt,accessoryArt} from './companion-art.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
-export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{}}){
+export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{}}){
  if(!host)return {render(){}}; // Older cached app shells must continue to work.
- let last=null,prefs=null,view='map',demoXP=0,demoSeen=new Set(),lastXP=null,lastAccessory=null,lastUnlocked=null;
+ let last=null,prefs=null,view='map',demoXP=0,demoSeen=new Set(),lastXP=null,lastAccessory=null,lastUnlocked=null,undatedOpen=false;
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
  function render(input){
-  if(!input?.child){host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;return;}
+  if(!input?.child){host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;return;}
   if(last?.child?.id!==input.child.id){
-   prefs=readAdventurePrefs(store(),input.child.id);view='map';demoSeen=new Set();demoXP=0;lastXP=null;lastAccessory=null;lastUnlocked=null;
+   prefs=readAdventurePrefs(store(),input.child.id);view='map';demoSeen=new Set();demoXP=0;lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;
    if(demo&&input.companion?.exists){prefs={...input.companion};demoXP=input.companion.xp;
     const initial=adventureProgress(input);for(const m of [...(initial?.days.flatMap(d=>d.missions)||[]),...(initial?.undated||[])])if(m.done)demoSeen.add(m.key);}
   }
@@ -37,12 +36,19 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    input.busy?'Vi lagrer avkrysningen.':model.total===0?'Ingen oppdrag registrert. Nyt dagen!':
    model.done===model.total?'Så fint – alle registrerte oppdrag er gjort!':'Vi tar ett oppdrag om gangen.';
   const percent=model?.total?Math.round(model.done/model.total*100):0;
-  const map=model?'<div class="adventure-map" aria-label="Ukens eventyr">'+
-   model.days.map((day,i)=>'<button type="button" data-adventure-day="'+i+'" aria-pressed="'+(i===selected)+'" class="adventure-stop '+(i===selected?'is-selected ':'')+(day.total>0&&day.done===day.total?'is-complete':'')+'"><span class="adventure-node" aria-hidden="true">'+symbols[i]+'</span><span><strong>'+day.day+'</strong><small>'+places[i]+'</small></span><span class="adventure-count">'+(day.closed&&!day.total?'Fri':day.total?day.done+'/'+day.total:'Pause')+'</span></button>').join('')+'</div>'+
-   '<div class="adventure-missions"><h3>'+active.day+' · '+places[selected]+'</h3>'+
-   (active.missions.length?'<ul>'+active.missions.map(m=>'<li><span aria-hidden="true">'+(m.done?'✓':m.kind==='homework'?'📖':'🎒')+'</span><span>'+esc(m.label)+'</span><span class="adventure-sr">'+(m.done?'Fullført':'Ikke fullført')+'</span></li>').join('')+'</ul>':'<p>Ingen oppdrag med denne dagen som frist.</p>')+
-   (model.undated.length?'<p class="adventure-note">'+model.undated.length+' lekser uten oppgitt frist finnes i ukelista.</p>':'')+
-   '<div class="adventure-actions"><button type="button" class="child-outline" data-adventure-action="homework">Vis lekser</button><button type="button" class="child-outline" data-adventure-action="packing">Vis pakkeliste</button></div></div>':'<p class="adventure-note">Eventyret vises når ukeplanen og synkroniseringen er tilgjengelige.</p>';
+  const missionRow=m=>'<li><button type="button" class="adventure-mission-toggle'+(m.done?' is-done':'')+'" data-adventure-mission="'+esc(m.key)+'" role="checkbox" aria-checked="'+m.done+'" aria-disabled="'+Boolean(input.busy)+'"><span class="adventure-mission-check" aria-hidden="true">'+(m.done?'✓':'')+'</span><span class="adventure-mission-copy"><small>'+ (m.kind==='homework'?'📖 Lekse':'🎒 Pakkeliste')+'</small><strong>'+esc(m.label)+'</strong></span><span class="adventure-mission-state" aria-hidden="true">'+(m.done?'Ferdig':'Gjenstår')+'</span></button></li>';
+  const dest=destinations[selected];
+  const map=model?'<div class="adventure-world"><div class="adventure-map-intro"><p class="companion-kicker">UKE '+esc(input.calendar.week)+' · DEN FORTRYLLEDE SKOGEN</p><h3>Velg en destinasjon</h3><p>Trykk på en dag for å se oppdragene dine.</p></div><div class="adventure-map-layout"><div class="adventure-map" role="group" aria-label="Ukens eventyr">'+adventureLandscape()+
+   model.days.map((day,i)=>{
+    const complete=day.total>0&&day.done===day.total;
+    const status=day.closed&&!day.total?'Fri':!day.total?'Ingen oppdrag':complete?'Ferdig · '+day.done+'/'+day.total:day.done+'/'+day.total+' oppdrag';
+    return '<button type="button" data-adventure-day="'+i+'" aria-pressed="'+(i===selected)+'" class="adventure-stop '+(i===selected?'is-selected ':'')+(complete?'is-complete ':'')+(day.closed&&!day.total?'is-free':'')+'"><span class="adventure-node">'+destinationIcon(i)+'</span><span class="adventure-stop-copy"><strong>'+esc(day.day)+'</strong><small>'+destinations[i].short+'</small><span class="adventure-count">'+status+'</span></span></button>';
+   }).join('')+'</div><div class="adventure-missions"><div class="adventure-destination-banner">'+destinationScene(selected)+'</div><div class="adventure-mission-heading"><p class="companion-kicker">'+esc(active.day)+' · DESTINASJON '+(selected+1)+' AV 5</p><h3>'+dest.name+'</h3><p>'+dest.story+'</p><strong class="adventure-day-count">'+(active.total?active.done+' av '+active.total+' oppdrag fullført':active.closed?'Fridag':'Ingen oppdrag med frist i dag')+'</strong></div>'+
+   (active.missions.length?'<ul class="adventure-mission-list" aria-label="Dagens oppdrag">'+active.missions.map(missionRow).join('')+'</ul>':'<p class="adventure-empty-day">'+(active.closed?'Nyt fridagen! Du kan fortsatt se andre dager.':'Ingen oppdrag med denne dagen som frist. Du kan utforske resten av uka.')+'</p>')+
+   (model.undated.length?'<details class="adventure-undated" '+(undatedOpen?'open':'')+'><summary>Ukens lekser uten frist ('+model.undated.filter(m=>m.done).length+'/'+model.undated.length+')</summary><ul class="adventure-mission-list">'+model.undated.map(missionRow).join('')+'</ul></details>':'')+
+   (input.missionError?'<p class="adventure-note" role="status">'+esc(input.missionError)+'</p>':'')+
+   '<div class="adventure-actions"><button type="button" class="child-outline" data-adventure-action="homework">Vis lekser</button><button type="button" class="child-outline" data-adventure-action="packing">Vis pakkeliste</button></div></div></div></div>':'<p class="adventure-note">Eventyret vises når ukeplanen og synkroniseringen er tilgjengelige.</p>';
+
   const next=wardrobe.find(item=>!prefs.unlocked.includes(item.id));
   const room='<div class="adventure-room"><div class="companion-room-heading"><div><p class="companion-kicker">MITT EGET STED</p><h3>Birks skogshytte</h3></div><span class="companion-owned">'+prefs.unlocked.length+' / '+wardrobe.length+' samlet</span></div>'+
    '<div class="adventure-room-scene">'+roomArt()+birkArt(prefs.accessory)+'</div>'+
@@ -55,7 +61,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    '<p class="adventure-note">'+(demo?'Tilbehør og oppdrag gjelder bare denne demoen.':remote?'Tilbehør og XP synkroniseres mellom enhetene.':'Tilbehør lagres lokalt inntil felles progresjon er tilgjengelig.')+'</p></div>';
 
   const focus=document.activeElement?.closest('#child-adventure')?document.activeElement:null;
-  const selector=focus?.dataset.adventureDay!==undefined?'[data-adventure-day="'+focus.dataset.adventureDay+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
+  const selector=focus?.dataset.adventureMission?'[data-adventure-mission="'+CSS.escape(focus.dataset.adventureMission)+'"]':focus?.matches('summary')?'.adventure-undated summary':focus?.dataset.adventureDay!==undefined?'[data-adventure-day="'+focus.dataset.adventureDay+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
   const xp=demo?demoXP:input.companion?.xp;
   const hasXP=Number.isSafeInteger(xp);
   // Observe only settled snapshots: a response can be rendered while saving is still active.
@@ -76,6 +82,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   if(input.companionBusy)host.querySelectorAll('[data-adventure-accessory],[data-adventure-action="enable"],[data-adventure-action="disable"]').forEach(b=>b.disabled=true);
   if(selector)host.querySelector(selector)?.focus({preventScroll:true});
  }
+ host.addEventListener('toggle',e=>{if(e.target.matches?.('.adventure-undated'))undatedOpen=e.target.open;},true);
  host.addEventListener('click',e=>{
   const button=e.target.closest('button');
   if(!button||!last?.child||!prefs)return;
@@ -85,6 +92,11 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   else if(action==='map'||action==='room'){view=action;render(last);}
   else if(action==='homework'||action==='packing')onOpenChecklist(action);
   else if(button.dataset.adventureDay!==undefined)onSelectDay(Number(button.dataset.adventureDay));
+  else if(button.dataset.adventureMission&&!last.busy){
+   const model=adventureProgress(last),selected=Math.min(4,Math.max(0,last.day||0));
+   const mission=[...(model?.days[selected]?.missions||[]),...(model?.undated||[])].find(m=>m.key===button.dataset.adventureMission);
+   if(mission)onToggleMission(mission.key,!mission.done);
+  }
   else if(prefs.unlocked.includes(button.dataset.adventureAccessory)){if(last.companionBusy)return;if(remote){onPrefs({accessory:button.dataset.adventureAccessory});return;}prefs={...prefs,accessory:button.dataset.adventureAccessory};persist();render(last);}
  });
  return {render};

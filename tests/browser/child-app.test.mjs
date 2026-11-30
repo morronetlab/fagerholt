@@ -581,3 +581,44 @@ test('Illustrated companion and wardrobe remain usable at mobile and desktop wid
  assert.equal(await host.locator('[data-adventure-accessory="leaf"]').isDisabled(),true);
  assert.deepEqual(errors,[]);
 });
+
+test('Illustrated destinations navigate all five days and toggle the original checklists',async t=>{
+ const {page,calls,errors,progress,packing}=await open(t,'?pair='+pair);
+ const host=page.locator('#child-adventure');
+ await host.getByRole('button',{name:'Prøv',exact:true}).click();
+ assert.equal(await host.locator('.adventure-landscape').count(),1);
+ for(let i=0;i<5;i++){
+  const stop=host.locator('[data-adventure-day="'+i+'"]');
+  await stop.click();
+  assert.equal(await stop.getAttribute('aria-pressed'),'true');
+  assert.equal(await host.locator('.adventure-destination-scene').count(),1);
+ }
+ const task=host.locator('[data-adventure-mission^="homework:"]').first();
+ await task.click();await page.waitForFunction(()=>document.querySelector('[data-adventure-mission^="homework:"]')?.getAttribute('aria-disabled')==='false');
+ assert.equal(await task.getAttribute('aria-checked'),'true');
+ assert.equal([...progress.values()].filter(Boolean).length,1);
+ assert.equal(await page.locator('#child-homework input:checked').count(),1);
+ await task.click();await page.waitForFunction(()=>document.querySelector('[data-adventure-mission^="homework:"]')?.getAttribute('aria-disabled')==='false');
+ assert.equal(await task.getAttribute('aria-checked'),'false');
+ await host.locator('[data-adventure-day="2"]').click();
+ const bag=host.locator('[data-adventure-mission^="packing:"]').first();
+ await bag.click();await page.waitForFunction(()=>document.querySelector('[data-adventure-mission^="packing:"]')?.getAttribute('aria-disabled')==='false');
+ assert.equal(await bag.getAttribute('aria-checked'),'true');
+ assert.equal([...packing.values()].filter(Boolean).length,1);
+ assert.equal(await page.locator('#child-bag input:checked').count(),1);
+ assert.equal(calls.filter(c=>c.body?.action==='set-progress').length,2);
+ assert.equal(calls.filter(c=>c.body?.action==='set-packing').length,1);
+ for(const width of [320,390,768,1064]){
+  await page.setViewportSize({width,height:790});
+  const bounds=await host.locator('.adventure-map').evaluate(el=>{
+   const box=el.getBoundingClientRect();
+   return {overflow:el.scrollWidth>el.clientWidth+1,buttons:[...el.querySelectorAll('button')].map(b=>{
+    const r=b.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom,inside:r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom};
+   })};
+  });
+  assert.equal(bounds.overflow,false);
+  assert.ok(bounds.buttons.every(b=>b.width>=44&&b.height>=44&&b.inside),'usable map stops at '+width);
+  for(let i=1;i<bounds.buttons.length;i++)assert.ok(bounds.buttons[i].top>=bounds.buttons[i-1].bottom,'stops do not overlap at '+width);
+ }
+ assert.deepEqual(errors,[]);
+});
