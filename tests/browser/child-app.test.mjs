@@ -29,7 +29,7 @@ const plan={status:'ok',parser:'ai',aiStatus:'ready',year:2026,week:44,
   {category:'norske øveord',text:'skole, sol'}],notices:[]};
 async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false,readReject=false,
  planResponse=plan,planHttpStatus=200,standalone=false,transferCookie=false,
- childHttpStatus=200,sharedCompanion=null,saveGate=null,packReject=false}={}){
+ childHttpStatus=200,sharedCompanion=null,saveGate=null,packReject=false,sharedRoom=null}={}){
  const context=await browser.newContext({viewport:{width:390,height:790},locale:'nb-NO',timezoneId:'Europe/Oslo',serviceWorkers:'block'});
  t.after(()=>context.close());
  const page=await context.newPage(),errors=[];
@@ -46,6 +46,8 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
   const url=new URL(route.request().url());
   calls.push({method:route.request().method(),url:url.pathname+url.search,headers:route.request().headers(),body:route.request().postDataJSON?.()});
   const action=route.request().method()==='POST'?route.request().postDataJSON()?.action:null;
+  if(action==='room-claim'&&sharedRoom){assert.equal(route.request().headers().authorization,'Bearer '+session);sharedRoom.items.push({item_id:'2026-w49-a',equipped:false});return route.fulfill({contentType:'application/json',body:JSON.stringify(sharedRoom)});}
+  if(action==='room-equip'&&sharedRoom){const body=route.request().postDataJSON();assert.equal(route.request().headers().authorization,'Bearer '+session);sharedRoom.items.find(i=>i.item_id===body.item).equipped=body.equipped;return route.fulfill({contentType:'application/json',body:JSON.stringify({items:sharedRoom.items})});}
   if(action==='companion-sync'&&sharedCompanion){
    const body=route.request().postDataJSON();
    assert.equal(route.request().headers().authorization,'Bearer '+session);
@@ -110,7 +112,7 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
       repeat_rule:'none',repeat_until:null,start_time:'18:30'},
      {id:'sibling',title:'Søskenaktivitet',child_id:'other-child',occurs_on:'2026-10-28',
       repeat_rule:'none',repeat_until:null,start_time:'19:00'}
-    ],expiresAt:'2027-01-01T00:00:00Z',companion:sharedCompanion?.profile};
+    ],expiresAt:'2027-01-01T00:00:00Z',companion:sharedCompanion?.profile,room:sharedRoom||undefined};
   return route.fulfill({status:isRedeem&&!redeem?410:200,contentType:'application/json',
    body:JSON.stringify(data)});
  });
@@ -879,4 +881,19 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   assert.deepEqual(errors,[]);
   await page.close();
  }
+});
+
+test('New room collection claims server-confirmed rewards, equips and unequips without changing avatar',async t=>{
+ const sharedRoom={year:2026,week:49,items:[{item_id:'legacy-scarf',equipped:false}]};
+ const sharedCompanion={profile:{exists:true,enabled:true,figure:'luna',accessory:'scarf',unlocked:['scarf'],xp:0},earned:new Set()};
+ const {page,errors,calls}=await open(t,'?pair='+pair,{sharedCompanion,sharedRoom});
+ const launcher=page.locator('#companion-launcher'),host=page.locator('#child-adventure');
+ await launcher.locator('[data-companion-figure="luna"]').waitFor();await launcher.click();await host.getByRole('button',{name:'Rommet mitt'}).click();
+ assert.equal(await host.getByText('Garderoben',{exact:true}).count(),0);
+ await host.locator('[data-room-claim]').click();await host.getByText('Mine skatter · 2 samlet',{exact:true}).waitFor();
+ await host.locator('[data-room-collection]').click();const item=host.locator('[data-room-equip="2026-w49-a"]');
+ await item.click();await host.locator('[data-room-decor="2026-w49-a"]').waitFor();
+ assert.equal(await item.getAttribute('aria-pressed'),'true');await item.click();await host.locator('[data-room-decor="2026-w49-a"]').waitFor({state:'detached'});
+ assert.equal(await launcher.getAttribute('data-figure'),'luna');assert.equal(sharedCompanion.profile.accessory,'scarf');
+ assert.equal(calls.filter(c=>c.body?.action==='room-equip').length,2);assert.deepEqual(errors,[]);
 });

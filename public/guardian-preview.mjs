@@ -42,7 +42,7 @@ export function initGuardianPreview({getCloud,getCalendar}){
   try{
    await cloud.client.ensureSession();if(!current())return;
    const cal=getCalendar(),query=new URLSearchParams({action:'guardian-preview',childId:profile.id,
-    year:String(cal.year),week:String(cal.week)});
+    year:String(cal.year),week:String(cal.week),room:'1'});
    const read=()=>fetch('/api/child-access?'+query,{method:'GET',headers:{
     Accept:'application/json',Authorization:'Bearer '+cloud.client.session.access_token},
     cache:'no-store',referrerPolicy:'no-referrer',signal:request.signal});

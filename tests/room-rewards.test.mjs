@@ -30,3 +30,12 @@ test('Incomplete source and partial holiday are not verified',()=>{
  assert.equal(confirmedFreeCalendar({...calendar,events:calendar.events.slice(1)},'a',2026,52,dates),false);
  assert.equal(confirmedFreeCalendar({...calendar,sourceStatus:'unavailable'},'a',2026,52,dates),false);
 });
+
+import {roomSnapshot,demoRoomClaim,demoRoomEquip,roomDecorLayers,roomCollectionMarkup} from '../public/barn/room-collection.mjs';
+test('Room collection filters untrusted objects, owns permanently, equips one per slot and renders decor',()=>{
+ let room=roomSnapshot({year:2026,week:49,items:[{item_id:'legacy-scarf',equipped:true},{item_id:'<script>',equipped:true}]});assert.equal(room.items.length,1);
+ room=demoRoomClaim(room,{done:1,total:1,verified:true});assert.equal(room.items.length,3);room=demoRoomClaim(room,{done:1,total:1,verified:true});assert.equal(room.items.length,3);
+ room=demoRoomEquip(room,'2026-w49-a',true);assert.match(roomDecorLayers('luna',room.items),/data-room-decor="2026-w49-a"/);
+ room=demoRoomEquip(room,'2026-w49-a',false);assert.doesNotMatch(roomDecorLayers('luna',room.items),/2026-w49-a/);assert.equal(room.items.length,3);
+ assert.match(roomCollectionMarkup({room,open:true,demo:true}),/Mine skatter · 3 samlet/);assert.doesNotMatch(roomCollectionMarkup({room,open:true}),/data-room-demo/);
+});

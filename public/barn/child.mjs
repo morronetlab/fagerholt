@@ -1,3 +1,4 @@
+import {roomSnapshot} from './room-collection.mjs';
 /** A separate, child-only UI. No parent account, Supabase key or sibling data. */
 import {siteConfig} from '../site-config.mjs';
 import {initSchoolWeather} from '../shared/school-weather-ui.mjs';
@@ -16,7 +17,7 @@ const demo=new URL(location.href).searchParams.get('demo')==='1';
 const [{renderChildQuiz,initChildQuiz,startAdventureQuiz},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v2':'./child-quiz.mjs'),
  import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
- import(demo?'./child-adventure.mjs?guardian-preview=v19':'./child-adventure.mjs')
+ import(demo?'./child-adventure.mjs?guardian-preview=v20':'./child-adventure.mjs')
 ]);
 const demoData=new Map();
 const demoStorage={getItem:key=>demoData.get(key)??null,setItem:(key,value)=>demoData.set(key,String(value)),
@@ -31,9 +32,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({
 const safeURL=raw=>{try{const u=new URL(raw);return u.protocol==='https:'?u.href:null;}catch{return null;}};
 const state={child:null,plan:null,planError:null,activities:[],municipal:null,day:0,calendar:null,session:null,installer:null,
  homework:[],bag:[],progress:null,progressBusy:false,progressError:'',
- packing:null,packingBusy:false,packingError:'',companion:null,companionBusy:false,companionError:'',bonus:null,demoBonusXP:0};
+ packing:null,packingBusy:false,packingError:'',companion:null,companionBusy:false,companionError:'',bonus:null,demoBonusXP:0,room:null,roomBusy:false,roomError:''};
 const adventure=initChildAdventure({host:$('child-adventure'),storage:demo?demoStorage:undefined,demo,onPrefs:patch=>void syncCompanion(patch),
- onToggleMission:toggleAdventureMission,onQuiz:language=>startAdventureQuiz(language),onFinale:()=>void claimBonus({bonus:'finale'}),
+ onRoomAction:patch=>void updateRoom(patch),onToggleMission:toggleAdventureMission,onQuiz:language=>startAdventureQuiz(language),onFinale:()=>void claimBonus({bonus:'finale'}),
  onSelectDay:day=>{if(Number.isInteger(day)&&day>=0&&day<5){state.day=day;render();}},
  onOpenChecklist:kind=>{const target=$(kind==='homework'?'child-homework-heading':'child-bag-heading');target?.scrollIntoView({block:'start'});target?.setAttribute('tabindex','-1');target?.focus({preventScroll:true});}});
 const getToken=()=>{if(demo)return null;try{return localStorage.getItem(KEY);}catch{return null;}};
@@ -70,7 +71,7 @@ async function get(path,{method='GET',body,token=null}={}){
 }
 let companionGeneration=0,companionQueue=Promise.resolve();
 function setup(message){
- companionGeneration++;state.companion=null;state.companionBusy=false;state.companionError='';state.bonus=null;state.demoBonusXP=0;
+ companionGeneration++;state.companion=null;state.companionBusy=false;state.companionError='';state.bonus=null;state.demoBonusXP=0;state.room=null;state.roomBusy=false;state.roomError='';
  schoolWeather.updateSchools([]);
  adventure.render(null);
  state.child=null;state.plan=null;state.planError=null;state.activities=[];state.municipal=null;state.progress=null;
@@ -96,6 +97,21 @@ async function reportInstalled(fromInstallEvent=false){
  }catch{/* Offline or unsupported network: retry next time child app opens. */}
 }
 
+async function updateRoom(patch){
+ if(demo||!state.room||!state.child||!state.session||state.roomBusy)return;
+ const generation=companionGeneration,session=state.session,id=state.child.id;
+ const current=()=>generation===companionGeneration&&state.child?.id===id&&state.session===session;
+ state.roomBusy=true;state.roomError='';render();
+ try{
+  const response=await get('/api/child-access',{method:'POST',token:session,body:patch});
+  if(!current())return;
+  const next=roomSnapshot({year:response.year??state.room.year,week:response.week??state.room.week,items:response.items});
+  if(!next)throw Error('Samlingen kunne ikke oppdateres.');
+  const newItems=next.items.length>state.room.items.length;
+  state.room=next;if(newItems)adventure.celebrate('reward');
+ }catch(error){if(current())state.roomError=error.message||'Kunne ikke oppdatere samlingen.';}
+ finally{if(current()){state.roomBusy=false;render();}}
+}
 function syncCompanion(patch={},bonus=null){
  if(demo||!state.companion||!state.child||!state.session||!state.calendar)return Promise.resolve(false);
  const generation=companionGeneration,session=state.session,id=state.child.id,{year,week}=state.calendar;
@@ -246,7 +262,7 @@ function render(){
   }).join('')+'</div>':empty('Ingen lekser registrert for denne uka.');
  adventure.render({child,calendar,plan:ok?plan:null,progress:state.progress,packing:state.packing,
   day:state.day,busy:state.progressBusy||state.packingBusy,missionError:state.progressError||state.packingError,companion:state.companion,
-  companionBusy:state.companionBusy,companionError:state.companionError,bonus:state.bonus,demoBonusXP:state.demoBonusXP,
+  companionBusy:state.companionBusy,companionError:state.companionError,bonus:state.bonus,demoBonusXP:state.demoBonusXP,room:state.room,roomBusy:state.roomBusy,roomError:state.roomError,
   vocabulary:ok?vocabularyForProfile(plan?.vocabulary,child):[]});
  renderChildQuiz(ok?vocabularyForProfile(plan?.vocabulary,child):[],{child,school:child.school,grade:child.grade,
   year:calendar.year,week:calendar.week});
@@ -261,7 +277,7 @@ function render(){
 }
 async function load(){
  if(demo){if(state.child)render();return;}
- if(state.progressBusy||state.packingBusy||state.companionBusy)return; // Keep in-flight writes from being overwritten by a refresh.
+ if(state.progressBusy||state.packingBusy||state.companionBusy||state.roomBusy)return; // Keep in-flight writes from being overwritten by a refresh.
  companionGeneration++;
  state.session=getToken();
  state.planError=null;state.progress=null;state.progressError='';state.packing=null;state.packingError='';state.municipal=null;
@@ -288,7 +304,7 @@ async function load(){
  const cal=familyWeekCalendar(new Date(),'Europe/Oslo');
  state.calendar=cal;
  try{
-  const childData=await get('/api/child-access?action=child&year='+cal.year+'&week='+cal.week,
+  const childData=await get('/api/child-access?action=child&year='+cal.year+'&week='+cal.week+'&room=1',
    {token:state.session});
   const child=childData.child;
   if(!child?.id||!siteConfig.schools[child.school]||
@@ -296,7 +312,7 @@ async function load(){
   const prior=state.child?.id===child.id?state.companion:null;
   state.child=child;state.activities=childData.activities||[];
   const snapshot=companionSnapshot(childData.companion);
-  state.companion=snapshot||prior;state.bonus=childData.bonus??null;
+  state.companion=snapshot||prior;state.bonus=childData.bonus??null;state.room=roomSnapshot(childData.room);state.roomError='';
   state.companionError=!snapshot&&prior?'Skolekompisen kunne ikke oppdateres. Prøv igjen.':'';
   const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+
    encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
@@ -511,7 +527,7 @@ async function demoSnapshot(data){
  if(!child?.id||!siteConfig.schools[child.school]||!/^[1-7](?:[A-F])?$/iu.test(child.grade)||
     data.year!==cal.year||data.week!==cal.week)throw Error('Ugyldig eller utløpt demodata.');
  state.calendar=cal;state.child=child;state.activities=Array.isArray(data.activities)?data.activities:[];
- state.companion=companionSnapshot(data.companion);state.bonus=data.bonus??null;state.demoBonusXP=0;
+ state.companion=companionSnapshot(data.companion);state.bonus=data.bonus??null;state.demoBonusXP=0;state.room=roomSnapshot(data.room);state.roomError='';
  state.day=cal.weekday;state.progress=checkedProgress(data.progress);state.packing=checkedProgress(data.packing);
  const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
  try{state.plan=await get(url);}catch(error){state.plan=null;state.planError=error.message;}
