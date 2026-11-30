@@ -13,6 +13,27 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  if(!host)return {render(){},close(){},celebrate(){}}; // Older cached app shells must continue to work.
  let last=null,prefs=null,view='map',demoXP=0,demoSeen=new Set(),lastXP=null,lastAccessory=null,lastUnlocked=null,undatedOpen=false;
  const launcher=document.getElementById('companion-launcher'),dialog=document.getElementById('companion-dialog');
+ const motionToggle=document.getElementById('companion-motion-toggle'),motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const motionKey='skoleuka.child.companion-motion.v1';
+ let motionAllowed=true;
+ // Local device preference, never a child profile or network write.
+ if(!demo){try{motionAllowed=(storage??window.localStorage).getItem(motionKey)!=='off';}catch{}}
+ function updateMotion(){
+  const chosen=Boolean(prefs?.enabled&&launcher?.dataset.figure);
+  const enabled=Boolean(motionToggle&&chosen&&motionAllowed&&!motionQuery.matches&&!document.hidden);
+  if(launcher)launcher.dataset.idleEnabled=String(enabled);
+  if(motionToggle){motionToggle.hidden=!chosen;motionToggle.disabled=motionQuery.matches;
+   motionToggle.setAttribute('aria-pressed',String(motionAllowed&&!motionQuery.matches));
+   motionToggle.textContent=motionQuery.matches?'Redusert bevegelse':motionAllowed?'Animasjon: på':'Animasjon: av';}
+ }
+ motionToggle?.addEventListener('click',()=>{
+  if(!prefs?.enabled||motionQuery.matches)return;
+  motionAllowed=!motionAllowed;
+  if(!demo){try{(storage??window.localStorage).setItem(motionKey,motionAllowed?'on':'off');}catch{}}
+  updateMotion();
+ });
+ document.addEventListener('visibilitychange',updateMotion);
+ if(motionQuery.addEventListener)motionQuery.addEventListener('change',updateMotion);else motionQuery.addListener?.(updateMotion);
  let launcherKey='',nameDraft='',demoTestXP=0;
  const stickyFeedback=createCompanionFeedback({launcher,live:document.getElementById('companion-feedback-live'),dialogStatus:document.getElementById('companion-feedback-dialog')});
  function celebrate(kind){if(prefs?.enabled&&last?.child)stickyFeedback.show(kind);}
@@ -24,7 +45,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
  function render(input){
-  if(!input?.child){stickyFeedback.clear();close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';nameDraft='';demoTestXP=0;host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;return;}
+  if(!input?.child){stickyFeedback.clear();close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';nameDraft='';demoTestXP=0;host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;updateMotion();return;}
   if(last?.child?.id!==input.child.id){stickyFeedback.clear();close();launcherKey='';nameDraft='';demoTestXP=0;
    prefs=readAdventurePrefs(store(),input.child.id);view='map';demoSeen=new Set();demoXP=0;lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;
    if(demo&&input.companion?.exists){prefs={...input.companion};demoXP=input.companion.xp;
@@ -44,7 +65,8 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const stage=companionLevel(xp),levelState=companionLevelProgress(xp);
   const character=figureFor(prefs.figure),displayName=esc(prefs.name||character.name);
   const chosen=Boolean(input.companion?.exists||prefs.chosen||prefs.enabled);
-  if(launcher){launcher.hidden=false;const key=chosen?character.id+':'+prefs.accessory+':'+stage:'unselected';if(key!==launcherKey){stickyFeedback.clear();launcher.innerHTML=chosen?characterArt(character.id,prefs.accessory,stage,'sticky'):characterArt('birk','scarf',1,'sticky');fitStickyCharacter(launcher.querySelector('svg'));launcherKey=key;}launcher.dataset.figure=chosen?character.id:'';launcher.dataset.level=String(chosen?stage:1);launcher.setAttribute('aria-label',chosen?'Åpne Skolekompisen '+(prefs.name||character.name):'Velg din skolekompis');launcher.hidden=false;}
+  if(launcher){launcher.hidden=false;const key=chosen?character.id+':'+prefs.accessory+':'+stage:'unselected';if(key!==launcherKey){stickyFeedback.clear();launcher.dataset.idleEnabled='false';launcher.innerHTML=chosen?characterArt(character.id,prefs.accessory,stage,'sticky'):characterArt('birk','scarf',1,'sticky');fitStickyCharacter(launcher.querySelector('svg'));launcherKey=key;}launcher.dataset.figure=chosen?character.id:'';launcher.dataset.level=String(chosen?stage:1);launcher.setAttribute('aria-label',chosen?'Åpne Skolekompisen '+(prefs.name||character.name):'Velg din skolekompis');launcher.hidden=false;}
+  updateMotion();
   const portrait=()=>characterLandscape(character.id)+characterArt(character.id,prefs.accessory,stage);
   if(!prefs.enabled){
    stickyFeedback.clear();

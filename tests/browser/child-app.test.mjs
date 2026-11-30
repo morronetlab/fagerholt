@@ -575,6 +575,8 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
   assert.equal(await demo.locator('.adventure-room-scene [data-companion-level]').getAttribute('data-companion-level'),String(n));
  }
  assert.match(await demo.locator('#child-adventure').innerText(),/Nivå 12 · 1750 XP/);
+ assert.equal(await demo.locator('#companion-launcher svg').getAttribute('data-idle-clip'),'birk-12');
+ const motion=demo.locator('#companion-motion-toggle');await motion.click();assert.equal(await motion.getAttribute('aria-pressed'),'false');
  assert.equal(await xpPanel.locator('button:disabled').count(),3);
  await demo.locator('#companion-dialog-close').click();
  await demo.locator('[data-child-quiz-language="en"]').click();
@@ -762,6 +764,7 @@ test('Sticky reactions follow confirmed writes only, for all four figures and re
   await page.locator('#companion-launcher[data-feedback="homework"]').waitFor();
   const name=await launcher.locator('.birk-character').evaluate(el=>getComputedStyle(el).animationName);
   assert.equal(name,{birk:'sticky-birk-hop',luna:'sticky-luna-flutter',flamme:'sticky-flamme-bounce',pixel:'sticky-pixel-dance'}[figure]);
+  assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationName),'none','reward has priority over idle');
   assert.match(await launcher.locator('.companion-launcher-feedback').textContent(),/Lekse gjort/);
   await page.waitForFunction(()=>!document.querySelector('#companion-launcher')?.dataset.feedback);
   await task.uncheck();
@@ -771,6 +774,7 @@ test('Sticky reactions follow confirmed writes only, for all four figures and re
   await page.locator('#child-bag input').first().check();
   await page.locator('#companion-launcher[data-feedback="packing"]').waitFor();
   assert.equal(await launcher.locator('.birk-character').evaluate(el=>getComputedStyle(el).animationName),figure==='pixel'?'none':'sticky-companion-nod');
+  if(figure==='pixel')assert.equal(await launcher.getAttribute('data-idle-enabled'),'false');
   assert.match(await launcher.locator('.companion-launcher-feedback').textContent(),/Pakket og klart/);
   assert.ok(calls.some(c=>c.body?.action==='set-packing'));
   assert.deepEqual(errors,[]);
@@ -812,9 +816,10 @@ test('Sticky milestones use confirmed XP and wardrobe snapshots, not optimistic 
 
 test('Current evolution is consistent in launcher, portrait and room; no future forms',async t=>{
  for(const [figure,xp,level] of [['birk',0,1],['luna',130,3],['flamme',830,8],['pixel',1750,12]]){
-  const profile={exists:true,enabled:true,figure,accessory:'scarf',unlocked:['scarf'],xp};
+  const profile={exists:true,enabled:true,figure,accessory:'scarf',unlocked:xp>=15?['scarf','leaf']:['scarf'],xp};
   const earned=new Set(Array.from({length:xp/5},(_,i)=>'h:prior-'+i));
   const {page,errors}=await open(t,'?pair='+pair,{sharedCompanion:{profile,earned}});
+  await page.bringToFront();
   const launcher=page.locator('#companion-launcher'),host=page.locator('#child-adventure');
   await launcher.locator('[data-companion-level="'+level+'"]').waitFor();
   const asset=await launcher.locator('svg image').getAttribute('href');
@@ -826,7 +831,18 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   });
   assert.ok(fit.fill>=.85&&fit.fill<=1,'Avatar silhouette fills the launcher at every tested stage');
   assert.equal(fit.background,'rgba(0, 0, 0, 0)');assert.equal(fit.border,'0px');assert.equal(fit.shadow,'none');
+  const clip=figure+'-'+String(level).padStart(2,'0');
+  assert.equal(await launcher.locator('svg').getAttribute('data-idle-clip'),clip);
+  // Wait for confirmed initial sync and any higher-priority feedback to settle.
+  await page.waitForFunction(()=>document.querySelector('#child-adventure .adventure-card')?.dataset.companionBusy==='false');
+  await page.waitForFunction(()=>!document.hidden&&!document.querySelector('#companion-launcher')?.hasAttribute('data-feedback'));
+  await page.waitForFunction(id=>{const el=document.querySelector('#companion-launcher .companion-idle-motion');return el&&getComputedStyle(el).animationName==='companion-idle-'+id;},clip);
+  assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationIterationCount),'infinite');
   await launcher.click();assert.equal(await host.locator('[data-demo-xp]').count(),0);
+  assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationName),'none');
+  const toggle=page.locator('#companion-motion-toggle');await toggle.click();assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+  await page.locator('#companion-dialog-close').click();assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationName),'none');
+  await launcher.click();await toggle.click();assert.equal(await toggle.getAttribute('aria-pressed'),'true');
   assert.equal(await host.locator('.companion-portrait [data-companion-level]').getAttribute('data-companion-level'),String(level));
   await host.getByRole('button',{name:'Rommet mitt'}).click();
   assert.equal(await host.locator('.adventure-room-scene [data-companion-level]').getAttribute('data-companion-level'),String(level));
@@ -834,5 +850,6 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   if(level===12)await host.getByText('Maksnivå nådd!',{exact:true}).waitFor();
   for(const width of [320,390,768,1064]){await page.setViewportSize({width,height:790});const m=await host.evaluate(el=>({overflow:el.scrollWidth>el.clientWidth+1,tabs:[...el.querySelectorAll('.adventure-tabs button')].map(b=>b.getBoundingClientRect().height)}));assert.equal(m.overflow,false);assert.ok(m.tabs.every(h=>h>=44));}
   assert.deepEqual(errors,[]);
+  await page.close();
  }
 });
