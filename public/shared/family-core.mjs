@@ -71,6 +71,7 @@ export function profileSummary(profile,plan,calendar,storage=()=>null,cloudCheck
   return {ready:false,reason:'AI-tolkingen ble ikke fullført. Vi prøver igjen automatisk, eller du kan velge «Prøv AI-tolkning igjen».',tasks:[],total:0,done:0,today:[],next:[],bag:[],notices:[]};
  const tasks=expandHomework(plan.homework||[]).map((task,i)=>({
    ...task,index:i,checked:cloudChecked?!!cloudChecked(profile,task,calendar):checked(storage,profile,calendar,'homework',i),
+   sourceDueDay:task.dueDay,
    dueDay:task.repeatDay||task.dueDay||null
  })).filter(item=>groupApplies(item,profile));
  const {today,next}=schoolDayIndices(calendar);
