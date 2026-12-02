@@ -1,5 +1,6 @@
 /** Public, school-scoped weather. Never reads account, child sessions or progress. */
 import {siteConfig} from '../site-config.mjs';
+import {loadSchoolForecast} from './school-forecast-cache.mjs';
 
 const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','"':'&quot;',"'":'&#39;'}[c]));
 const osloToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Oslo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -93,9 +94,7 @@ export function initSchoolWeather({host,external=false}){
   if(!selected||!siteConfig.features.weather)return;
   const id=selected,req=++sequence;loading=true;error='';paint();
   try{
-   const response=await fetch('/api/weather?school='+encodeURIComponent(id),{headers:{Accept:'application/json'}});
-   if(!response.ok)throw Error('Værmelding midlertidig utilgjengelig.');
-   const data=await response.json();
+   const data=await loadSchoolForecast(id);
    if(req!==sequence||selected!==id)return;
    if(!data?.days||!Object.keys(data.days).length)throw Error('Ingen værdata tilgjengelig.');
    forecast=data;error=data.stale?'Viser sist lagrede værmelding.':'';
