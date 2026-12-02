@@ -51,3 +51,52 @@ test('existing cache receives new source verification without a new AI request',
  assert.equal(changed,true);assert.equal(next.packingConsistencyVersion,PACKING_CONSISTENCY_VERSION);
  assert.match(next.days.Torsdag.bring[0].label,/syltetøyglass/u);
 });
+
+// Coordinates reconstructed from the live diagnosis in #239 (page 2).
+// Text reconstructed from the displayed school instruction, not a full PDF fixture.
+const wrappedPages=[{width:596,height:842,items:[]},{width:596,height:842,items:[
+ {text:'Lagedag',x:76.1,y:538.7875,width:44},
+ {text:'Torsdag har vi lagedag for trinnet. Ta med et rent,',x:122.7758,y:538.7875,width:411.5332},
+ {text:'gjennomsiktig glass, for eksempel et tomt syltetøyglass.',x:76.1,y:553.4359,width:464.8125},
+ {text:'Glassene oppbevares på skolen frem til bruk.',x:76.1,y:568.0843,width:466.1133}
+]}];
+const wrappedQuote='Lagedag Torsdag har vi lagedag for trinnet. '+quote;
+function wrappedPlan(){
+ const p=plan();
+ p.packingConsistencyVersion=1;
+ p.days.Torsdag.events=[{title:'Lagedag for trinnet. '+quote}];
+ p.provenance=[{kind:'event',day:'Torsdag',sourcePage:2,sourceQuote:wrappedQuote},{kind:'day-note',day:'Torsdag',sourcePage:2,sourceQuote:wrappedQuote}];
+ return p;
+}
+test('P7 repairs a v1 cached plan using wrapped source text and explicit weekday provenance',()=>{
+ const p=wrappedPlan();
+ assert.equal(needsCachedEvidenceRefresh(p),true);
+ const next=refreshCachedEvidence(p,wrappedPages).plan;
+ assert.equal(next.packingConsistencyVersion,2);
+ assert.equal(next.days.Torsdag.bring.length,1);
+ assert.match(next.days.Torsdag.bring[0].label,/syltetøyglass/u);
+ assert.equal(next.packingAudit.missing,0);
+ assert.equal(reconcilePacking(next,wrappedPages).days.Torsdag.bring.length,1);
+ assert.equal(p.days.Torsdag.bring.length,0);
+ for(const day of DAYS.filter(d=>d!=='Torsdag'))assert.equal(next.days[day].bring.length,0);
+});
+test('P7 cannot reuse a fabricated or wrong-day quote, even with the item on the page',()=>{
+ const p=wrappedPlan();
+ p.provenance=p.provenance.map(x=>({...x,sourceQuote:x.sourceQuote.replace('lagedag','svømming')}));
+ assert.equal(reconcilePacking(p,wrappedPages).days.Torsdag.bring.length,0);
+ const q=wrappedPlan();
+ q.provenance=q.provenance.map(x=>({...x,day:'Fredag'}));
+ assert.equal(reconcilePacking(q,wrappedPages).days.Fredag.bring.length,0);
+});
+test('P7 does not broaden group scope or override a source negation',()=>{
+ const p=wrappedPlan();
+ const source='Torsdag: Rød gruppe må ha med en lommelykt.';
+ p.days.Torsdag.events=[{title:'Ta med en lommelykt.'}];
+ p.dayNotes={};
+ p.provenance=[{kind:'event',day:'Torsdag',sourcePage:1,sourceQuote:source}];
+ const next=reconcilePacking(p,[page([token(source,50,50)])]);
+ assert.ok(next.days.Torsdag.bring.every(x=>x.group==='Rød gruppe'));
+ const neg='Torsdag: Ikke ta med en lommelykt.';
+ p.provenance[0].sourceQuote=neg;
+ assert.equal(reconcilePacking(p,[page([token(neg,50,50)])]).days.Torsdag.bring.length,0);
+});
