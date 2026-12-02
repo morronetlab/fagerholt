@@ -831,6 +831,9 @@ test('Sticky milestones use confirmed XP and wardrobe snapshots, not optimistic 
   await page.locator('#child-homework [data-child-homework]').first().check();
   await page.locator('#companion-launcher[data-feedback="'+(baseline===45?'level':'reward')+'"]').waitFor();
   assert.equal(profile.xp,baseline+5);
+  await launcher.locator('.companion-launcher-feedback').waitFor({state:'visible'});
+  await launcher.locator('.companion-launcher-feedback').waitFor({state:'detached'});
+  assert.equal(await launcher.locator('.companion-launcher-xp').count(),0);
   assert.equal(await launcher.locator('[data-companion-level]').getAttribute('data-companion-level'),baseline===45?'2':'1');
   assert.deepEqual(errors,[]);
  }
@@ -844,9 +847,8 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   await page.bringToFront();
   const launcher=page.locator('#companion-launcher'),host=page.locator('#child-adventure');
   await launcher.locator('[data-companion-level="'+level+'"]').waitFor();
-  const xpBadge=launcher.locator('.companion-launcher-xp');
-  await xpBadge.getByText('Nivå '+level+' · '+xp+' XP',{exact:true}).waitFor();
-  await xpBadge.getByText(({1:'50 XP igjen',3:'100 XP igjen',8:'200 XP igjen',12:'Maksnivå nådd!'})[level],{exact:true}).waitFor();
+  assert.equal(await launcher.locator('.companion-launcher-xp').count(),0);
+  assert.doesNotMatch(await launcher.getAttribute('aria-label'),/XP/);
   const asset=await launcher.locator('svg image').getAttribute('href');
   assert.equal(asset,'/barn/avatar-assets/'+figure+'-'+String(level).padStart(2,'0')+'.webp');
   const loaded=await page.evaluate(async src=>{const i=new Image();i.src=src;await i.decode();return i.naturalWidth===384&&i.naturalHeight===384;},asset);assert.equal(loaded,true);
@@ -876,6 +878,7 @@ test('Current evolution is consistent in launcher, portrait and room; no future 
   }
   await launcher.click();assert.equal(await host.locator('[data-demo-xp]').count(),0);
   await host.locator('.companion-level').getByText('Nivå '+level+' · '+xp+' XP',{exact:false}).waitFor();
+  await host.locator('.companion-level').getByText(({1:'50 XP til neste evolusjon',3:'100 XP til neste evolusjon',8:'200 XP til neste evolusjon',12:'Maksnivå nådd!'})[level],{exact:true}).waitFor();
   assert.equal(await host.locator('.companion-level progress').count(),1);
   if(frameMotionPath(clip))assert.equal(await launcher.locator('img.companion-frame-image').getAttribute('src'),null);
   assert.equal(await launcher.locator('.companion-idle-motion').evaluate(el=>getComputedStyle(el).animationName),'none');
