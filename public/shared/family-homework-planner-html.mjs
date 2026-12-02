@@ -11,8 +11,8 @@ export function homeworkPlannerMarkup(model,{actualToday,childId=''}={}){
   const dateOptions=item.allowed.map(date=>'<option value="'+esc(date)+'"'+(date===item.date?' selected':'')+'>'+esc(label(date))+'</option>').join('');
   const move=item.date&&!item.fixed&&item.allowed.length>1?
    '<label class="homework-planner-move"><span>Flytt til</span><select data-planner-task="'+esc(item.key)+'" aria-label="'+esc('Flytt '+item.childName+' – '+name)+'">'+dateOptions+'</select></label>':'';
-  const note=item.reason==='overdue'?'Fristen har passert – avklar med skolen.':!item.date?'Ingen tilgjengelig dag denne uka.':item.fixed?'Daglig oppgave – fast dag.':item.date===item.deadline?'Samme dag som skolefristen – sjekk når leksen skal leveres.':'';
-  return '<article class="homework-planner-task"><div class="homework-planner-task-copy"><strong>'+esc(item.childName)+' · '+esc(name)+'</strong><small>Skolens frist: '+esc(deadline)+' · ca. '+item.minutes+' min</small>'+
+  const note=item.done?'Fullført':model.approved?'Planlagt dag – skolens frist gjelder fortsatt.':item.reason==='overdue'?'Fristen har passert – avklar med skolen.':!item.date?'Ingen tilgjengelig dag denne uka.':item.fixed?'Daglig oppgave – fast dag.':item.date===item.deadline?'Samme dag som skolefristen – sjekk når leksen skal leveres.':'';
+  return '<article class="homework-planner-task'+(item.done?' is-done':'')+'"><div class="homework-planner-task-copy"><strong>'+esc(item.childName)+' · '+esc(name)+'</strong><small>Skolens frist: '+esc(deadline)+' · ca. '+item.minutes+' min</small>'+
    (item.manual?'<small>Manuelt valgt</small>':'')+(item.activityCount?'<small>Aktivitet registrert denne dagen.</small>':'')+
    (note?'<small class="homework-planner-warning">'+esc(note)+'</small>':'')+'</div>'+move+'</article>';
  };
