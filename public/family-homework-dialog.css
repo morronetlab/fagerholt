@@ -76,3 +76,23 @@
   outline:3px solid #248663;outline-offset:2px
  }
 }
+
+/* Optional planner uses the same homework modal; no extra main navigation. */
+.family-homework-planner{margin:12px 0;border:1px solid #d6e7d9;border-radius:12px;background:#f4f8f3;overflow:hidden}
+.family-homework-planner>summary{width:100%;font-weight:800;cursor:pointer}
+.homework-planner-panel{padding:10px 12px;display:grid;gap:7px}
+.homework-planner-panel p{margin:0;color:#567563;font-size:12px;line-height:1.45}
+.homework-planner-panel .homework-planner-totals{font-weight:750;color:#214b39;margin:5px 0}
+.homework-planner-day{padding:8px 0;border-top:1px solid #dbe7dc;min-width:0}
+.homework-planner-day h4{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:14px;color:#20543e}
+.homework-planner-day h4 small{color:#567563;font-weight:500;font-size:12px}
+.homework-planner-task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;margin:4px 0;background:white;border:1px solid #e2ebe3;border-radius:8px;overflow-wrap:anywhere}
+.homework-planner-task-copy{display:grid;gap:3px;min-width:0}
+.homework-planner-task-copy strong{font-size:13px;font-weight:700}
+.homework-planner-task-copy small{font-size:11px;color:#567563}
+.homework-planner-panel .homework-planner-warning{color:#875c1c}
+.homework-planner-move{display:grid;gap:3px;font-size:11px;color:#456557}
+.homework-planner-move select{font:inherit;font-size:12px;color:#214b39;min-height:40px;border:1px solid #bdd6c6;border-radius:8px;background:white;padding:6px;max-width:100%}
+.homework-planner-move select:focus-visible{outline:2px solid #258567;outline-offset:2px}
+#family-homework-planner-reset{justify-self:start}
+@media(max-width:450px){.homework-planner-task{grid-template-columns:minmax(0,1fr)}.homework-planner-move{grid-template-columns:auto minmax(0,1fr);align-items:center}}
