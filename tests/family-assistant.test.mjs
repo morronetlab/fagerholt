@@ -47,3 +47,10 @@ test('past school hours and unknown hourly precipitation do not trigger rain adv
  forecast.days[date].hours[0].rainPeriod=6;
  assert.equal(buildFamilyAssistant({...base,forecasts:new Map([['school-a',forecast]])}).insights.some(x=>x.type==='weather'),false);
 });
+
+test('daily assistant selects exact date before applying top-three limit',()=>{
+ const model=buildFamilyAssistant({...input,targetDate:'2026-12-03',agenda:{days:[{date:'2026-12-02',items:Array.from({length:4},(_,i)=>({key:'school'+i,kind:'school',important:true,title:'Today '+i,childId:'a'}))}]}});
+ assert.equal(model.targetDate,'2026-12-03');assert.ok(model.insights.length>0);
+ assert.ok(model.insights.every(x=>x.date===model.targetDate));
+ assert.equal(buildFamilyAssistant({...input,targetDate:'2026-12-04'}).missing,true);
+});

@@ -6,15 +6,15 @@ import {nextIsoDate} from './tomorrow-briefing.mjs';
 
 const time=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(s||'').slice(0,5))?String(s).slice(0,5):null;
 const safeSource=s=>{try{const u=new URL(s?.url||s);return u.protocol==='https:'&&!u.username&&!u.password?{url:u.href,name:s?.name||'Skolens ukeplan'}:null;}catch{return null;}};
-export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,activities=[],calendar,actualToday,progressPending=false,forecasts=new Map(),todayHour=0}={}){
+export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,activities=[],calendar,actualToday,progressPending=false,forecasts=new Map(),todayHour=0,targetDate=null}={}){
  const tomorrow=nextIsoDate(actualToday);
- if(!calendar||!tomorrow)return {insights:[],missing:true,summary:'Oversikten er ikke tilgjengelig.'};
+ if(!calendar||!tomorrow||(targetDate!==null&&targetDate!==actualToday&&targetDate!==tomorrow))return {insights:[],missing:true,summary:'Oversikten er ikke tilgjengelig.'};
  const ids=new Set(profiles.map(p=>p.id)),insights=[];
  const push=x=>{if(x.title)insights.push(x);};
  const first=dayDate(calendar.year,calendar.week,0),last=dayDate(calendar.year,calendar.week,6);
  const inWeek=date=>date>=first&&date<=last;
  const ready=profiles.filter(p=>summaries.get(p.id)?.ready);
- const missing=ready.length!==profiles.length||progressPending||!inWeek(actualToday)&&!inWeek(tomorrow);
+ const missing=ready.length!==profiles.length||progressPending||(targetDate?!inWeek(targetDate):!inWeek(actualToday)&&!inWeek(tomorrow));
  // Upcoming school notices only; no guessed dates.
  for(const day of agenda?.days||[]){
   if(day.date!==actualToday&&day.date!==tomorrow)continue;
@@ -76,8 +76,8 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
   if(!as||!ae||!bs||!be||as>=ae||bs>=be||as>=be||bs>=ae)continue;
   push({key:'conflict|'+a.key+'|'+b.key,type:'conflict',rank:110,date:a.date,title:'Overlapp: '+a.title+' og '+b.title,scope:activityScopeLabel(a,profiles),childId:a.child_id,source:null});
  }
- const unique=[...new Map(insights.map(x=>[x.key,x])).values()].sort((a,b)=>b.rank-a.rank||a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
+ const unique=[...new Map(insights.filter(x=>!targetDate||x.date===targetDate).map(x=>[x.key,x])).values()].sort((a,b)=>b.rank-a.rank||a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
  const visible=unique.slice(0,3);
  const summary=missing?'Noen opplysninger mangler eller synkroniseres. Her er det vi vet så langt.':unique.length?unique.length+' '+(unique.length===1?'punkt':'punkter')+' å følge opp i dag og i morgen.':'Ingen særskilte punkter funnet for i dag og i morgen.';
- return {insights:visible,total:unique.length,missing,summary};
+ return {insights:visible,total:unique.length,missing,summary,...(targetDate?{targetDate}:{})};
 }
