@@ -76,7 +76,7 @@ export function createPlanHandler({fetchImpl=fetch,parsePdfPages=pdfPages,now=()
         // Status-only fallback returns "failed" even when AI is intentionally
         // disabled. Do not create a false AI-incident in that configuration.
         aiStatus:body.aiStatus==='failed'&&!aiConfigured(env)?'disabled':body.aiStatus,
-        origin:'plan_api'
+        origin:'plan_api',packingAudit:body.packingAudit
       },{env});
       return reply(body,status);
     };

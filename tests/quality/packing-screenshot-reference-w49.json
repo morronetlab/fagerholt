@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "fagerholt-3-w49-2026-packing-glass",
+  "school": "fagerholt",
+  "grade": "3",
+  "year": 2026,
+  "week": 49,
+  "sourceStatus": "screenshot_reproduction",
+  "originalPdfVerified": false,
+  "sourcePage": null,
+  "sourceSha256": null,
+  "sourceText": "Ta med et rent, gjennomsiktig glass, for eksempel et tomt syltetøyglass.",
+  "expected": {
+    "day": "Torsdag",
+    "kind": "packing",
+    "contains": "syltetøyglass",
+    "count": 1,
+    "group": null,
+    "optional": false
+  },
+  "note": "Based on observed application screenshot, not a verified original PDF. Coordinates in regression test are synthetic; must not enter approved original-PDF baseline until original is downloaded and visually reviewed."
+}
