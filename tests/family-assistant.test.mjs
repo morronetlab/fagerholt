@@ -27,3 +27,23 @@ test('ignores other family child and undated school notices',()=>{
  const m=buildFamilyAssistant({...input,agenda:{days:[{date:'2026-12-02',items:[{key:'bad',childId:'other',kind:'school',important:true,title:'Privat'}]}],undated:[{title:'Ukjent dag'}]}});
  assert.equal(m.insights.some(x=>x.title==='Privat'||x.title==='Ukjent dag'),false);
 });
+
+test('weather advice requires dated outdoor activity, current forecast and correct school',()=>{
+ const p={id:'a',name:'Barn A',school:'school-a'},date='2026-12-03';
+ const base={...input,profiles:[p],agenda:{days:[{date,items:[{key:'trip',kind:'school',title:'Turdag i skogen',childId:'a',important:false}]}]}};
+ const forecast={days:{[date]:{hours:[{hour:10,rainMm:1,rainPeriod:1,description:'Regn eller byger',temperature:5}]}}};
+ const withForecast={...base,forecasts:new Map([['school-a',forecast]])};
+ assert.equal(buildFamilyAssistant(withForecast).insights.find(x=>x.type==='weather')?.title,'Vurder regntøy til uteaktiviteten');
+ for(const forecasts of [new Map(),new Map([['other',forecast]]),new Map([['school-a',{...forecast,stale:true}]])]){
+  assert.equal(buildFamilyAssistant({...base,forecasts}).insights.some(x=>x.type==='weather'),false);
+ }
+ const cancelled={...withForecast,agenda:{days:[{date,items:[{key:'trip',kind:'school',title:'Turdag er avlyst',childId:'a'}]}]}};
+ assert.equal(buildFamilyAssistant(cancelled).insights.some(x=>x.type==='weather'),false);
+});
+test('past school hours and unknown hourly precipitation do not trigger rain advice',()=>{
+ const date='2026-12-02',base={...input,profiles:[{id:'a',name:'Barn A',school:'school-a'}],agenda:{days:[{date,items:[{key:'trip',kind:'school',title:'Uteskole',childId:'a'}]}]}};
+ const forecast={days:{[date]:{hours:[{hour:9,rainMm:2,rainPeriod:1,description:'Regn'}]}}};
+ assert.equal(buildFamilyAssistant({...base,todayHour:12,forecasts:new Map([['school-a',forecast]])}).insights.some(x=>x.type==='weather'),false);
+ forecast.days[date].hours[0].rainPeriod=6;
+ assert.equal(buildFamilyAssistant({...base,forecasts:new Map([['school-a',forecast]])}).insights.some(x=>x.type==='weather'),false);
+});
