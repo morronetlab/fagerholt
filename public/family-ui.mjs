@@ -25,6 +25,8 @@ import {calendarHighlights} from './shared/school-calendar-highlights.mjs';
 import {buildFamilyWeekAgenda} from './shared/family-week-agenda.mjs';
 import {focusedFamilyCalendar} from './shared/family-calendar-viewport.mjs';
 import {buildFamilyAssistant} from './shared/family-assistant.mjs';
+import {buildHomeworkPlanner} from './shared/family-homework-planner.mjs';
+import {homeworkPlannerMarkup} from './shared/family-homework-planner-html.mjs';
 import {peekSchoolForecast,needsSchoolForecast,loadSchoolForecast} from './shared/school-forecast-cache.mjs';
 import {buildTomorrowBriefing,selectBriefingDay} from './shared/tomorrow-briefing.mjs';
 import {initFamilyMobileUI} from './family-mobile.mjs';
@@ -64,7 +66,9 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  const homeworkDialog=el('family-homework-dialog');
  const schoolWeather=initSchoolWeather({host:el('family-school-weather')});
  let homeworkFilter='remaining',homeworkChild='',homeworkReturnFocus=null;
- const homeworkSaving=new Set();
+ const homeworkSaving=new Set(),plannerManual=new Map();
+ let plannerScope='',plannerModel=null;
+ const resetPlanner=()=>{plannerManual.clear();plannerModel=null;plannerScope='';el('family-homework-planner').open=false;};
  const mobileUI=initFamilyMobileUI();
  let mobileMoreOpen=new Set();
  const FIRST_RUN_KEY='skoleuka.first-run-guide.v1';
@@ -350,6 +354,20 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    cloud?cloudBagChecked:null));
   return {now,summaries};
  }
+ function renderPlanner(now,summaries){
+  const panel=el('family-homework-planner');
+  if(!homeworkDialog.open||!panel.open)return;
+  const scope=[cloud?.familyId||'local',cloud?.client?.session?.user?.id||'',now.year,now.week,profiles.map(p=>[p.id,p.school,p.grade,p.group].join(':')).sort().join(',')].join('|');
+  if(scope!==plannerScope){plannerManual.clear();plannerScope=scope;}
+  const actualToday=schoolCalendar(new Date()).today;
+  plannerModel=buildHomeworkPlanner({profiles,summaries,activities:activityUI.isReady()?activityUI.getRows():[],calendar:now,actualToday,manual:plannerManual,pending:initialProgressPending||Boolean(syncError)||homeworkSaving.size>0,activitiesUnavailable:!activityUI.isReady()});
+  const valid=new Set(plannerModel.entries.map(x=>x.key));
+  if(!plannerModel.missing)for(const key of plannerManual.keys())if(!valid.has(key))plannerManual.delete(key);
+  const focused=document.activeElement?.dataset?.plannerTask;
+  setHtml('family-homework-planner-items',homeworkPlannerMarkup(plannerModel,{actualToday,childId:homeworkChild}));
+  if(focused)Array.from(panel.querySelectorAll('[data-planner-task]')).find(x=>x.dataset.plannerTask===focused)?.focus({preventScroll:true});
+  el('family-homework-planner-reset').disabled=!plannerManual.size;
+ }
  function renderHomeworkModal(now,summaries){
   if(!homeworkDialog.open)return;
   el('family-homework-week').textContent=' · UKE '+now.week+' · '+now.year;
@@ -369,6 +387,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   }
   homeworkChild=profiles.some(p=>p.id===selected)?selected:'';
   childSelect.value=homeworkChild;
+  renderPlanner(now,summaries);
   for(const button of homeworkDialog.querySelectorAll('[data-homework-filter]'))
    button.setAttribute('aria-pressed',String(button.dataset.homeworkFilter===homeworkFilter));
   const unavailable=profiles.filter(p=>!summaries.get(p.id)?.ready).map(p=>p.name);
@@ -1208,7 +1227,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     await updateBag(p,item,day,checked);
   },
   setCloud:async(client,familyId,remoteChildren)=>{
-    if(cloud?.familyId!==familyId)guardianPreview.close();
+    if(cloud?.familyId!==familyId||cloud?.client?.session?.user?.id!==client.session?.user?.id){guardianPreview.close();resetPlanner();if(homeworkDialog.open)homeworkDialog.close();}
     cloud={client,familyId};cloudReadSequence++;cloudWriteRevision++;cloudResyncPending=false;
     syncCloudChrome();
     profiles=remoteChildren.map(x=>({id:x.id,name:x.nickname,school:x.school_id,
@@ -1223,7 +1242,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     void childPairingUI.loadStatuses(profiles);
   },
   clearCloud:()=>{
-    guardianPreview.close();
+    guardianPreview.close();resetPlanner();if(homeworkDialog.open)homeworkDialog.close();
     cloud=null;
     cloudReadSequence++;cloudWriteRevision++;cloudResyncPending=false;
     initialProgressPending=false;syncCloudChrome();childPairingUI.clearStatuses();cloudChecks.clear();bagChecks.clear();lastSynced=null;syncError='';profiles=readFamily(read(FAMILY_STORAGE_KEY),siteConfig.schools);
@@ -1253,7 +1272,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     if(!recentlyChecked)void fetchPlans();
     else{render();void fetchCalendars();}
   },
-  leave:()=>{if(childDialog.open)closeForm();active=false;syncCloudChrome();activityUI.leave();run++;clearOverviewTimer();overviewBatch=null;
+  leave:()=>{resetPlanner();if(homeworkDialog.open)homeworkDialog.close();if(childDialog.open)closeForm();active=false;syncCloudChrome();activityUI.leave();run++;clearOverviewTimer();overviewBatch=null;
    stopPollTimers();pendingJobs.clear();autoRetries.clear();
     for(const [pair,state] of priorityStates)if(state.status!=='ready')priorityStates.delete(pair);
     loading.clear();onModeChange();},
@@ -1429,6 +1448,20 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    el('family-homework-close').focus();
   });
  }
+ el('family-homework-planner').addEventListener('toggle',()=>{
+  if(!homeworkDialog.open||!el('family-homework-planner').open)return;
+  const {now,summaries}=getSummaries();renderPlanner(now,summaries);
+ });
+ el('family-homework-planner-reset').addEventListener('click',()=>{
+  plannerManual.clear();const {now,summaries}=getSummaries();renderPlanner(now,summaries);
+ });
+ el('family-homework-planner-items').addEventListener('change',e=>{
+  const select=e.target.closest('select[data-planner-task]');
+  if(!select||!plannerModel)return;
+  const item=plannerModel.entries.find(x=>x.key===select.dataset.plannerTask);
+  if(item&&!item.fixed&&item.allowed.includes(select.value))plannerManual.set(item.key,select.value);
+  const {now,summaries}=getSummaries();renderPlanner(now,summaries);
+ });
  el('family-homework-close').addEventListener('click',()=>homeworkDialog.close());
  homeworkDialog.addEventListener('close',()=>homeworkReturnFocus?.focus({preventScroll:true}));
  el('family-homework-child').addEventListener('change',e=>{

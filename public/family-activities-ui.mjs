@@ -29,7 +29,7 @@ const fieldMap={
  responsible:'family-activity-responsible',notes:'family-activity-notes'
 };
 export function initFamilyActivitiesUI({getProfiles,getCloud,getCalendar,onChange=()=>{}}){
- let active=false,rows=localRead(),editing=null,loading=false,status='',request=0,weekKey='';
+ let active=false,rows=localRead(),editing=null,loading=false,status='',request=0,weekKey='',ready=false;
  const form=$('family-activity-form'),dialog=$('family-activity-dialog'),
   save=$('family-activity-save'),panel=$('family-activity-list');
  let returnFocus=null,returnScrollY=0,originalLockTop='';
@@ -150,13 +150,13 @@ export function initFamilyActivitiesUI({getProfiles,getCloud,getCalendar,onChang
  async function refresh(){
   if(!active)return;
   const seq=++request,c=getCalendar(),key=getWeek(),cloud=getCloud();
-  weekKey=key;
-  if(!cloud){rows=localRead();loading=false;setMessage('');render();onChange();return;}
+  weekKey=key;ready=false;
+  if(!cloud){rows=localRead();loading=false;ready=true;setMessage('');render();onChange();return;}
   loading=true;setMessage('');render();
   try{
    const data=await cloud.client.activities(cloud.familyId,c.year,c.week);
    if(seq!==request||getCloud()!==cloud||getWeek()!==key||!active)return;
-   rows=Array.isArray(data)?data:[];loading=false;setMessage('');render();onChange();
+   rows=Array.isArray(data)?data:[];loading=false;ready=Array.isArray(data);setMessage('');render();onChange();
   }catch(error){
    if(seq!==request||getCloud()!==cloud||!active)return;
    loading=false;rows=[];setMessage('Kunne ikke hente aktivitetene: '+error.message);
@@ -164,7 +164,7 @@ export function initFamilyActivitiesUI({getProfiles,getCloud,getCalendar,onChang
   }
  }
  function changedFamily(){
-  request++;resetForm();rows=[];loading=false;status='';
+  request++;resetForm();rows=[];loading=false;ready=false;status='';
   if(active)void refresh();
  }
  $('family-activity-add').addEventListener('click',()=>openForm());
@@ -232,6 +232,7 @@ export function initFamilyActivitiesUI({getProfiles,getCloud,getCalendar,onChang
  });
  return {
   isLoading:()=>loading,
+  isReady:()=>ready&&!loading&&weekKey===getWeek(),
   getRows:()=>weekKey===getWeek()?rows:[],
   editActivity:id=>{const found=rows.find(item=>item.id===id);if(found)openForm(found);},
   enter(){active=true;void refresh();},
