@@ -74,7 +74,7 @@ test('P7 repairs a v1 cached plan using wrapped source text and explicit weekday
  const p=wrappedPlan();
  assert.equal(needsCachedEvidenceRefresh(p),true);
  const next=refreshCachedEvidence(p,wrappedPages).plan;
- assert.equal(next.packingConsistencyVersion,2);
+ assert.equal(next.packingConsistencyVersion,PACKING_CONSISTENCY_VERSION);
  assert.equal(next.days.Torsdag.bring.length,1);
  assert.match(next.days.Torsdag.bring[0].label,/syltetøyglass/u);
  assert.equal(next.packingAudit.missing,0);
@@ -136,4 +136,61 @@ test('a future event alone does not establish a current-week packing date',()=>{
  noDeadline[1].items=noDeadline[1].items.slice(0,3);
  const next=reconcilePacking(actualPlan(),noDeadline);
  assert.equal(next.days.Torsdag.bring.length,0);
+});
+
+test('P7.1 repairs screenshot duplicate in v2 cache and retains original checked key',()=>{
+ const p=plan();
+ p.packingConsistencyVersion=2;
+ const existing={label:'Beskjæringssaks'};
+ p.days.Mandag.bring=[existing,{label:'Egen beskjæringssaks eller lignende denne'}];
+ const source=[page([token('Mandag',50,50),token('Ta med egen beskjæringssaks eller lignende denne uka om mulig. Ikke bruk kniv.',50,64)])];
+ const key=item=>packingFingerprint({school:'fagerholt',grade:'3',year:2026,week:49,day:'Mandag',item});
+ assert.equal(needsCachedEvidenceRefresh(p),true);
+ const next=refreshCachedEvidence(p,source).plan;
+ assert.equal(next.packingConsistencyVersion,3);
+ assert.equal(next.days.Mandag.bring.length,1);
+ assert.equal(next.days.Mandag.bring[0].label,existing.label);
+ assert.match(next.days.Mandag.bring[0].note,/valgfritt/iu);
+ assert.equal(key(next.days.Mandag.bring[0]),key(existing));
+ assert.equal(p.days.Mandag.bring.length,2);
+ assert.equal(reconcilePacking(next,source).days.Mandag.bring.length,1);
+ assert.ok(!next.days.Mandag.bring.some(x=>/kniv/iu.test(x.label)));
+});
+test('P7.1 prevents a second candidate on fresh repair; optional source remains optional',()=>{
+ const p=plan();p.days.Mandag.bring=[{label:'Lommelykt'}];
+ const source=[page([token('Mandag',50,50),token('Ta med egen lommelykt om mulig.',50,64)])];
+ const next=reconcilePacking(p,source);
+ assert.deepEqual(next.days.Mandag.bring,[{label:'Lommelykt',note:'Valgfritt – om mulig.'}]);
+});
+test('P7.1 preserves distinct equipment, quantities, alternatives, groups, dates and preparation identity',()=>{
+ const p=plan();
+ p.days.Mandag.bring=[{label:'Lommelykt'},{label:'Egen lommelykt'},{label:'To lommelykter'},{label:'Lommelykt eller hodelykt'},{label:'Hodelykt'},{label:'Egen lommelykt',group:'Rød gruppe'},{label:'Egen lommelykt',prepareBy:'2026-12-10'}];
+ p.days.Tirsdag.bring=[{label:'Egen lommelykt'}];
+ const source=[page([token('Mandag',50,50),token('Ta med egen lommelykt.',50,64)])];
+ const next=reconcilePacking(p,source);
+ assert.equal(next.days.Mandag.bring.length,6);
+ assert.equal(next.days.Tirsdag.bring.length,1);
+ assert.ok(next.days.Mandag.bring.some(x=>x.group==='Rød gruppe'));
+ assert.ok(next.days.Mandag.bring.some(x=>x.prepareBy==='2026-12-10'));
+ assert.ok(next.days.Mandag.bring.some(x=>x.label==='Lommelykt eller hodelykt'));
+ assert.ok(next.days.Mandag.bring.some(x=>x.label==='To lommelykter'));
+ assert.deepEqual(reconcilePacking(p,[]).days.Mandag.bring,p.days.Mandag.bring);
+});
+
+test('P7.1 actual page-2 line wrapping and conditional school wording preserve existing scissors key',()=>{
+ const p=plan();p.packingConsistencyVersion=2;
+ p.days.Mandag.bring=[{label:'Beskjæringssaks'},{label:'Egen beskjæringssaks eller lignende denne'}];
+ // Coordinates and conditional clause from live diagnosis 46919278477.
+ const source=[page([
+  token('Mandag:',76.099998,236.4671675),
+  token('Elevene gjorde en super innsats med å sanke pinner til lagedagen forrige mandag, men',123.02773275,236.4671675),
+  token('vi trenger fortsatt flere før vi har nok. Vi fortsetter derfor sankingen denne mandagen. Det hadde',76.099998,251.1155975),
+  token('vært flott om de som har mulighet, kunne ta med egen beskjæringssaks eller lignende denne',76.099998,265.7640375),
+  token('mandagen også. Vi bruker ikke kniv.',76.099998,280.4124775)
+ ])];
+ const result=reconcilePacking(p,source);
+ assert.deepEqual(result.days.Mandag.bring,[{label:'Beskjæringssaks',note:'Valgfritt – om mulig.'}]);
+ assert.deepEqual(reconcilePacking(result,source).days.Mandag.bring,result.days.Mandag.bring);
+ assert.deepEqual(literalPackingInstructions('Ta med en lommelykt om du har mulighet.').map(x=>x.label),['Lommelykt (valgfritt)']);
+ assert.deepEqual(literalPackingInstructions('Elevene må ta med en lommelykt.').map(x=>x.optional),[false]);
 });
