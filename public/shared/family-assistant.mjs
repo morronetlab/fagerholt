@@ -6,15 +6,16 @@ import {nextIsoDate} from './tomorrow-briefing.mjs';
 
 const time=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(s||'').slice(0,5))?String(s).slice(0,5):null;
 const safeSource=s=>{try{const u=new URL(s?.url||s);return u.protocol==='https:'&&!u.username&&!u.password?{url:u.href,name:s?.name||'Skolens ukeplan'}:null;}catch{return null;}};
-export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,activities=[],calendar,actualToday,progressPending=false,forecasts=new Map(),todayHour=0,targetDate=null}={}){
+export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,activities=[],calendar,actualToday,progressPending=false,forecasts=new Map(),todayHour=0,targetDate=null,briefingDate=null}={}){
  const tomorrow=nextIsoDate(actualToday);
  if(!calendar||!tomorrow||(targetDate!==null&&targetDate!==actualToday&&targetDate!==tomorrow))return {insights:[],missing:true,summary:'Oversikten er ikke tilgjengelig.'};
  const ids=new Set(profiles.map(p=>p.id)),insights=[],homeworkGroups=new Map();
  const push=x=>{if(x.title)insights.push(x);};
  const first=dayDate(calendar.year,calendar.week,0),last=dayDate(calendar.year,calendar.week,6);
  const inWeek=date=>date>=first&&date<=last;
+ const canonical=x=>String(x||'').normalize('NFKC').trim().replace(/\s+/gu,' ').toLocaleLowerCase('nb-NO');
  const ready=profiles.filter(p=>summaries.get(p.id)?.ready);
- const missing=ready.length!==profiles.length||progressPending||(targetDate?!inWeek(targetDate):!inWeek(actualToday)&&!inWeek(tomorrow));
+ const missing=ready.length!==profiles.length||progressPending||(targetDate?!inWeek(targetDate):!inWeek(actualToday)&&!inWeek(tomorrow)&&!(briefingDate&&inWeek(briefingDate)));
  // Upcoming school notices only; no guessed dates.
  for(const day of agenda?.days||[]){
   if(day.date!==actualToday&&day.date!==tomorrow)continue;
@@ -37,24 +38,39 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
     if((s.weeklyBag||[]).some(x=>x.day==='Hver dag'&&x.label===gear.label))continue;
     push({key:'packing|'+p.id+'|'+date+'|'+gear.label,type:'packing',rank:date===actualToday?85:75,date,title:'Husk '+gear.label,scope:p.name,childId:p.id,source:safeSource(s.pdf||s.source)});
    }
-   if(!progressPending){
-    const due=(s.tasks||[]).filter(t=>!t.checked&&(t.repeatDay||t.dueDay)===DAYS[index]);
-    if(due.length&&(!targetDate||targetDate===date)){
-     const group=homeworkGroups.get(p.id)||{key:'homework|'+p.id,type:'homework',rank:date===actualToday?90:70,date,scope:p.name,childId:p.id,source:safeSource(s.pdf||s.source),tasks:[]};
-     for(const task of due){
-      const subject=String(task.subject||'').trim(),text=String(task.text||task.title||'').trim();
-      const key=[date,subject,text].join('|');
-      if(!group.tasks.some(t=>t.key===key))group.tasks.push({key,date,subject,text});
-     }
-     homeworkGroups.set(p.id,group);
-    }
-   }
   }
+  if(progressPending)continue;
+  const candidates=(s.tasks||[]).filter(t=>!t.checked).map(t=>{
+   const weekday=t.repeatDay||t.dueDay, index=DAYS.indexOf(weekday);
+   return {task:t,date:index>=0?dayDate(calendar.year,calendar.week,index):null};
+  }).filter(({date})=>!targetDate||date===targetDate);
+  const grouped=new Map();
+  for(const {task,date} of candidates){
+   const subject=String(task.subject||'').trim(),text=String(task.text||task.title||'').trim();
+   // Only repeated instances of the same source task merge across days.
+   // Distinct ordinary assignments with the same wording but different deadlines stay separate.
+   const identity=[canonical(subject),canonical(text),canonical(task.group),task.repeatDay?'repeat:'+canonical(task.sourceDueDay):date||'undated'].join('|');
+   const item=grouped.get(identity)||{key:identity,date,dates:[],subject,text,repeat:Boolean(task.repeatDay)};
+   if(date&&!item.dates.includes(date))item.dates.push(date);
+   grouped.set(identity,item);
+  }
+  const tasks=[...grouped.values()].map(t=>{
+   t.dates.sort();
+   // A repeated task with a current/future occurrence should highlight that occurrence,
+   // not just an old missed repetition; retain every unchecked date in the label.
+   t.date=t.dates.find(d=>d>=actualToday)||t.dates[0]||null;
+   return t;
+  }).sort((a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31')||a.key.localeCompare(b.key));
+  if(!tasks.length)continue;
+  const earliest=tasks[0].date;
+  const rank=earliest&&earliest<=actualToday?90:earliest===tomorrow?70:60;
+  const count=tasks.length;
+  homeworkGroups.set(p.id,{key:'homework|'+p.id,type:'homework',rank,date:earliest,scope:p.name,childId:p.id,source:safeSource(s.pdf||s.source),
+   tasks:targetDate?tasks:tasks.slice(0,2),taskCount:count,remainingTasks:targetDate?0:Math.max(0,count-2),
+   title:count+' '+(count===1?'lekse gjenstår':'lekser gjenstår')});
  }
- for(const group of homeworkGroups.values()){
-  const count=group.tasks.length;
-  push({...group,title:count+' '+(count===1?'lekse gjenstår':'lekser gjenstår')});
- }
+ for(const group of homeworkGroups.values())push(group);
+
  // Weather advice requires a dated outdoor activity and a non-stale school forecast.
  for(const day of agenda?.days||[]){
   if(day.date!==actualToday&&day.date!==tomorrow)continue;
@@ -76,7 +92,8 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
   }
  }
  // Real dates, including weekends even when school overview switches weeks.
- const events=[actualToday,tomorrow].flatMap(date=>{
+ const activityDates=targetDate?[targetDate]:[briefingDate||actualToday];
+ const events=activityDates.flatMap(date=>{
   const c=schoolCalendar(new Date(date+'T12:00:00Z'),'UTC');
   return activityOccurrences(activities,c.year,c.week).filter(e=>e.date===date&&(!e.child_id||ids.has(e.child_id)));
  });
@@ -90,15 +107,18 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
  }
  // Do not repeat the activities already represented by a conflict.
  const conflictActivities=new Set(insights.filter(x=>x.type==='conflict').flatMap(x=>x.activityKeys||[]));
- const canonical=x=>String(x||'').trim().replace(/\s+/gu,' ').toLocaleLowerCase('nb-NO');
  const identity=x=>x.type==='school'||x.type==='packing'?[x.type,x.childId||x.scope,x.date,canonical(x.title)].join('|'):x.key;
- const unique=[...new Map(insights.filter(x=>(!targetDate||x.date===targetDate)&&!(x.type==='activity'&&conflictActivities.has(x.key))).map(x=>[identity(x),x])).values()].sort((a,b)=>b.rank-a.rank||a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
- const visible=unique.slice(0,3);
+ const unique=[...new Map(insights.filter(x=>(!targetDate||x.date===targetDate)&&!(x.type==='activity'&&conflictActivities.has(x.key))).map(x=>[identity(x),x])).values()].sort((a,b)=>b.rank-a.rank||(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31')||a.key.localeCompare(b.key));
+ const homework=unique.filter(x=>x.type==='homework');
+ // Every child with homework is represented; reserve up to two slots for other actionable items.
+ const other=unique.filter(x=>x.type!=='homework');
+ const selected=new Set([...homework,...other.slice(0,Math.max(2,3-homework.length))]);
+ const visible=targetDate?unique.slice(0,3):unique.filter(x=>selected.has(x));
  const counts={homework:0,activity:0,packing:0,school:0,weather:0,conflict:0};
- for(const item of visible)counts[item.type]+=item.type==='homework'?item.tasks.length:1;
+ for(const item of visible)counts[item.type]+=item.type==='homework'?item.taskCount:1;
  const words={homework:['lekse å følge opp','lekser å følge opp'],activity:['aktivitet','aktiviteter'],packing:['ting å pakke','ting å pakke'],school:['skolebeskjed','skolebeskjeder'],weather:['værforslag','værforslag'],conflict:['kalenderkonflikt','kalenderkonflikter']};
  const parts=Object.entries(counts).filter(([,n])=>n>0).map(([type,n])=>n+' '+words[type][n===1?0:1]);
  const concrete=parts.length?parts.join(', ').replace(/, ([^,]+)$/u,' og $1')+'.':'';
- const summary=missing?'Noen opplysninger mangler eller synkroniseres. Her er det vi vet så langt.':unique.length?concrete:'Ingen særskilte punkter funnet for i dag og i morgen.';
+ const summary=missing?'Noen opplysninger mangler eller synkroniseres. Her er det vi vet så langt.':unique.length?concrete:targetDate?'Ingen særskilte punkter funnet for denne dagen.':'Ingen særskilte punkter funnet.';
  return {insights:visible,total:unique.length,missing,summary,...(targetDate?{targetDate}:{})};
 }
