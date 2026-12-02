@@ -493,7 +493,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   }
  }
  function renderImportantNotices(model){
-  const now=calendar(),key=overviewContentKey(now);
+  const now=calendar(),today=schoolCalendar(new Date()).today,key=overviewContentKey(now)+'|'+today;
   if(overviewSourcesPending(now)){
    if(importantDisplayedKey===key)return; // keep last verified content on refresh
    setHtml('family-important-cards','<p class="family-important-empty" role="status">'+
@@ -502,7 +502,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    return;
   }
   importantDisplayedKey=key;
-  const notices=importantFamilyNotices(model,{limit:3,includeOrdinaryWhenEmpty:true});
+  const notices=importantFamilyNotices(model,{limit:3,includeOrdinaryWhenEmpty:true,today});
   el('family-tomorrow-title').textContent=notices.fallback&&notices.total?
    'Beskjeder denne uka':'Viktig denne uka';
   const html=notices.visible.map(item=>{
@@ -516,7 +516,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const message=!profiles.length?'Legg til barn for å se viktige skolebeskjeder.':
    model.missingProfiles.length===profiles.length?
     'Ukeplanene er ikke tilgjengelige ennå. Sjekk status for hvert barn.':
-    'Ingen skolebeskjeder registrert for denne uka.';
+    'Ingen kommende skolebeskjeder registrert for denne uka.';
   setHtml('family-important-cards',html||
    '<p class="family-important-empty">'+escape(message)+'</p>');
   const moreButton=el('family-mobile-important-more');
@@ -622,12 +622,14 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    }
   }
   const model=buildFamilyAssistant({profiles,summaries,agenda,activities:activityUI.getRows(),calendar:now,
-   actualToday,todayHour,forecasts,progressPending:initialProgressPending||Boolean(syncError)});
+   actualToday,todayHour,briefingDate:selectBriefingDay(date).date,forecasts,progressPending:initialProgressPending||Boolean(syncError)});
   section.hidden=!pending&&!model.missing&&!model.insights.length;
   el('family-assistant-summary').textContent=pending?'Samler familiens skoleinformasjon …':model.summary;
   const label={school:'Skolebeskjed',packing:'Pakkeliste',activity:'Aktivitet',conflict:'Kalenderkonflikt',weather:'Værforslag'};
   setHtml('family-assistant-items',(pending?[]:model.insights).map(item=>{
-   const when=d=>d===actualToday?'I dag':'I morgen';
+   const tomorrow=dayDate(schoolCalendar(date).year,schoolCalendar(date).week,(new Date(actualToday+'T12:00:00Z').getUTCDay()+6)%7+1);
+   const when=d=>!d?'Denne uka':d===actualToday?'I dag':d===tomorrow?'I morgen':d<actualToday?'Frist passert ('+new Intl.DateTimeFormat('nb-NO',{weekday:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))+')':new Intl.DateTimeFormat('nb-NO',{weekday:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
+   const taskWhen=task=>{const dates=task.dates||[];if(dates.length<2)return when(task.date);const labels=dates.map(when);return labels.join(', ').replace(/, ([^,]+)$/u,' og $1');};
    const isHomework=item.type==='homework';
    const isActivity=item.type==='activity';
    const title=[item.scope,item.title].filter(Boolean).join(' – ');
@@ -635,8 +637,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    const meta=[timeLabel,when(item.date),label[item.type],item.forecastSource].filter(Boolean).join(' · ');
    const tasks=isHomework?'<span class="assistant-tasks">'+item.tasks.map(task=>{
     const description=[task.subject,task.text].filter(Boolean).join(' – ')||'Se oppgaven i ukeplanen';
-    return '<span class="assistant-task"><span class="assistant-task-text">'+escape(description)+'</span><span class="assistant-due'+(task.date===actualToday?' due-today':'')+'">'+escape(when(task.date))+'</span></span>';
-   }).join('')+'</span>':'';
+    return '<span class="assistant-task"><span class="assistant-task-text">'+escape(description)+'</span><span class="assistant-due'+(task.date===actualToday?' due-today':'')+'">'+escape(taskWhen(task))+'</span></span>';
+   }).join('')+(item.remainingTasks?'<span class="assistant-extra">+'+item.remainingTasks+' '+(item.remainingTasks===1?'lekse':'lekser')+' til</span>':'')+'</span>':'';
    const childAction=item.childId&&!isActivity&&item.type!=='conflict';
    const attrs=childAction?' data-assistant-child="'+escape(item.childId)+'"':
     ' data-assistant-calendar="'+escape(item.date)+'" data-assistant-kind="'+escape(item.type)+'"';

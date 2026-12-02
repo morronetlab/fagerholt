@@ -62,9 +62,12 @@ export function buildFamilyWeekAgenda({profiles=[],summaries=new Map(),plans=new
   // practical checklist. The calendar represents events, not packing tasks.
   if(!p||note.kind==='gear')continue;
   const date=schoolNoticeDate(note,calendar.year,calendar.week);
+  // An undated, week-wide notice is distinct from a dated event. An explicit
+  // weekday in the source still establishes a date via schoolNoticeDate.
+  const weekWide=note.kind==='notice'&&!note.day&&!date;
   const source=provenance(p,plans.get(p.id),note.sourcePage);
   items.push({key:'practical|'+p.id+'|'+i,kind:'school',category:contentCategory('school'),date:date&&range.has(date)?date:null,
-   title:trimDay(note.label),childId:p.id,scope:p.name,
+   title:trimDay(note.label),childId:p.id,scope:p.name,weekWide,
    details:note.kind==='gear'?'Husk utstyr':note.kind==='event'?'Skoleaktivitet':'Praktisk å huske',
    source,time:null,checked:false,
    important:Boolean(note.adultImpact)});

@@ -21,3 +21,6 @@
 .assistant-due{font-size:11px;white-space:nowrap;color:#456557}
 .assistant-due.due-today{color:#92501e;font-weight:700}
 @media(max-width:700px){.family-assistant{padding:10px 12px}.family-assistant .assistant-row{grid-template-columns:22px minmax(0,1fr) 12px;gap:6px}}
+
+.assistant-extra{font-size:12px;color:#456557}.assistant-due{white-space:normal;text-align:right;max-width:18ch}.assistant-task{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+@media(max-width:450px){.assistant-due{max-width:12ch}}
