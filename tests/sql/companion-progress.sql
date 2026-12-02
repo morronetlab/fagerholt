@@ -246,3 +246,54 @@ end;$$;
 do $$begin if exists(select 1 from public.child_room_items) then raise exception 'Room deletion cascade failed';end if;end;$$;
 
 do $$begin if exists(select 1 from public.child_room_returns) then raise exception 'Return cascade failed';end if;end;$$;
+
+-- Homework schedules: isolated RLS tests with a fixture for the established
+-- production private.parent_family_ids() membership helper.
+create schema if not exists private;
+create function private.parent_family_ids() returns setof uuid language sql stable as $$
+ select nullif(current_setting('test.family_id',true),'')::uuid
+ where nullif(current_setting('test.family_id',true),'') is not null
+$$;
+grant usage on schema private to authenticated;
+grant execute on function private.parent_family_ids() to authenticated;
+\ir ../../supabase/family_homework_schedule_v1.sql
+insert into public.children values
+ ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010'),
+ ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000020');
+do $$begin
+ if has_table_privilege('anon','public.family_homework_schedule','SELECT') or has_table_privilege('service_role','public.family_homework_schedule','INSERT') then raise exception 'Incorrect schedule grants';end if;
+end;$$;
+set role authenticated;
+select set_config('test.family_id','00000000-0000-4000-8000-000000000010',false);
+insert into public.family_homework_schedule values ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000010',2026,49,'{"aaaaaaaaaaaaaaaa":1}');
+do $$begin
+ begin
+  insert into public.family_homework_schedule values ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000020',2026,49,'{}');
+  raise exception 'Cross-family insert allowed';
+ exception when insufficient_privilege then null;end;
+ begin
+  insert into public.family_homework_schedule values ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000010',2026,49,'{}');
+  raise exception 'Mismatched child family accepted';
+ exception when foreign_key_violation then null;end;
+ begin
+  update public.family_homework_schedule set assignments='{"bad":5}';
+  raise exception 'Invalid assignment accepted';
+ exception when check_violation then null;end;
+end;$$;
+update public.family_homework_schedule set assignments='{"aaaaaaaaaaaaaaaa":2}';
+select set_config('test.family_id','00000000-0000-4000-8000-000000000020',false);
+do $$begin
+ if exists(select 1 from public.family_homework_schedule) then raise exception 'Cross-family read allowed';end if;
+ update public.family_homework_schedule set assignments='{}';
+ if found then raise exception 'Cross-family update allowed';end if;
+ delete from public.family_homework_schedule;
+ if found then raise exception 'Cross-family delete allowed';end if;
+end;$$;
+reset role;
+set role service_role;
+do $$begin
+ if (select assignments->>'aaaaaaaaaaaaaaaa' from public.family_homework_schedule limit 1)<>'2' then raise exception 'Schedule read or update failed';end if;
+end;$$;
+reset role;
+delete from public.children where id='00000000-0000-4000-8000-000000000001';
+do $$begin if exists(select 1 from public.family_homework_schedule) then raise exception 'Schedule deletion cascade failed';end if;end;$$;
