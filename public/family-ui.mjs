@@ -26,6 +26,7 @@ import {buildFamilyWeekAgenda} from './shared/family-week-agenda.mjs';
 import {focusedFamilyCalendar} from './shared/family-calendar-viewport.mjs';
 import {buildFamilyAssistant} from './shared/family-assistant.mjs';
 import {buildHomeworkPlanner} from './shared/family-homework-planner.mjs';
+import {approvedPlannerModel,scheduleRows,cleanAssignments} from './shared/family-homework-schedule.mjs';
 import {homeworkPlannerMarkup} from './shared/family-homework-planner-html.mjs';
 import {peekSchoolForecast,needsSchoolForecast,loadSchoolForecast} from './shared/school-forecast-cache.mjs';
 import {buildTomorrowBriefing,selectBriefingDay} from './shared/tomorrow-briefing.mjs';
@@ -67,8 +68,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  const schoolWeather=initSchoolWeather({host:el('family-school-weather')});
  let homeworkFilter='remaining',homeworkChild='',homeworkReturnFocus=null;
  const homeworkSaving=new Set(),plannerManual=new Map();
- let plannerScope='',plannerModel=null;
- const resetPlanner=()=>{plannerManual.clear();plannerModel=null;plannerScope='';el('family-homework-planner').open=false;};
+ let plannerScope='',plannerModel=null,plannerRows=null,plannerLoading=false,plannerSaving=false,plannerDraft=true,plannerError='',plannerGeneration=0;
+ const resetPlanner=()=>{plannerGeneration++;plannerManual.clear();plannerModel=null;plannerScope='';plannerRows=null;plannerLoading=false;plannerSaving=false;plannerDraft=true;plannerError='';el('family-homework-planner').open=false;};
  const mobileUI=initFamilyMobileUI();
  let mobileMoreOpen=new Set();
  const FIRST_RUN_KEY='skoleuka.first-run-guide.v1';
@@ -354,19 +355,68 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    cloud?cloudBagChecked:null));
   return {now,summaries};
  }
+ function plannerIdentity(now){return [cloud?.familyId||'local',cloud?.client?.session?.user?.id||'',now.year,now.week,profiles.map(p=>[p.id,p.school,p.grade,p.group].join(':')).sort().join(',')].join('|');}
+ async function loadPlanner(now){
+  if(!cloud||plannerLoading||plannerSaving)return;
+  const context=cloud,scope=plannerScope,seq=++plannerGeneration;
+  plannerLoading=true;plannerError='';plannerRows=null;plannerManual.clear();
+  try{
+   const rows=await context.client.homeworkSchedule(context.familyId,now.year,now.week);
+   if(seq!==plannerGeneration||context!==cloud||scope!==plannerIdentity(calendar()))return;
+   if(!Array.isArray(rows))throw Error('Ugyldig svar');
+   plannerRows=rows.filter(row=>profiles.some(p=>p.id===row.child_id)&&row.school_year===now.year&&row.school_week===now.week);
+   plannerDraft=!plannerRows.length;
+  }catch{if(seq===plannerGeneration)plannerError='Kunne ikke hente delt lekseplan. Prøv igjen.';}
+  finally{if(seq===plannerGeneration){plannerLoading=false;const {now,summaries}=getSummaries();renderPlanner(now,summaries);}}
+ }
+ async function savePlanner(clear=false){
+  const {now,summaries}=getSummaries();
+  if(!cloud||plannerLoading||plannerSaving||!plannerRows||plannerScope!==plannerIdentity(now))return;
+  if(clear&&!window.confirm('Fjerne den delte lekseplanen for alle barna denne uka?'))return;
+  if(!clear&&(!plannerDraft||!plannerModel||plannerModel.missing||plannerModel.approved||!plannerModel.entries.some(x=>x.date)))return;
+  const context=cloud,seq=++plannerGeneration,scope=plannerScope;
+  const rows=clear?[]:scheduleRows(plannerModel,profiles,now,context.familyId);
+  // Keep already completed entries from the previous approval when editing.
+  if(!clear)for(const old of plannerRows){
+   const row=rows.find(r=>r.child_id===old.child_id),p=profiles.find(p=>p.id===old.child_id),summary=summaries.get(old.child_id);
+   if(!row||!p||!summary?.ready)continue;
+   for(const task of summary.tasks.filter(t=>t.checked)){
+    const key=taskFingerprint({school:p.school,grade:p.grade,year:now.year,week:now.week,task:{...task,dueDay:task.sourceDueDay}});
+    const day=cleanAssignments(old.assignments)[key];
+    if(Number.isInteger(day))row.assignments[key]=day;
+   }
+  }
+  plannerSaving=true;plannerError='';renderPlanner(now,summaries);
+  try{
+   const saved=clear?await context.client.clearHomeworkSchedule(context.familyId,now.year,now.week):await context.client.saveHomeworkSchedule(rows);
+   if(seq!==plannerGeneration||context!==cloud||scope!==plannerIdentity(calendar()))return;
+   if(!Array.isArray(saved)||(!clear&&saved.length!==rows.length))throw Error('Ufullstendig svar');
+   plannerRows=clear?[]:saved;plannerDraft=clear;plannerManual.clear();
+  }catch{if(seq===plannerGeneration)plannerError='Kunne ikke lagre. Hent lagret plan for å kontrollere status.';}
+  finally{if(seq===plannerGeneration){plannerSaving=false;const {now,summaries}=getSummaries();renderPlanner(now,summaries);}}
+ }
  function renderPlanner(now,summaries){
   const panel=el('family-homework-planner');
   if(!homeworkDialog.open||!panel.open)return;
-  const scope=[cloud?.familyId||'local',cloud?.client?.session?.user?.id||'',now.year,now.week,profiles.map(p=>[p.id,p.school,p.grade,p.group].join(':')).sort().join(',')].join('|');
-  if(scope!==plannerScope){plannerManual.clear();plannerScope=scope;}
+  const scope=plannerIdentity(now);
+  if(scope!==plannerScope){plannerGeneration++;plannerManual.clear();plannerScope=scope;plannerRows=null;plannerLoading=false;plannerSaving=false;plannerDraft=true;plannerError='';if(cloud)void loadPlanner(now);}
   const actualToday=schoolCalendar(new Date()).today;
-  plannerModel=buildHomeworkPlanner({profiles,summaries,activities:activityUI.isReady()?activityUI.getRows():[],calendar:now,actualToday,manual:plannerManual,pending:initialProgressPending||Boolean(syncError)||homeworkSaving.size>0,activitiesUnavailable:!activityUI.isReady()});
+  const ready=!cloud||Array.isArray(plannerRows);
+  const approved=ready&&Boolean(cloud&&plannerRows.length&&!plannerDraft);
+  const pending=initialProgressPending||Boolean(syncError)||homeworkSaving.size>0;
+  plannerModel=approved?approvedPlannerModel({profiles,summaries,calendar:now,rows:plannerRows,actualToday}):
+   buildHomeworkPlanner({profiles,summaries,activities:activityUI.isReady()?activityUI.getRows():[],calendar:now,actualToday,manual:plannerManual,pending:pending||!ready,activitiesUnavailable:!activityUI.isReady()});
+  if(pending&&approved)plannerModel.missing=true;
   const valid=new Set(plannerModel.entries.map(x=>x.key));
-  if(!plannerModel.missing)for(const key of plannerManual.keys())if(!valid.has(key))plannerManual.delete(key);
+  if(!plannerModel.missing&&!approved)for(const key of plannerManual.keys())if(!valid.has(key))plannerManual.delete(key);
   const focused=document.activeElement?.dataset?.plannerTask;
   setHtml('family-homework-planner-items',homeworkPlannerMarkup(plannerModel,{actualToday,childId:homeworkChild}));
   if(focused)Array.from(panel.querySelectorAll('[data-planner-task]')).find(x=>x.dataset.plannerTask===focused)?.focus({preventScroll:true});
-  el('family-homework-planner-reset').disabled=!plannerManual.size;
+  const busy=plannerLoading||plannerSaving;
+  el('family-homework-planner-status').textContent=plannerError||(plannerLoading?'Henter delt lekseplan …':plannerSaving?'Lagrer …':approved?'Godkjent plan · delt med familien.':cloud?'Forslag – ikke delt før godkjenning.':'Kun denne appøkten.');
+  for(const [name,show,disabled] of [['save',Boolean(cloud&&ready&&plannerDraft),busy||pending||plannerModel.missing||!plannerModel.entries.some(x=>x.date)],['edit',approved,busy||pending],['reload',Boolean(cloud),busy],['clear',Boolean(cloud&&plannerRows?.length),busy],['reset',!approved,busy||!plannerManual.size]]){
+   const button=el('family-homework-planner-'+name);button.hidden=!show;button.disabled=Boolean(disabled);
+  }
  }
  function renderHomeworkModal(now,summaries){
   if(!homeworkDialog.open)return;
@@ -1452,6 +1502,15 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   if(!homeworkDialog.open||!el('family-homework-planner').open)return;
   const {now,summaries}=getSummaries();renderPlanner(now,summaries);
  });
+ el('family-homework-planner-save').addEventListener('click',()=>void savePlanner());
+ el('family-homework-planner-clear').addEventListener('click',()=>void savePlanner(true));
+ el('family-homework-planner-reload').addEventListener('click',()=>void loadPlanner(calendar()));
+ el('family-homework-planner-edit').addEventListener('click',()=>{
+  if(!plannerRows||plannerSaving||plannerLoading)return;
+  const {now,summaries}=getSummaries();plannerManual.clear();
+  for(const row of plannerRows)for(const [key,day] of Object.entries(cleanAssignments(row.assignments)))plannerManual.set(row.child_id+'|'+key,dayDate(now.year,now.week,day));
+  plannerDraft=true;renderPlanner(now,summaries);
+ });
  el('family-homework-planner-reset').addEventListener('click',()=>{
   plannerManual.clear();const {now,summaries}=getSummaries();renderPlanner(now,summaries);
  });
@@ -1463,7 +1522,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const {now,summaries}=getSummaries();renderPlanner(now,summaries);
  });
  el('family-homework-close').addEventListener('click',()=>homeworkDialog.close());
- homeworkDialog.addEventListener('close',()=>homeworkReturnFocus?.focus({preventScroll:true}));
+ homeworkDialog.addEventListener('close',()=>{resetPlanner();homeworkReturnFocus?.focus({preventScroll:true});});
  el('family-homework-child').addEventListener('change',e=>{
   homeworkChild=e.target.value;const {now,summaries}=getSummaries();renderHomeworkModal(now,summaries);
  });
