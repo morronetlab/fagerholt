@@ -27,7 +27,7 @@ result.idempotent=(reconcilePacking(repaired,pages).days?.Torsdag?.bring||[]).fi
 // Limited diagnostic for the source paragraph only, no unrelated PDF content.
 if(!result.repaired){
  const glassPage=pages[1];
- result.sourceContext=(glassPage?.items||[]).filter(t=>t.y>=538&&t.y<567&&t.x>=70).map(t=>({text:t.text.slice(0,160),x:t.x,y:t.y}));
+ result.sourceContext=(glassPage?.items||[]).filter(t=>t.y>=538&&t.y<610&&t.x>=70).map(t=>({text:t.text.slice(0,160),x:t.x,y:t.y}));
  result.relevantQuotes=(plan.provenance||[]).filter(x=>glass(x.sourceQuote)).map(x=>({day:x.day,quote:x.sourceQuote}));
 }
 console.log(JSON.stringify(result,null,2));
