@@ -360,7 +360,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const scope=[cloud?.familyId||'local',cloud?.client?.session?.user?.id||'',now.year,now.week,profiles.map(p=>[p.id,p.school,p.grade,p.group].join(':')).sort().join(',')].join('|');
   if(scope!==plannerScope){plannerManual.clear();plannerScope=scope;}
   const actualToday=schoolCalendar(new Date()).today;
-  plannerModel=buildHomeworkPlanner({profiles,summaries,activities:activityUI.getRows(),calendar:now,actualToday,manual:plannerManual,pending:initialProgressPending||Boolean(syncError)||homeworkSaving.size>0,activitiesUnavailable:!activityUI.isReady()});
+  plannerModel=buildHomeworkPlanner({profiles,summaries,activities:activityUI.isReady()?activityUI.getRows():[],calendar:now,actualToday,manual:plannerManual,pending:initialProgressPending||Boolean(syncError)||homeworkSaving.size>0,activitiesUnavailable:!activityUI.isReady()});
   const valid=new Set(plannerModel.entries.map(x=>x.key));
   if(!plannerModel.missing)for(const key of plannerManual.keys())if(!valid.has(key))plannerManual.delete(key);
   const focused=document.activeElement?.dataset?.plannerTask;
