@@ -2,7 +2,7 @@
  * or progress. All dates are ISO school-week dates; manual choices are external. */
 import {DAYS,dayDate} from './calendar.mjs';
 import {activityOccurrences,validIsoDate} from './family-activities.mjs';
-import {taskFingerprint} from './task-fingerprint.mjs';
+import {scheduleFingerprint} from './family-homework-schedule.mjs';
 
 const clockMinutes=value=>{
  const s=String(value||'').slice(0,5);
@@ -18,7 +18,7 @@ function activityWeight(event){
  return start!==null&&end!==null&&end>start?Math.min(180,end-start):45;
 }
 export function plannerTaskKey(profile,task,calendar){
- return profile.id+'|'+taskFingerprint({school:profile.school,grade:profile.grade,year:calendar.year,week:calendar.week,task});
+ return profile.id+'|'+scheduleFingerprint(profile,task,calendar);
 }
 export function buildHomeworkPlanner({profiles=[],summaries=new Map(),activities=[],calendar,actualToday,manual=new Map(),pending=false,activitiesUnavailable=false}={}){
  const empty={days:[],unscheduled:[],missing:true,total:0,estimatedMinutes:0,entries:[]};

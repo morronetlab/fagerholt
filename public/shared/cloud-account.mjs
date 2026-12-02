@@ -151,6 +151,11 @@ export class CloudAccount {
  createChild(data){return this.insert('children',data);}
  updateChild(id,familyId,changes){return this.patch('children','id=eq.'+encodeURIComponent(id)+'&family_id=eq.'+encodeURIComponent(familyId),changes);}
  removeChild(id,familyId){return this.remove('children','id=eq.'+encodeURIComponent(id)+'&family_id=eq.'+encodeURIComponent(familyId));}
+ homeworkSchedule(familyId,year,week){return this.rows('family_homework_schedule','select=child_id,school_year,school_week,assignments&family_id=eq.'+
+  encodeURIComponent(familyId)+'&school_year=eq.'+year+'&school_week=eq.'+week);}
+ saveHomeworkSchedule(rows){return this.request('/rest/v1/family_homework_schedule?on_conflict=child_id,school_year,school_week',{
+  method:'POST',auth:true,body:rows,headers:{Prefer:'resolution=merge-duplicates,return=representation'}});}
+ clearHomeworkSchedule(familyId,year,week){return this.remove('family_homework_schedule','family_id=eq.'+encodeURIComponent(familyId)+'&school_year=eq.'+year+'&school_week=eq.'+week);}
  progress(familyId,year,week){return this.rows('homework_progress','select=child_id,task_key,completed&family_id=eq.'+
   encodeURIComponent(familyId)+'&school_year=eq.'+year+'&school_week=eq.'+week);}
  packingProgress(familyId,year,week){return this.rows('packing_progress','select=child_id,task_key,completed&family_id=eq.'+
