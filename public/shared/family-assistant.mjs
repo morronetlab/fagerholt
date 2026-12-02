@@ -9,7 +9,7 @@ const safeSource=s=>{try{const u=new URL(s?.url||s);return u.protocol==='https:'
 export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,activities=[],calendar,actualToday,progressPending=false,forecasts=new Map(),todayHour=0,targetDate=null}={}){
  const tomorrow=nextIsoDate(actualToday);
  if(!calendar||!tomorrow||(targetDate!==null&&targetDate!==actualToday&&targetDate!==tomorrow))return {insights:[],missing:true,summary:'Oversikten er ikke tilgjengelig.'};
- const ids=new Set(profiles.map(p=>p.id)),insights=[];
+ const ids=new Set(profiles.map(p=>p.id)),insights=[],homeworkGroups=new Map();
  const push=x=>{if(x.title)insights.push(x);};
  const first=dayDate(calendar.year,calendar.week,0),last=dayDate(calendar.year,calendar.week,6);
  const inWeek=date=>date>=first&&date<=last;
@@ -39,9 +39,21 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
    }
    if(!progressPending){
     const due=(s.tasks||[]).filter(t=>!t.checked&&(t.repeatDay||t.dueDay)===DAYS[index]);
-    if(due.length)push({key:'homework|'+p.id+'|'+date,type:'homework',rank:date===actualToday?90:70,date,title:due.length+' '+(due.length===1?'lekse':'lekser')+' med frist '+(date===actualToday?'i dag':'i morgen'),scope:p.name,childId:p.id,source:safeSource(s.pdf||s.source)});
+    if(due.length&&(!targetDate||targetDate===date)){
+     const group=homeworkGroups.get(p.id)||{key:'homework|'+p.id,type:'homework',rank:date===actualToday?90:70,date,scope:p.name,childId:p.id,source:safeSource(s.pdf||s.source),tasks:[]};
+     for(const task of due){
+      const subject=String(task.subject||'').trim(),text=String(task.text||task.title||'').trim();
+      const key=[date,subject,text].join('|');
+      if(!group.tasks.some(t=>t.key===key))group.tasks.push({key,date,subject,text});
+     }
+     homeworkGroups.set(p.id,group);
+    }
    }
   }
+ }
+ for(const group of homeworkGroups.values()){
+  const count=group.tasks.length;
+  push({...group,title:count+' '+(count===1?'lekse gjenstår':'lekser gjenstår')});
  }
  // Weather advice requires a dated outdoor activity and a non-stale school forecast.
  for(const day of agenda?.days||[]){
@@ -68,16 +80,25 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
   const c=schoolCalendar(new Date(date+'T12:00:00Z'),'UTC');
   return activityOccurrences(activities,c.year,c.week).filter(e=>e.date===date&&(!e.child_id||ids.has(e.child_id)));
  });
- for(const e of events)push({key:'activity|'+e.key,type:'activity',rank:e.date===actualToday?50:40,date:e.date,title:[time(e.start_time),e.title].filter(Boolean).join(' · '),scope:activityScopeLabel(e,profiles),childId:e.child_id||null,source:null});
+ for(const e of events)push({key:'activity|'+e.key,type:'activity',rank:e.date===actualToday?50:40,date:e.date,title:e.title,startTime:time(e.start_time),endTime:time(e.end_time),scope:activityScopeLabel(e,profiles),childId:e.child_id||null,source:null});
  for(let i=0;i<events.length;i++)for(let j=i+1;j<events.length;j++){
   const a=events[i],b=events[j];
   if(a.date!==b.date||!a.child_id||a.child_id!==b.child_id)continue;
   const as=time(a.start_time),ae=time(a.end_time),bs=time(b.start_time),be=time(b.end_time);
   if(!as||!ae||!bs||!be||as>=ae||bs>=be||as>=be||bs>=ae)continue;
-  push({key:'conflict|'+a.key+'|'+b.key,type:'conflict',rank:110,date:a.date,title:'Overlapp: '+a.title+' og '+b.title,scope:activityScopeLabel(a,profiles),childId:a.child_id,source:null});
+  push({key:'conflict|'+a.key+'|'+b.key,type:'conflict',rank:110,date:a.date,title:'Overlapp: '+a.title+' og '+b.title,activityKeys:['activity|'+a.key,'activity|'+b.key],scope:activityScopeLabel(a,profiles),childId:a.child_id,source:null});
  }
- const unique=[...new Map(insights.filter(x=>!targetDate||x.date===targetDate).map(x=>[x.key,x])).values()].sort((a,b)=>b.rank-a.rank||a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
+ // Do not repeat the activities already represented by a conflict.
+ const conflictActivities=new Set(insights.filter(x=>x.type==='conflict').flatMap(x=>x.activityKeys||[]));
+ const canonical=x=>String(x||'').trim().replace(/\s+/gu,' ').toLocaleLowerCase('nb-NO');
+ const identity=x=>x.type==='school'||x.type==='packing'?[x.type,x.childId||x.scope,x.date,canonical(x.title)].join('|'):x.key;
+ const unique=[...new Map(insights.filter(x=>(!targetDate||x.date===targetDate)&&!(x.type==='activity'&&conflictActivities.has(x.key))).map(x=>[identity(x),x])).values()].sort((a,b)=>b.rank-a.rank||a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
  const visible=unique.slice(0,3);
- const summary=missing?'Noen opplysninger mangler eller synkroniseres. Her er det vi vet så langt.':unique.length?unique.length+' '+(unique.length===1?'punkt':'punkter')+' å følge opp i dag og i morgen.':'Ingen særskilte punkter funnet for i dag og i morgen.';
+ const counts={homework:0,activity:0,packing:0,school:0,weather:0,conflict:0};
+ for(const item of visible)counts[item.type]+=item.type==='homework'?item.tasks.length:1;
+ const words={homework:['lekse å følge opp','lekser å følge opp'],activity:['aktivitet','aktiviteter'],packing:['ting å pakke','ting å pakke'],school:['skolebeskjed','skolebeskjeder'],weather:['værforslag','værforslag'],conflict:['kalenderkonflikt','kalenderkonflikter']};
+ const parts=Object.entries(counts).filter(([,n])=>n>0).map(([type,n])=>n+' '+words[type][n===1?0:1]);
+ const concrete=parts.length?parts.join(', ').replace(/, ([^,]+)$/u,' og $1')+'.':'';
+ const summary=missing?'Noen opplysninger mangler eller synkroniseres. Her er det vi vet så langt.':unique.length?concrete:'Ingen særskilte punkter funnet for i dag og i morgen.';
  return {insights:visible,total:unique.length,missing,summary,...(targetDate?{targetDate}:{})};
 }
