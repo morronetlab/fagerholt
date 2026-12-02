@@ -588,7 +588,7 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  const portraitMotion=demo.locator('.companion-portrait .companion-idle-motion');
  await demo.locator('.companion-portrait svg[data-frame-playing=true]').waitFor();
  assert.equal(await portraitMotion.evaluate(el=>getComputedStyle(el).animationName),'none');
- assert.equal(await demo.locator('.companion-portrait img.companion-frame-image').getAttribute('src'),'/barn/avatar-motion/birk-12.webp');
+ assert.equal(await demo.locator('.companion-portrait img.companion-frame-image').getAttribute('src'),frameMotionPath('birk-12'));
  const motion=demo.locator('#companion-motion-toggle');await motion.click();assert.equal(await motion.getAttribute('aria-pressed'),'false');
  assert.equal(await portraitMotion.evaluate(el=>getComputedStyle(el).animationName),'none');
  assert.equal(await demo.locator('.companion-portrait img.companion-frame-image').getAttribute('src'),null);
