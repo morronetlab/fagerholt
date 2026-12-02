@@ -16,9 +16,10 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
  const canonical=x=>String(x||'').normalize('NFKC').trim().replace(/\s+/gu,' ').toLocaleLowerCase('nb-NO');
  const ready=profiles.filter(p=>summaries.get(p.id)?.ready);
  const missing=ready.length!==profiles.length||progressPending||(targetDate?!inWeek(targetDate):!inWeek(actualToday)&&!inWeek(tomorrow)&&!(briefingDate&&inWeek(briefingDate)));
+ const preparationDates=new Set(targetDate?[targetDate]:[actualToday,tomorrow,...(briefingDate?[briefingDate]:[])]);
  // Upcoming school notices only; no guessed dates.
  for(const day of agenda?.days||[]){
-  if(day.date!==actualToday&&day.date!==tomorrow)continue;
+  if(!preparationDates.has(day.date))continue;
   for(const item of day.items||[]){
    if(item.childId&&!ids.has(item.childId))continue;
    if(!['school','municipal'].includes(item.kind)||!item.important)continue;
@@ -27,11 +28,11 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
  }
  for(const p of ready){
   const s=summaries.get(p.id);
-  for(const date of [actualToday,tomorrow]){
+  for(const date of preparationDates){
    if(!inWeek(date))continue;
    const index=DAYS.findIndex((_,i)=>dayDate(calendar.year,calendar.week,i)===date);
    if(index<0)continue;
-   const bag=index===s.todayIndex?s.todayBag:index===s.nextIndex?s.bag:[];
+   const bag=index===s.todayIndex?s.todayBag:index===s.nextIndex?s.bag:(s.weeklyBag||[]).filter(x=>x.day===DAYS[index]);
    if(!progressPending)for(const gear of bag||[]){
     if(!gear?.label||gear.checked)continue;
     // Routine gear is already covered in the packing list.
@@ -73,7 +74,7 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
 
  // Weather advice requires a dated outdoor activity and a non-stale school forecast.
  for(const day of agenda?.days||[]){
-  if(day.date!==actualToday&&day.date!==tomorrow)continue;
+  if(!preparationDates.has(day.date))continue;
   if(day.date===actualToday&&todayHour>=15)continue;
   for(const item of day.items||[]){
    if(item.kind!=='school'||!item.childId||!ids.has(item.childId))continue;
