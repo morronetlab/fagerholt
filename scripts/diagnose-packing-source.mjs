@@ -1,5 +1,6 @@
 /** Read-only diagnosis: statusOnly does not dispatch AI jobs.
  * Log aggregate findings and coordinates, never full PDF or plan content. */
+import {packingFingerprint} from '../public/shared/packing-fingerprint.mjs';
 import {pdfPages} from '../netlify/functions/plan.mjs';
 import {genericPackingFromPages,reconcilePacking,literalPackingInstructions} from '../lib/packing-consistency.mjs';
 const get=async url=>{
@@ -22,7 +23,11 @@ const repaired=reconcilePacking(plan,pages);
 result.repaired=!!repaired.days?.Torsdag?.bring?.some(x=>glass(x.label));
 result.repairedAudit=repaired.packingAudit;
 result.glassCountAfterRepair=(repaired.days?.Torsdag?.bring||[]).filter(x=>glass(x.label)).length;
-result.glassWrongDays=Object.entries(repaired.days||{}).filter(([day,entry])=>day!=='Torsdag'&&(entry.bring||[]).some(x=>glass(x.label))).map(([day])=>day);
+const preparations=Object.entries(repaired.days||{}).flatMap(([day,entry])=>(entry.bring||[]).filter(x=>glass(x.label)).map(item=>({day,item})));
+result.deadlines=[...new Set(preparations.map(x=>x.item.prepareBy??null))];
+result.sharedKeys=new Set(preparations.map(({day,item})=>packingFingerprint({school:'fagerholt',grade:'3',year:2026,week:49,day,item}))).size;
+result.wrongDatedEvent=(repaired.days?.Torsdag?.events||[]).some(x=>glass(x.title));
+result.wrongDatedNote=(repaired.dayNotes?.Torsdag||[]).some(x=>glass(x.text));
 result.idempotent=(reconcilePacking(repaired,pages).days?.Torsdag?.bring||[]).filter(x=>glass(x.label)).length===result.glassCountAfterRepair;
 // Limited diagnostic for the source paragraph only, no unrelated PDF content.
 if(!result.repaired){
@@ -31,6 +36,6 @@ if(!result.repaired){
  result.relevantQuotes=(plan.provenance||[]).filter(x=>glass(x.sourceQuote)).map(x=>({day:x.day,quote:x.sourceQuote}));
 }
 console.log(JSON.stringify(result,null,2));
-if(!result.repaired||result.glassCountAfterRepair!==1||result.glassWrongDays.length||!result.idempotent)throw Error('P7 failed original PDF acceptance check');
+if(!result.repaired||result.glassCountAfterRepair!==1||result.deadlines.length!==1||result.deadlines[0]!=='2026-12-10'||result.sharedKeys!==1||result.wrongDatedEvent||result.wrongDatedNote||!result.idempotent)throw Error('P7 failed original PDF acceptance check');
 if(!result.glassInPacking)console.log('::notice::Candidate repairs live cached plan; production has not yet been updated.');
-if(process.env.REQUIRE_LIVE_PACKING==='true'&&(!result.glassInPacking||result.version!==2))throw Error('Production has not yet repaired the cached plan');
+if(process.env.REQUIRE_LIVE_PACKING==='true'&&(!result.glassInPacking||result.version!==2||!packing.some(x=>glass(x.label)&&x.prepareBy==='2026-12-10')||result.glassInThursdayEvent||result.glassInThursdayNote))throw Error('Production has not yet repaired the cached plan');
