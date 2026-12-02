@@ -4,8 +4,8 @@ import {adultImpactRank,adultImpactType} from './adult-impact.mjs';
 const canonical=value=>String(value||'').normalize('NFKC').toLocaleLowerCase('nb-NO')
  .replace(/\s+/gu,' ').trim();
 const planningDay=value=>/\b(?:planleggingsdag(?:er)?|lærerstevne)\b/iu.test(canonical(value));
-export function importantFamilyNotices(model,{limit=3,includeOrdinaryWhenEmpty=false}={}){
- const all=[...(model?.days||[]).flatMap(day=>day.items||[]),...(model?.undated||[])];
+export function importantFamilyNotices(model,{limit=3,includeOrdinaryWhenEmpty=false,today=null}={}){
+ const all=[...(model?.days||[]).flatMap(day=>day.items||[]),...(model?.undated||[])].filter(item=>item&&(!today||!item.date||item.date>=today||item.weekWide===true));
  // If no high-priority messages exist, show actual school communications
  // instead of a seemingly empty overview. Keep family activities and homework
  // out of the important-notices preview.
@@ -41,6 +41,12 @@ export function importantFamilyNotices(model,{limit=3,includeOrdinaryWhenEmpty=f
  .map(item=>({...item,scope:item.scopes.join(', ')}));
  const max=Math.min(10,Math.max(1,Math.trunc(Number(limit)||3)));
  let visible=sorted.slice(0,max);
+ // Fill unused preview slots with relevant ordinary notices, not old events.
+ if(includeOrdinaryWhenEmpty&&hasImportant&&visible.length<max){
+  const ordinary=importantFamilyNotices({days:[{items:all.filter(item=>!item.important)}]},{limit:max,includeOrdinaryWhenEmpty:true,today});
+  const known=new Set(visible.map(x=>[x.date||'',canonical(x.title),x.source?.url||''].join('|')));
+  for(const item of ordinary.visible){const key=[item.date||'',canonical(item.title),item.source?.url||''].join('|');if(!known.has(key)&&visible.length<max){known.add(key);visible.push(item);}}
+ }
  // Medical/vaccination information must not vanish beneath several
  // independent school closures; reserve the last preview slot for one if
  // necessary. Do not drop any source event from the expanded week model.
