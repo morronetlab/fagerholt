@@ -193,6 +193,12 @@
   [headers.values]
     Cache-Control = "public, max-age=86400"
 
+# Motion art may be replaced under the same filename: always revalidate.
+[[headers]]
+  for = "/barn/avatar-motion/*"
+  [headers.values]
+    Cache-Control = "public, no-cache, must-revalidate"
+
 [[headers]]
   for = "/"
   [headers.values]

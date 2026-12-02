@@ -386,3 +386,9 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 .adventure-room-scene :is(.room-decor-treasure,.room-decor-display,.room-decor-plant,.room-decor-furniture){transform:translate(-50%,-92%)}
 .adventure-room-scene{max-width:640px;box-shadow:0 4px 14px #25302924}
 @media(max-width:650px){.adventure-room-scene{width:100%;margin-inline:auto}}
+
+/* Compact always-visible XP summary, separate from transient feedback above the avatar. */
+#companion-launcher .companion-launcher-xp{position:absolute;z-index:1;right:0;bottom:0;display:grid;gap:1px;min-width:100%;width:max-content;max-width:160px;padding:4px 8px;box-sizing:border-box;border:1px solid #a6c6ab;border-radius:12px;background:#f4faef;color:#24563d;box-shadow:0 2px 8px #254b3926;text-align:center;line-height:1.25;pointer-events:none;white-space:normal}
+.companion-launcher-xp strong{font-size:12px;font-weight:800}.companion-launcher-xp small{font-size:11px}.companion-launcher-xp small:empty{display:none}
+#companion-dialog .companion-level{padding:12px;border:1px solid var(--companion-border,#bed5bc);border-radius:14px;background:var(--companion-surface,#f1f8ec);gap:8px;margin:8px 0 12px}
+#companion-dialog .companion-level-line{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}#companion-dialog .companion-level-line strong{font-size:15px}#companion-dialog .companion-level-line small{font-size:13px}#companion-dialog .companion-level progress{height:14px;background:#dce7cf}#companion-dialog .companion-level progress::-webkit-progress-bar{background:#dce7cf}
