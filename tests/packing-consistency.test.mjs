@@ -1,19 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {literalPackingInstructions,genericPackingFromPages,reconcilePacking,PACKING_CONSISTENCY_VERSION} from '../lib/packing-consistency.mjs';
 import {refreshCachedEvidence,needsCachedEvidenceRefresh} from '../lib/plan-cache-evidence.mjs';
 import {DAYS} from '../public/shared/calendar.mjs';
 const token=(text,x,y)=>({text,x,y,width:Math.min(100,text.length*4)});
 const page=items=>({width:800,height:600,items});
-const quote='Ta med et rent, gjennomsiktig glass, for eksempel et tomt syltetøyglass.';
+const reference=JSON.parse(readFileSync(new URL('./quality/packing-screenshot-reference-w49.json',import.meta.url),'utf8'));
+const quote=reference.sourceText;
 const plan=()=>({year:2026,week:49,grade:'3',schoolId:'fagerholt',days:Object.fromEntries(DAYS.map(day=>[day,{events:[],bring:[]}])),everyday:[],homework:[],notices:[],dayNotes:{Torsdag:[{text:'Lagedag for trinnet. '+quote+' Glassene oppbevares på skolen frem til bruk.'}]},provenance:[]});
 // Screenshot-based reproduction of Fagerholt week 49, not a downloaded PDF.
 const glassPages=[page([token('Torsdag',50,50),token('Lagedag for trinnet.',50,64),token(quote,50,78)])];
 test('Fagerholt screenshot fixture: one glass, not two alternative objects',()=>{
  const input=plan();
  const next=reconcilePacking(input,glassPages);
- assert.equal(next.days.Torsdag.bring.length,1);
- assert.match(next.days.Torsdag.bring[0].label,/syltetøyglass/u);
+ assert.equal(next.days[reference.expected.day].bring.length,reference.expected.count);
+ assert.ok(next.days[reference.expected.day].bring[0].label.includes(reference.expected.contains));
  assert.equal(next.days.Fredag.bring.length,0);
  assert.equal(next.packingAudit.missing,0);
  assert.equal(input.days.Torsdag.bring.length,0);
