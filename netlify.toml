@@ -27,6 +27,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/family-assistant-summary"
+  to = "/.netlify/functions/family-assistant-summary"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/weather"
   to = "/.netlify/functions/weather"
   status = 200

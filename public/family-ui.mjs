@@ -25,6 +25,8 @@ import {calendarHighlights} from './shared/school-calendar-highlights.mjs';
 import {buildFamilyWeekAgenda} from './shared/family-week-agenda.mjs';
 import {focusedFamilyCalendar} from './shared/family-calendar-viewport.mjs';
 import {buildFamilyAssistant} from './shared/family-assistant.mjs';
+import {assistantFocus,assistantSummary,assistantPhrases} from './shared/family-assistant-summary.mjs';
+import {peekSchoolForecast,needsSchoolForecast,loadSchoolForecast} from './shared/school-forecast-cache.mjs';
 import {buildTomorrowBriefing,selectBriefingDay} from './shared/tomorrow-briefing.mjs';
 import {initFamilyMobileUI} from './family-mobile.mjs';
 import {firstRunGuideState} from './shared/first-run-guide.mjs';
@@ -527,21 +529,54 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   more.textContent=showAllTomorrow?'Vis færre':'Vis alle '+count+' punkter';
   el('family-tomorrow-brief-calendar').hidden=!next.inDisplayedWeek;
  }
+ const assistantWording=new Map(),assistantWeatherWatching=new Set();
+ function watchAssistantWeather(school){
+  if(assistantWeatherWatching.has(school))return;
+  assistantWeatherWatching.add(school);
+  void loadSchoolForecast(school).then(data=>{assistantWeatherWatching.delete(school);if(active&&data)render();});
+ }
+ function requestAssistantWording(focus){
+  if(!focus)return;
+  const old=assistantWording.get(focus);
+  if(old&&(old.pending||old.until>Date.now()))return;
+  assistantWording.set(focus,{pending:true});
+  void fetch('/api/family-assistant-summary?focus='+encodeURIComponent(focus),{headers:{Accept:'application/json'}})
+   .then(res=>res.ok?res.json():null).then(data=>{
+    const phrase=assistantPhrases[focus].includes(data?.phrase)?data.phrase:null;
+    assistantWording.set(focus,{phrase,until:Date.now()+(phrase?86400000:300000)});
+   }).catch(()=>assistantWording.set(focus,{until:Date.now()+300000}))
+   .finally(()=>{if(active)render();});
+ }
  function renderFamilyAssistant(now,summaries,agenda){
   const section=el('family-assistant');
   section.hidden=!profiles.length;
   if(!profiles.length){setHtml('family-assistant-items','');el('family-assistant-summary').textContent='';el('family-assistant-more').hidden=true;return;}
+  const pending=overviewSourcesPending(now),date=new Date(),actualToday=schoolCalendar(date).today;
+  const todayHour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Oslo',hour:'2-digit',hourCycle:'h23'}).format(date));
+  const forecasts=new Map();
+  if(siteConfig.features.weather&&!pending){
+   for(const school of new Set(profiles.map(p=>p.school))){
+    forecasts.set(school,peekSchoolForecast(school));
+    if(needsSchoolForecast(school))watchAssistantWeather(school);
+    else if(!forecasts.get(school)){
+     // The shared weather widget may already be fetching this school.
+     // Attach a single listener per in-flight request below.
+     watchAssistantWeather(school);
+    }
+   }
+  }
   const model=buildFamilyAssistant({profiles,summaries,agenda,activities:activityUI.getRows(),calendar:now,
-   actualToday:schoolCalendar(new Date()).today,progressPending:initialProgressPending||Boolean(syncError)});
-  const pending=overviewSourcesPending(now);
-  el('family-assistant-summary').textContent=pending?'Samler familiens skoleinformasjon …':model.summary;
-  const label={school:'Skolebeskjed',homework:'Lekser',packing:'Pakkeliste',activity:'Aktivitet',conflict:'Kalenderkonflikt'};
+   actualToday,todayHour,forecasts,progressPending:initialProgressPending||Boolean(syncError)});
+  const focus=pending?null:assistantFocus(model);
+  if(focus)requestAssistantWording(focus);
+  el('family-assistant-summary').textContent=pending?'Samler familiens skoleinformasjon …':assistantSummary(model,assistantWording.get(focus)?.phrase);
+  const label={school:'Skolebeskjed',homework:'Lekser',packing:'Pakkeliste',activity:'Aktivitet',conflict:'Kalenderkonflikt',weather:'Værforslag'};
   const today=schoolCalendar(new Date()).today;
   setHtml('family-assistant-items',(pending?[]:model.insights).map(item=>{
-   const meta=[item.scope,item.date===today?'I dag':'I morgen',label[item.type]].filter(Boolean).join(' · ');
+   const meta=[item.scope,item.date===today?'I dag':'I morgen',label[item.type],item.forecastSource].filter(Boolean).join(' · ');
    const source=item.source?.url?'<a href="'+escape(item.source.url)+'" target="_blank" rel="noopener noreferrer">Se skolekilden</a>':'';
    const childLink=item.childId&&['homework','packing'].includes(item.type)?'<button type="button" class="sk-action sk-action--link" data-assistant-child="'+escape(item.childId)+'">Åpne ukeplan</button>':'';
-   return '<li><span class="assistant-kind" aria-hidden="true">'+({school:'📌',homework:'📚',packing:'🎒',activity:'📅',conflict:'⚠️'}[item.type]||'•')+'</span><div><strong>'+escape(item.title)+'</strong><small>'+escape(meta)+'</small><div class="assistant-links">'+source+childLink+'</div></div></li>';
+   return '<li><span class="assistant-kind" aria-hidden="true">'+({school:'📌',homework:'📚',packing:'🎒',activity:'📅',conflict:'⚠️',weather:'🌦️'}[item.type]||'•')+'</span><div><strong>'+escape(item.title)+'</strong><small>'+escape(meta)+'</small><div class="assistant-links">'+source+childLink+'</div></div></li>';
   }).join(''));
   const more=el('family-assistant-more');
   more.hidden=pending||model.total<=model.insights.length;

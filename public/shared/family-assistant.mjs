@@ -6,7 +6,7 @@ import {nextIsoDate} from './tomorrow-briefing.mjs';
 
 const time=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(s||'').slice(0,5))?String(s).slice(0,5):null;
 const safeSource=s=>{try{const u=new URL(s?.url||s);return u.protocol==='https:'&&!u.username&&!u.password?{url:u.href,name:s?.name||'Skolens ukeplan'}:null;}catch{return null;}};
-export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,activities=[],calendar,actualToday,progressPending=false}={}){
+export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,activities=[],calendar,actualToday,progressPending=false,forecasts=new Map(),todayHour=0}={}){
  const tomorrow=nextIsoDate(actualToday);
  if(!calendar||!tomorrow)return {insights:[],missing:true,summary:'Oversikten er ikke tilgjengelig.'};
  const ids=new Set(profiles.map(p=>p.id)),insights=[];
@@ -43,6 +43,26 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
    }
   }
  }
+ // Weather advice requires a dated outdoor activity and a non-stale school forecast.
+ for(const day of agenda?.days||[]){
+  if(day.date!==actualToday&&day.date!==tomorrow)continue;
+  if(day.date===actualToday&&todayHour>=15)continue;
+  for(const item of day.items||[]){
+   if(item.kind!=='school'||!item.childId||!ids.has(item.childId))continue;
+   const title=String(item.title||'');
+   if(!/\b(?:turdag|utedag|uteskole|skogstur|fjelltur|utendørs)\b/iu.test(title)||/\b(?:avlyst|avlyses|ikke|flyttet|utsettes)\b/iu.test(title))continue;
+   const p=ready.find(x=>x.id===item.childId),forecast=p&&forecasts.get(p.school);
+   const w=forecast&&!forecast.stale&&forecast.days?.[day.date];
+   if(!w)continue;
+   const hours=(w.hours||[]).filter(h=>h.hour>=8&&h.hour<15&&(day.date!==actualToday||h.hour>=todayHour));
+   const wet=hours.some(h=>h.rainPeriod===1&&Number.isFinite(h.rainMm)&&h.rainMm>=0.5&&/regn|byger/iu.test(h.description||''));
+   const cold=hours.some(h=>Number.isFinite(h.temperature)&&h.temperature<=0);
+   if(!wet&&!cold)continue;
+   push({key:'weather|'+p.id+'|'+day.date,type:'weather',rank:80,date:day.date,
+    title:wet?'Vurder regntøy til uteaktiviteten':'Vurder varme klær til uteaktiviteten',
+    scope:p.name,childId:p.id,source:safeSource(item.source),forecastSource:'Meteorologisk institutt / Yr'});
+  }
+ }
  // Real dates, including weekends even when school overview switches weeks.
  const events=[actualToday,tomorrow].flatMap(date=>{
   const c=schoolCalendar(new Date(date+'T12:00:00Z'),'UTC');
@@ -58,6 +78,6 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
  }
  const unique=[...new Map(insights.map(x=>[x.key,x])).values()].sort((a,b)=>b.rank-a.rank||a.date.localeCompare(b.date)||a.key.localeCompare(b.key));
  const visible=unique.slice(0,3);
- const summary=missing?'Noen opplysninger mangler eller synkroniseres. Her er det vi vet så langt.':unique.length?'Her er det viktigste å følge opp i dag og i morgen.':'Ingen særskilte punkter funnet for i dag og i morgen.';
+ const summary=missing?'Noen opplysninger mangler eller synkroniseres. Her er det vi vet så langt.':unique.length?unique.length+' '+(unique.length===1?'punkt':'punkter')+' å følge opp i dag og i morgen.':'Ingen særskilte punkter funnet for i dag og i morgen.';
  return {insights:visible,total:unique.length,missing,summary};
 }
