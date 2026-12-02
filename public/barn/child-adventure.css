@@ -390,3 +390,5 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 /* Full XP progress belongs in the companion dialog. */
 #companion-dialog .companion-level{padding:12px;border:1px solid var(--companion-border,#bed5bc);border-radius:14px;background:var(--companion-surface,#f1f8ec);gap:8px;margin:8px 0 12px}
 #companion-dialog .companion-level-line{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}#companion-dialog .companion-level-line strong{font-size:15px}#companion-dialog .companion-level-line small{font-size:13px}#companion-dialog .companion-level progress{height:14px;background:#dce7cf}#companion-dialog .companion-level progress::-webkit-progress-bar{background:#dce7cf}
+
+.companion-planned-homework ul{padding-left:20px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.companion-planned-homework li{margin:4px 0}
