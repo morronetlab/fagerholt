@@ -1,0 +1,22 @@
+name: Packing source diagnosis
+on:
+  pull_request:
+    paths:
+      - 'scripts/diagnose-packing-source.mjs'
+      - 'lib/packing-consistency.mjs'
+      - 'tests/packing-consistency.test.mjs'
+      - '.github/workflows/packing-source-diagnosis.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/diagnose-packing-source.mjs
