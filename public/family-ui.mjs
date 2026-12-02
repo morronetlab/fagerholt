@@ -24,6 +24,7 @@ import {practicalDigest} from './shared/practical-digest.mjs';
 import {calendarHighlights} from './shared/school-calendar-highlights.mjs';
 import {buildFamilyWeekAgenda} from './shared/family-week-agenda.mjs';
 import {focusedFamilyCalendar} from './shared/family-calendar-viewport.mjs';
+import {buildFamilyAssistant} from './shared/family-assistant.mjs';
 import {buildTomorrowBriefing,selectBriefingDay} from './shared/tomorrow-briefing.mjs';
 import {initFamilyMobileUI} from './family-mobile.mjs';
 import {firstRunGuideState} from './shared/first-run-guide.mjs';
@@ -526,6 +527,26 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   more.textContent=showAllTomorrow?'Vis færre':'Vis alle '+count+' punkter';
   el('family-tomorrow-brief-calendar').hidden=!next.inDisplayedWeek;
  }
+ function renderFamilyAssistant(now,summaries,agenda){
+  const section=el('family-assistant');
+  section.hidden=!profiles.length;
+  if(!profiles.length){setHtml('family-assistant-items','');el('family-assistant-summary').textContent='';el('family-assistant-more').hidden=true;return;}
+  const model=buildFamilyAssistant({profiles,summaries,agenda,activities:activityUI.getRows(),calendar:now,
+   actualToday:schoolCalendar(new Date()).today,progressPending:initialProgressPending||Boolean(syncError)});
+  const pending=overviewSourcesPending(now);
+  el('family-assistant-summary').textContent=pending?'Samler familiens skoleinformasjon …':model.summary;
+  const label={school:'Skolebeskjed',homework:'Lekser',packing:'Pakkeliste',activity:'Aktivitet',conflict:'Kalenderkonflikt'};
+  const today=schoolCalendar(new Date()).today;
+  setHtml('family-assistant-items',(pending?[]:model.insights).map(item=>{
+   const meta=[item.scope,item.date===today?'I dag':'I morgen',label[item.type]].filter(Boolean).join(' · ');
+   const source=item.source?.url?'<a href="'+escape(item.source.url)+'" target="_blank" rel="noopener noreferrer">Se skolekilden</a>':'';
+   const childLink=item.childId&&['homework','packing'].includes(item.type)?'<button type="button" class="sk-action sk-action--link" data-assistant-child="'+escape(item.childId)+'">Åpne ukeplan</button>':'';
+   return '<li><span class="assistant-kind" aria-hidden="true">'+({school:'📌',homework:'📚',packing:'🎒',activity:'📅',conflict:'⚠️'}[item.type]||'•')+'</span><div><strong>'+escape(item.title)+'</strong><small>'+escape(meta)+'</small><div class="assistant-links">'+source+childLink+'</div></div></li>';
+  }).join(''));
+  const more=el('family-assistant-more');
+  more.hidden=pending||model.total<=model.insights.length;
+  more.textContent='Flere punkter finner du i ukeplanene og kalenderen.';
+ }
  function renderAgenda(now,summaries){
   const filter=el('family-agenda-child'),selected=agendaChildId;
   const option='<option value="">Alle i familien</option>'+
@@ -558,6 +579,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   // which child is currently selected within the week calendar.
   const fullModel=agendaChildId?buildFamilyWeekAgenda({profiles,summaries,plans,calendars,
    activities:activityUI.getRows(),calendar:now,childId:''}):model;
+  renderFamilyAssistant(now,summaries,fullModel);
   renderImportantNotices(fullModel);
   renderTomorrowBriefing(now,summaries,fullModel);
   const pending=model.missingProfiles;
@@ -1234,6 +1256,10 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   el('family-mobile-admin-toggle').setAttribute('aria-expanded',String(expanded));
  });
  el('family-empty-add').addEventListener('click',()=>openForm());
+ el('family-assistant-items').addEventListener('click',event=>{
+  const target=event.target.closest('[data-assistant-child]');
+  if(target){const profile=byId(target.dataset.assistantChild);if(profile)openChildProfile(profile);}
+ });
  el('family-tomorrow-brief-items').addEventListener('click',event=>{
   const target=event.target.closest('[data-family-tomorrow-child]');
   if(!target)return;
