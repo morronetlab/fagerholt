@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'scripts/diagnose-packing-source.mjs'
+      - 'lib/packing-consistency.mjs'
+      - 'tests/packing-consistency.test.mjs'
       - '.github/workflows/packing-source-diagnosis.yml'
   workflow_dispatch:
 permissions:
