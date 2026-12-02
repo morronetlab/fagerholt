@@ -91,16 +91,6 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const character=figureFor(prefs.figure),displayName=esc(prefs.name||character.name);
   const chosen=Boolean(input.companion?.exists||prefs.chosen||prefs.enabled);
   if(launcher){launcher.hidden=false;const key=chosen?character.id+':'+prefs.accessory+':'+stage:'unselected';if(key!==launcherKey){stickyFeedback.clear();launcher.dataset.idleEnabled='false';launcher.innerHTML=chosen?characterArt(character.id,prefs.accessory,stage,'sticky'):welcomeLauncher;if(chosen)fitStickyCharacter(launcher.querySelector('svg'));launcherKey=key;}launcher.dataset.launcherMode=chosen?'avatar':'welcome';launcher.dataset.figure=chosen?character.id:'';launcher.dataset.level=String(chosen?stage:1);launcher.setAttribute('aria-label',chosen?'Åpne Skolekompisen '+(prefs.name||character.name):'Start eventyret! Velg skolekompisen din');launcher.hidden=false;}
-  // Keep progress visible outside the popup, without replacing the animated SVG on each XP update.
-  if(launcher&&chosen&&prefs.enabled){
-   let badge=launcher.querySelector('.companion-launcher-xp');
-   if(!badge){badge=document.createElement('span');badge.className='companion-launcher-xp';badge.setAttribute('aria-hidden','true');badge.append(document.createElement('strong'),document.createElement('small'));launcher.append(badge);}
-   const summary=hasXP?'Nivå '+stage+' · '+xp+' XP':'XP lastes';
-   const remaining=hasXP?(levelState.next===null?'Maksnivå nådd!':levelState.remaining+' XP igjen'):'';
-   if(badge.firstElementChild.textContent!==summary)badge.firstElementChild.textContent=summary;
-   if(badge.lastElementChild.textContent!==remaining)badge.lastElementChild.textContent=remaining;
-   launcher.setAttribute('aria-label','Åpne Skolekompisen '+(prefs.name||character.name)+'. '+summary+(remaining?'. '+remaining:''));
-  }else launcher?.querySelector('.companion-launcher-xp')?.remove();
   updateMotion();
   const portrait=()=>characterLandscape(character.id)+characterArt(character.id,prefs.accessory,stage,demo&&prefs.enabled?'demo-motion':'scene');
   if(!prefs.enabled){
