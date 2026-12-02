@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {literalPackingInstructions,genericPackingFromPages,reconcilePacking,PACKING_CONSISTENCY_VERSION} from '../lib/packing-consistency.mjs';
 import {refreshCachedEvidence,needsCachedEvidenceRefresh} from '../lib/plan-cache-evidence.mjs';
 import {DAYS} from '../public/shared/calendar.mjs';
+import {packingFingerprint} from '../public/shared/packing-fingerprint.mjs';
+import {scopedPackingItems} from '../public/barn/child-learning.mjs';
 const token=(text,x,y)=>({text,x,y,width:Math.min(100,text.length*4)});
 const page=items=>({width:800,height:600,items});
 const quote='Ta med et rent, gjennomsiktig glass, for eksempel et tomt syltetøyglass.';
@@ -99,4 +101,39 @@ test('P7 does not broaden group scope or override a source negation',()=>{
  const neg='Torsdag: Ikke ta med en lommelykt.';
  p.provenance[0].sourceQuote=neg;
  assert.equal(reconcilePacking(p,[page([token(neg,50,50)])]).days.Torsdag.bring.length,0);
+});
+
+// Exact relevant source paragraph and positions from live diagnostic 46904120391.
+// Date is next Thursday, not Thursday of the source document's school week.
+const actualSource=[{width:596,height:842,items:[]},{width:596,height:842,items:[
+ {text:'Lagedag:',x:76.099998,y:538.7874775,width:44},
+ {text:'Torsdag 10. desember skal vi ha lagedag på trinnet. I den forbindelse ønsker vi at alle',x:122.77577925,y:538.7874775,width:411.5332013100001},
+ {text:'elevene tar med seg et rent, gjennomsiktig glass, for eksempel et tomt syltetøyglass. Mange har',x:76.099998,y:553.4359175,width:464.8124982000005},
+ {text:'allerede tatt med glass, men vi minner om at de som ennå ikke har gjort det, må huske å ta med',x:76.099998,y:568.0843475,width:466.1132832000005},
+ {text:'et innen lagedagen. Glassene oppbevares på skolen frem til de skal brukes.',x:76.099998,y:582.7327875,width:360}
+]}];
+const actualQuote='Lagedag: Torsdag 10. desember skal vi ha lagedag på trinnet. I den forbindelse ønsker vi at alle elevene tar med seg et rent, gjennomsiktig glass, for eksempel et tomt syltetøyglass.';
+const actualPlan=()=>{const p=wrappedPlan();p.provenance=p.provenance.map(x=>({...x,sourceQuote:actualQuote}));return p;};
+test('actual Fagerholt source: preparation has real next-week deadline, one shared completion key, no wrongly dated event',()=>{
+ const next=refreshCachedEvidence(actualPlan(),actualSource).plan;
+ const keys=[];
+ for(const day of DAYS){
+  const items=scopedPackingItems(next,{group:'Rød gruppe'},day).filter(x=>/syltetøyglass/u.test(x.label));
+  assert.equal(items.length,1);
+  assert.equal(items[0].prepareBy,'2026-12-10');
+  assert.match(items[0].note,/10\. desember/u);
+  keys.push(packingFingerprint({school:'fagerholt',grade:'3',year:2026,week:49,day,item:items[0]}));
+ }
+ assert.equal(new Set(keys).size,1);
+ assert.equal(next.days.Torsdag.events.length,0);
+ assert.equal(next.dayNotes.Torsdag.length,0);
+ assert.ok(next.notices.some(x=>String(x?.text||x).includes('10. desember')));
+ const again=reconcilePacking(next,actualSource);
+ assert.equal(again.days.Torsdag.bring.filter(x=>/syltetøyglass/u.test(x.label)).length,1);
+});
+test('a future event alone does not establish a current-week packing date',()=>{
+ const noDeadline=structuredClone(actualSource);
+ noDeadline[1].items=noDeadline[1].items.slice(0,3);
+ const next=reconcilePacking(actualPlan(),noDeadline);
+ assert.equal(next.days.Torsdag.bring.length,0);
 });
