@@ -44,6 +44,8 @@ result.scissors={before:beforeScissors.length,after:afterScissors.length,retaine
 if(result.scissors.after!==1||!result.scissors.optional){
  result.scissors.sourceCandidates=genericPackingFromPages(pages).filter(x=>scissors(x)).map(x=>({label:x.label,day:x.day,optional:x.optional,group:x.group}));
  result.scissors.labels=afterScissors.map(x=>({label:x.label,note:x.note}));
+ result.scissors.sourceContext=pages.flatMap((p,i)=>p.items.filter(t=>/beskjæringssaks/iu.test(t.text)).map(anchor=>({page:i+1,lines:p.items.filter(t=>Math.abs(t.y-anchor.y)<=35&&Math.abs(t.x-anchor.x)<=55).map(t=>({text:t.text,x:t.x,y:t.y}))})));
+ result.scissors.provenance=(plan.provenance||[]).filter(x=>/beskjæringssaks/iu.test(x.sourceQuote||'')).map(x=>({kind:x.kind,day:x.day,page:x.sourcePage,quote:x.sourceQuote}));
 }
 console.log(JSON.stringify(result,null,2));
 if(result.scissors.after!==1||!result.scissors.retainedOriginalKey||!result.scissors.optional||result.scissors.knife||!result.scissors.idempotent)throw Error('P7.1 failed original PDF deduplication acceptance');
