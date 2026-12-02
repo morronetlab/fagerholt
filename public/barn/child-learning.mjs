@@ -29,7 +29,7 @@ export function scopedPackingItems(plan,child,day){
   if(!label)continue;
   const key=norm(label)+'|'+norm(item?.group);
   if(!found.has(key))found.set(key,{label:packingText(label),group:item?.group||null,
-   note:cleaned(item?.note),key});
+   note:cleaned(item?.note),...(item?.prepareBy?{prepareBy:item.prepareBy}:{}),key});
  }
  return [...found.values()];
 }
