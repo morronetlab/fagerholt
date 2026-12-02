@@ -90,11 +90,16 @@ export function profileSummary(profile,plan,calendar,storage=()=>null,cloudCheck
  // Everyday packing is one reminder for the week, not five duplicates.
  const everyday=(plan.everyday||[]).filter(item=>item?.label&&groupApplies(item,profile));
  const sharedKeys=new Set(everyday.map(item=>norm(item.label)+'|'+norm(item.group)));
+ const preparations=new Map();
+ const dailyBag=DAYS.flatMap((day,i)=>getBag(i).filter(gear=>!sharedKeys.has(norm(gear.label)+'|'+norm(gear.group))).map(gear=>({...gear,day}))).filter(gear=>{
+  if(!gear.prepareBy)return true;
+  const key=norm(gear.label)+'|'+norm(gear.group)+'|'+gear.prepareBy;
+  if(!preparations.has(key))preparations.set(key,{...gear,day:'Denne uka'});
+  return false;
+ });
  const weeklyBag=[
   ...everyday.map(item=>({...item,day:'Hver dag',checked:false})),
-  ...DAYS.flatMap((day,i)=>getBag(i)
-   .filter(gear=>!sharedKeys.has(norm(gear.label)+'|'+norm(gear.group)))
-   .map(gear=>({...gear,day})))
+  ...preparations.values(),...dailyBag
  ];
  const weeklyNotices=[
   ...(plan.notices||[]).filter(item=>groupApplies(item,profile))
