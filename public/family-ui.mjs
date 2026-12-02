@@ -571,7 +571,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    const childAction=item.childId&&!isActivity&&item.type!=='conflict';
    const attrs=childAction?' data-assistant-child="'+escape(item.childId)+'"':
     ' data-assistant-calendar="'+escape(item.date)+'" data-assistant-kind="'+escape(item.type)+'"';
-   return '<li><button type="button" class="assistant-row"'+attrs+'><span class="assistant-kind" aria-hidden="true">'+({school:'📌',homework:'📚',packing:'🎒',activity:'📅',conflict:'⚠️',weather:'🌦️'}[item.type]||'•')+'</span><span class="assistant-body"><strong>'+escape(title)+'</strong>'+(isHomework?tasks:'<small>'+escape(meta)+'</small>')+'</span><span class="assistant-chevron" aria-hidden="true">›</span></button></li>';
+   return '<li><button type="button" class="assistant-row sk-action sk-action--card"'+attrs+'><span class="assistant-kind" aria-hidden="true">'+({school:'📌',homework:'📚',packing:'🎒',activity:'📅',conflict:'⚠️',weather:'🌦️'}[item.type]||'•')+'</span><span class="assistant-body"><strong>'+escape(title)+'</strong>'+(isHomework?tasks:'<small>'+escape(meta)+'</small>')+'</span><span class="assistant-chevron" aria-hidden="true">›</span></button></li>';
   }).join(''));
   const more=el('family-assistant-more');
   more.hidden=pending||model.total<=model.insights.length;
