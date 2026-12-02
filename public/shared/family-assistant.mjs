@@ -37,7 +37,7 @@ export function buildFamilyAssistant({profiles=[],summaries=new Map(),agenda,act
     if(!gear?.label||gear.checked)continue;
     // Routine gear is already covered in the packing list.
     if((s.weeklyBag||[]).some(x=>x.day==='Hver dag'&&x.label===gear.label))continue;
-    push({key:'packing|'+p.id+'|'+date+'|'+gear.label,type:'packing',rank:date===actualToday?85:75,date,title:'Husk '+gear.label,scope:p.name,childId:p.id,source:safeSource(s.pdf||s.source)});
+    push({key:'packing|'+p.id+'|'+(gear.prepareBy&&!targetDate?gear.prepareBy:date)+'|'+gear.label,type:'packing',rank:date===actualToday?85:75,date,title:'Husk '+gear.label+(gear.prepareBy?' · '+(gear.note||'Leveres innen '+gear.prepareBy):''),scope:p.name,childId:p.id,source:safeSource(s.pdf||s.source)});
    }
   }
   if(progressPending)continue;
