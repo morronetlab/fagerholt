@@ -18,6 +18,19 @@ if(bytes.length>14*1024*1024||String.fromCharCode(...bytes.slice(0,4))!=='%PDF')
 const pages=await pdfPages(bytes);
 result.layout=pages.map((p,i)=>({page:i+1,width:p.width,height:p.height,glassTokens:p.items.filter(t=>glass(t.text)||/\bglass\b/iu.test(t.text)).map(t=>({x:t.x,y:t.y,width:t.width,hasCommand:/ta med|ha med|husk/iu.test(t.text),hasExample:/syltetøyglass/iu.test(t.text)})),dayTokens:p.items.flatMap(t=>{const days=t.text.match(/\b(?:mandag|tirsdag|onsdag|torsdag|fredag)\b/giu);return days?[{days,x:t.x,y:t.y,width:t.width,headingOnly:/^(?:mandag|tirsdag|onsdag|torsdag|fredag)\s*:?$/iu.test(t.text)}]:[];})}));
 result.extracted=genericPackingFromPages(pages).filter(x=>glass(x.label)).map(x=>({day:x.day,groupScoped:!!x.group,page:x.sourcePage,optional:x.optional}));
-result.repaired=!!reconcilePacking(plan,pages).days?.Torsdag?.bring?.some(x=>glass(x.label));
+const repaired=reconcilePacking(plan,pages);
+result.repaired=!!repaired.days?.Torsdag?.bring?.some(x=>glass(x.label));
+result.repairedAudit=repaired.packingAudit;
+result.glassCountAfterRepair=(repaired.days?.Torsdag?.bring||[]).filter(x=>glass(x.label)).length;
+result.glassWrongDays=Object.entries(repaired.days||{}).filter(([day,entry])=>day!=='Torsdag'&&(entry.bring||[]).some(x=>glass(x.label))).map(([day])=>day);
+result.idempotent=(reconcilePacking(repaired,pages).days?.Torsdag?.bring||[]).filter(x=>glass(x.label)).length===result.glassCountAfterRepair;
+// Limited diagnostic for the source paragraph only, no unrelated PDF content.
+if(!result.repaired){
+ const glassPage=pages[1];
+ result.sourceContext=(glassPage?.items||[]).filter(t=>t.y>=538&&t.y<567&&t.x>=70).map(t=>({text:t.text.slice(0,160),x:t.x,y:t.y}));
+ result.relevantQuotes=(plan.provenance||[]).filter(x=>glass(x.sourceQuote)).map(x=>({day:x.day,quote:x.sourceQuote}));
+}
 console.log(JSON.stringify(result,null,2));
-if(!result.glassInPacking)console.log('::warning::The live Thursday packing checklist still lacks the screenshot instruction.');
+if(!result.repaired||result.glassCountAfterRepair!==1||result.glassWrongDays.length||!result.idempotent)throw Error('P7 failed original PDF acceptance check');
+if(!result.glassInPacking)console.log('::notice::Candidate repairs live cached plan; production has not yet been updated.');
+if(process.env.REQUIRE_LIVE_PACKING==='true'&&(!result.glassInPacking||result.version!==2))throw Error('Production has not yet repaired the cached plan');
