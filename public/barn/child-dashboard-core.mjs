@@ -25,3 +25,16 @@ export function dailySummary(model,day){
  const d=model?.days?.[day];
  return d?{done:d.done,total:d.total,remaining:d.total-d.done,closed:d.closed}:null;
 }
+
+/** The dashboard counts the same distinct, day-specific tasks as its two cards.
+ * An evening packing preview for tomorrow is deliberately not today's total.
+ * Unknown sync state must never be presented as zero or completed. */
+export function homeTaskSummary({homework=[],packing=[],homeworkKey,packingKey,homeworkDone,packingDone,available=true}){
+ const summarize=(items,key,done)=>{
+  const distinct=[...new Map(items.map(item=>[key(item),item])).values()];
+  return {total:distinct.length,done:typeof done==='function'?distinct.filter(done).length:null};
+ };
+ if(!available)return null;
+ const h=summarize(homework,homeworkKey,homeworkDone),p=summarize(packing,packingKey,packingDone);
+ return {homework:h,packing:p,total:h.total+p.total,done:h.done===null||p.done===null?null:h.done+p.done};
+}
