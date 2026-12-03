@@ -69,6 +69,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
  function render(input){
+  const previousRoom=last?.room;
   const previousScroll=host.querySelector('.room-inventory-grid')?.scrollTop;
   if(previousScroll!=null)roomCollectionScroll=previousScroll;
   if(!input?.child){stickyFeedback.clear();close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';roomPreview='';roomCollectionScroll=0;host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;updateMotion();return;}
@@ -167,6 +168,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    (model?'<div class="adventure-meter"><div class="companion-week-line"><strong>🗺️ Ukens eventyr</strong><span>'+model.done+' av '+model.total+' oppdrag</span></div><progress max="100" value="'+percent+'" aria-label="Ukens fullførte oppdrag"></progress></div>':'')+
    (view==='room'?room:plannedPanel+map+quizCards+finale)+'</div>';
   const inventory=host.querySelector('.room-inventory-grid');if(inventory)inventory.scrollTop=roomCollectionScroll;
+  if(!demo&&previousRoom&&input.room&&!input.roomBusy&&previousRoom.items.some(i=>!i.equipped&&input.room.items.some(n=>n.item_id===i.item_id&&n.equipped))&&motionAllowed&&!motionQuery.matches)host.querySelector('[data-room-avatar]')?.classList.add('room-avatar-wave');
   updateMotion();
 
   if(input.companionError)host.insertAdjacentHTML('beforeend','<p role="status" class="adventure-note">'+esc(input.companionError)+'</p>');
@@ -181,13 +183,13 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const remote=!demo&&Boolean(last.companion);
   const action=button.dataset.adventureAction;
   const activeRoom=demo?roomDemo:last.room;
-  if(activeRoom&&button.hasAttribute('data-room-avatar')){button.classList.remove('room-avatar-wave');void button.offsetWidth;button.classList.add('room-avatar-wave');return;}
+  if(activeRoom&&button.hasAttribute('data-room-avatar')){if(!motionAllowed||motionQuery.matches)return;button.classList.remove('room-avatar-wave');void button.offsetWidth;button.classList.add('room-avatar-wave');return;}
   if(activeRoom&&button.hasAttribute('data-room-collection')){collectionOpen=!collectionOpen;roomPreview='';render(last);return;}
   if(activeRoom&&button.dataset.roomFilter){const filter=button.dataset.roomFilter;if(['all','equipped','weekly','new'].includes(filter)||Object.hasOwn(ROOM_CATEGORIES,filter)){roomFilter=filter;roomPreview='';render(last);}return;}
   if(activeRoom&&button.dataset.roomPreview){if(activeRoom.items.some(i=>i.item_id===button.dataset.roomPreview)){roomPreview=button.dataset.roomPreview;render(last);}return;}
   if(activeRoom&&button.hasAttribute('data-room-preview-close')){const previous=roomPreview;roomPreview='';render(last);host.querySelector('[data-room-preview="'+CSS.escape(previous)+'"]')?.focus({preventScroll:true});return;}
   if(activeRoom&&button.dataset.roomEquip){const item=activeRoom.items.find(i=>i.item_id===button.dataset.roomEquip);if(!item||last.roomBusy||button.disabled)return;
-   if(demo){roomDemo=demoRoomEquip(roomDemo,item.item_id,!item.equipped);render(last);if(!item.equipped)host.querySelector('[data-room-avatar]')?.classList.add('room-avatar-wave');}else onRoomAction({action:'room-equip',item:item.item_id,equipped:!item.equipped});return;
+   if(demo){roomDemo=demoRoomEquip(roomDemo,item.item_id,!item.equipped);render(last);if(!item.equipped&&motionAllowed&&!motionQuery.matches)host.querySelector('[data-room-avatar]')?.classList.add('room-avatar-wave');}else onRoomAction({action:'room-equip',item:item.item_id,equipped:!item.equipped});return;
   }
   if(activeRoom&&button.hasAttribute('data-room-claim')){if(last.roomBusy||button.disabled)return;
    if(demo){const model=adventureProgress(last);if(model&&activeRoom.year===last.calendar.year&&activeRoom.week===last.calendar.week){roomDemo=demoRoomClaim(roomDemo,{done:model.done,total:model.total,verified:true});render(last);}}
