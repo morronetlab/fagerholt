@@ -196,6 +196,8 @@ function finish(){
  $('word-quiz-pause').textContent='Tilbake til øvestudio';
 }
 function initWordQuiz(){
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)voice.stop();});
+ window.addEventListener('pagehide',()=>voice.stop());
  $('word-quiz-start').addEventListener('click',()=>{
   if(!session||session.phase==='done'){applySession(newPractice(allRounds,session?.weak||[]));persist();}
   if(rounds.length){$('vocabulary-list').hidden=true;showQuestion();}
