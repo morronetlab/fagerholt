@@ -8,6 +8,7 @@ import {destinations,destinationIcon,adventureLandscape,destinationScene} from '
 import {quizMission} from './companion-bonus-core.mjs';
 import {wardrobe,characterArt,characterLandscape,characterRoom,accessoryArt} from './companion-art.mjs';
 import {characters,figureFor,validFigure} from './companion-characters.mjs';
+import {createHelperVoice,VOICE_PROFILES} from './child-helper-voice.mjs';
 import {createCompanionFeedback} from './companion-feedback.mjs';
 import {fitStickyCharacter} from './companion-evolution-art.mjs';
 import {syncFrameMotion} from './companion-frame-motion.mjs';
@@ -63,11 +64,14 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  let roomCollectionScroll=0,roomEditing=false,roomSelected='',roomUndo=null,roomDrag=null,layoutMessage='',lastRoomFigure='';
  const stickyFeedback=createCompanionFeedback({launcher,live:document.getElementById('companion-feedback-live'),dialogStatus:document.getElementById('companion-feedback-dialog'),onChange:updateMotion});
  function celebrate(kind){if(prefs?.enabled&&last?.child)stickyFeedback.show(kind);}
- function close(){if(dialog?.open)dialog.close();}
+ const previewVoice=createHelperVoice({onState:status=>{const node=host.querySelector('[data-companion-voice-status]');if(node)node.textContent=status==='speaking'?'Spiller stemmeprøve …':status==='unavailable'||status==='error'?'Ingen lokal norsk stemme tilgjengelig på denne enheten.':'';}});
+ const voiceSamples=()=>'<section class="companion-voice-samples"><h3>Hør stemmene</h3><p>Prøv en stemme før du velger skolekompis.</p><div>'+characters.map(c=>'<button type="button" class="child-outline sk-action sk-action--utility" data-companion-voice="'+c.id+'">🔊 '+c.name+'<small>'+VOICE_PROFILES[c.id].label+'</small></button>').join('')+'</div><p data-companion-voice-status role="status" aria-live="polite"></p></section>';
+ function close(){previewVoice.stop();if(dialog?.open)dialog.close();}
+ window.addEventListener('pagehide',()=>previewVoice.stop());document.addEventListener('visibilitychange',()=>{if(document.hidden)previewVoice.stop();});
  launcher?.addEventListener('click',()=>{if(dialog&&!dialog.open){dialog.showModal();launcher.setAttribute('aria-expanded','true');updateMotion();}});
  document.getElementById('companion-dialog-close')?.addEventListener('click',close);
  dialog?.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
- dialog?.addEventListener('close',()=>{updateMotion();launcher?.setAttribute('aria-expanded','false');if(document.activeElement===document.body&&launcher&&!launcher.hidden&&!document.querySelector('dialog[open]'))launcher.focus({preventScroll:true});});
+ dialog?.addEventListener('close',()=>{previewVoice.stop();updateMotion();launcher?.setAttribute('aria-expanded','false');if(document.activeElement===document.body&&launcher&&!launcher.hidden&&!document.querySelector('dialog[open]'))launcher.focus({preventScroll:true});});
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
  function render(input){
@@ -107,7 +111,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   if(!prefs.enabled){
    stickyFeedback.clear();
    host.innerHTML=chosen?'<div class="adventure-invite"><div class="companion-invite-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Møt '+displayName+'!</h2><p>Fortsett eventyret med skolekompisen din.</p><button type="button" class="child-outline companion-primary" data-adventure-action="enable" '+(input.companionBusy?'disabled':'')+'>Fortsett</button></div><div class="companion-portrait">'+portrait()+'</div></div>':
-    '<section class="companion-onboarding"><p class="companion-kicker">KLAR FOR EVENTYR?</p><h2>Velg din skolekompis</h2><p>Velg den du liker best. Skriv gjerne et eget navn før du velger figuren, eller behold standardnavnet.</p><label class="companion-name-label" for="companion-name">Navn på skolekompisen (valgfritt)</label><input id="companion-name" class="companion-name-input" type="text" maxlength="32" autocomplete="off" placeholder="Bruk figurens navn" value="'+esc(nameDraft)+'" '+(input.companionBusy?'disabled':'')+'><div class="companion-character-grid">'+characters.map(c=>'<button type="button" class="child-outline companion-character-option" data-adventure-onboard="'+c.id+'" '+(input.companionBusy?'disabled':'')+'><span class="companion-character-picture">'+characterLandscape(c.id)+characterArt(c.id)+'</span><strong>'+c.name+'</strong><small>'+c.description+'</small></button>').join('')+'</div><p class="adventure-note">Helt valgfritt. Du kan lukke vinduet og velge senere.</p></section>';
+    '<section class="companion-onboarding"><p class="companion-kicker">KLAR FOR EVENTYR?</p><h2>Velg din skolekompis</h2><p>Velg den du liker best. Skriv gjerne et eget navn før du velger figuren, eller behold standardnavnet.</p><label class="companion-name-label" for="companion-name">Navn på skolekompisen (valgfritt)</label><input id="companion-name" class="companion-name-input" type="text" maxlength="32" autocomplete="off" placeholder="Bruk figurens navn" value="'+esc(nameDraft)+'" '+(input.companionBusy?'disabled':'')+'><div class="companion-character-grid">'+characters.map(c=>'<button type="button" class="child-outline companion-character-option" data-adventure-onboard="'+c.id+'" '+(input.companionBusy?'disabled':'')+'><span class="companion-character-picture">'+characterLandscape(c.id)+characterArt(c.id)+'</span><strong>'+c.name+'</strong><small>'+c.description+'</small></button>').join('')+'</div>'+voiceSamples()+'<p class="adventure-note">Helt valgfritt. Du kan lukke vinduet og velge senere.</p></section>';
    if(input.companionError)host.insertAdjacentHTML('beforeend','<p role="status" class="adventure-note">'+esc(input.companionError)+'</p>');
    return;
   }
@@ -242,6 +246,8 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const button=e.target.closest('button');
   if(!last?.child||!prefs)return;
   if(!button){const scene=e.target.closest('.adventure-room-scene');if(scene&&roomEditing&&roomSelected&&!e.target.closest('.room-free-decor')&&!last.roomBusy){const layout=currentLayout();if(layout)saveLayout(changeRoomObject(layout.objects,roomSelected,positionInScene(e,scene)));}return;}
+  if(validFigure(button.dataset.companionVoice)){const figure=button.dataset.companionVoice;previewVoice.speak(VOICE_PROFILES[figure].sample,figure,last.child.grade,1);return;}
+  previewVoice.stop();
   const remote=!demo&&Boolean(last.companion);
   const action=button.dataset.adventureAction;
   const activeRoom=demo?roomDemo:last.room;

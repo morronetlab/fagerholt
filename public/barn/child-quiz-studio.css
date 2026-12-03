@@ -81,3 +81,8 @@
    Only suppress it while an unanswered quiz is visible; the map remains available
    after answering/finishing or scrolling away. */
 body:has(#child-quiz-section:not([hidden])[data-quiz-phase=question][data-quiz-in-view=true]) #child-app #companion-launcher{visibility:hidden;pointer-events:none}
+
+/* Q3.4: optional spoken reaction in the companion bubble. */
+#child-app #child-quiz-companion-speak{margin-top:7px;min-height:44px;max-width:100%;white-space:normal;text-align:left}
+#child-quiz-companion-voice-status{display:block;font-size:11px;line-height:1.4;color:#536b60;margin-top:4px}
+#child-quiz-companion-voice-status:empty{display:none}

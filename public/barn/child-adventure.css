@@ -426,3 +426,10 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 .room-layout-tools button{min-height:44px;font-size:12px;padding:5px;white-space:normal}
 .room-layout-toggle[aria-pressed=true]{background:var(--companion-accent,#286b53);color:#fff}
 .room-layout-status:empty{display:none}
+
+.companion-voice-samples{margin:14px 0;padding:12px;border:1px solid #dce9dc;border-radius:14px;background:#f6faf3}
+.companion-voice-samples h3{font-size:15px;margin:0 0 5px}.companion-voice-samples p{font-size:12px;margin:0 0 8px;color:#4c6856}
+.companion-voice-samples>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.companion-voice-samples button{min-height:48px;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.companion-voice-samples button small{display:block;font-size:11px;font-weight:500;margin-top:3px}
+.companion-voice-samples [data-companion-voice-status]{margin:8px 0 0}.companion-voice-samples [data-companion-voice-status]:empty{display:none}

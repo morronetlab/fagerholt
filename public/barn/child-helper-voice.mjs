@@ -1,23 +1,23 @@
-/** Explicit, device-local Norwegian speech only. No remote voice fallback or microphone. */
+/** Shared, device-local companion voices. No remote service or microphone. */
+import {createWordSpeech,localWordVoices} from '../shared/word-quiz-audio.mjs';
 export const VOICE_PROFILES=Object.freeze({
- birk:Object.freeze({rate:.90,pitch:1.03}),luna:Object.freeze({rate:.83,pitch:1.12}),
- flamme:Object.freeze({rate:.98,pitch:1.17}),pixel:Object.freeze({rate:.92,pitch:.88})
+ birk:Object.freeze({rate:.90,pitch:1.03,label:'Varm og rolig',sample:'Hei, jeg er Birk! Dette finner vi ut av sammen.'}),
+ luna:Object.freeze({rate:.83,pitch:1.12,label:'Myk og ettertenksom',sample:'Hei, jeg er Luna! Vi tar ett lite steg om gangen.'}),
+ flamme:Object.freeze({rate:.98,pitch:1.17,label:'Leken og energisk',sample:'Hei, jeg er Flamme! Jaaa, dette blir gøy!'}),
+ pixel:Object.freeze({rate:.92,pitch:.88,label:'Presis og litt robotaktig',sample:'Hei, jeg er Pixel! System klart. Vi løser oppgaven sammen.'})
 });
-export function localNorwegianVoices(voices=[]){
- return Array.from(voices||[]).filter(v=>v.localService===true&&/^(nb|nn|no)(?:[-_]|$)/i.test(v.lang||'')).sort((a,b)=>Number(/^nb(?:[-_]|$)/i.test(b.lang))-Number(/^nb(?:[-_]|$)/i.test(a.lang))||Number(b.default)-Number(a.default)||String(a.name).localeCompare(String(b.name)));
+const round=v=>Math.round(v*1000)/1000;
+export function companionVoiceProfile(figure,level=1,{grade,speed='normal',word=false}={}){
+ const base=Object.hasOwn(VOICE_PROFILES,figure)?VOICE_PROFILES[figure]:VOICE_PROFILES.birk;
+ const maturity=(Math.min(12,Math.max(1,Number.isFinite(level)?level:1))-1)/11;
+ // Gradual pitch maturation, without switching voices or exaggerating pronunciation.
+ const pitch=base.pitch-.12*maturity;
+ const rate=base.rate*(Number.parseInt(grade,10)<=2?.90:1)*(speed==='slow'?.78:1);
+ return {rate:round(word?Math.min(.94,rate):rate),pitch:round(word?1+(pitch-1)*.65:pitch)};
 }
+export function localNorwegianVoices(voices=[]){return localWordVoices(voices,'nb');}
 export function createHelperVoice({synth=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance,onState=()=>{}}={}){
- let current=null;
- const voices=()=>{try{return synth&&typeof Utterance==='function'?localNorwegianVoices(synth.getVoices()):[];}catch{return [];}};
- function stop(){if(!current)return;current=null;try{synth.cancel();}catch{}onState('idle');}
- function speak(text,figure,grade){
-  stop();const options=voices(),message=String(text||'').trim();if(!options.length||!message){onState('unavailable');return false;}
-  const profile=Object.hasOwn(VOICE_PROFILES,figure)?VOICE_PROFILES[figure]:VOICE_PROFILES.birk;
-  try{const u=new Utterance(message.slice(0,1800));u.voice=options[0];u.lang=u.voice.lang;u.rate=profile.rate*(Number.parseInt(grade,10)<=2?.90:1);u.pitch=profile.pitch;
-   current=u;
-   const done=value=>{if(current!==u)return;current=null;onState(value);};
-   u.onend=()=>done('idle');u.onerror=()=>done('error');onState('speaking');synth.speak(u);return true;
-  }catch{current=null;onState('error');return false;}
- }
- return {available:()=>voices().length>0,speak,stop};
+ const speech=createWordSpeech({synth,Utterance,maxLength:1800,onState:value=>onState(value==='ended'?'idle':value)});
+ const available=()=>{try{return speech.supported()&&localNorwegianVoices(synth.getVoices()).length>0;}catch{return false;}};
+ return {available,stop:speech.stop,speak:(text,figure,grade,level=1)=>speech.speak(text,'nb','normal',companionVoiceProfile(figure,level,{grade}))};
 }
