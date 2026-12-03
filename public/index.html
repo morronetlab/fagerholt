@@ -64,6 +64,7 @@
   <link rel="stylesheet" href="/homework-studio-compact.css">
   <link rel="stylesheet" href="/family-homework-dialog.css"><link rel="stylesheet" href="/shared/school-weather.css"><link rel="stylesheet" href="/plan-weather-unified.css"><link rel="stylesheet" href="/action-system.css">
   <link rel="stylesheet" href="/plan-mobile-refinement.css"><link rel="stylesheet" href="/family-calendar-24.css">
+  <link rel="stylesheet" href="/family-calendar-v3.css">
   <link rel="stylesheet" href="/family-overview-child-picker.css">
   <link rel="stylesheet" href="/guardian-plan-compact-24.css">
   <link rel="stylesheet" href="/landing-first-time.css">
@@ -341,8 +342,8 @@
       <section class="family-agenda" aria-labelledby="family-agenda-title">
         <div class="family-agenda-top">
           <div><p class="family-eyebrow">SKOLE · FRITID · AVTALER</p>
-            <h2 id="family-agenda-title">Skole og fritid</h2>
-            <p class="family-agenda-subtitle">Det som skjer mandag–fredag, med mulighet til å se helgens avtaler.</p>
+            <h2 id="family-agenda-title">Familiekalender</h2>
+            <p class="family-agenda-subtitle">Skole, lekser og fritid – samlet for hele familien.</p>
           </div>
           <button id="family-mobile-child-open" class="family-mobile-child-open sk-action sk-action--modal" type="button" aria-haspopup="dialog" aria-controls="family-mobile-child-dialog">Alle barn <span aria-hidden="true">⌄</span></button>
           <label class="family-agenda-filter"><span class="family-desktop-filter-label">Vis aktiviteter for</span>
@@ -351,12 +352,8 @@
             </select>
           </label>
         </div>
-        <div class="family-agenda-key" aria-label="Typer innlegg i kalenderen">
-          <span class="content-type-label content-kind-homework">📚 Lekse</span>
-          <span class="content-type-label content-kind-practical">📌 Praktisk fra ukeplanen</span>
-          <span class="content-type-label content-kind-activity">⚽ Aktivitet</span>
-          <span class="content-type-label content-kind-municipal">🏫 Skolerute</span>
-        </div>
+        <div id="family-calendar-legend" class="calendar-v3-legend" aria-label="Farger for familiemedlemmer"></div>
+        <div class="calendar-v3-category-key" aria-label="Kalenderens innholdstyper"><span class="content-kind-practical">Skolebeskjeder</span><span class="content-kind-homework">Lekser</span><span class="content-kind-activity">Fritid</span><span class="content-kind-municipal">Skolerute</span></div>
         <div class="family-mobile-calendar-controls">
           <nav id="family-mobile-days" class="family-mobile-days" aria-label="Velg dag i kalenderen"></nav>
           <details id="family-mobile-calendar-options" class="family-mobile-calendar-options">
@@ -370,18 +367,21 @@
         <p id="family-mobile-day-status" class="family-mobile-day-status" role="status" aria-live="polite"></p>
         <div id="family-mobile-kind-filter" class="family-mobile-kind-filter" role="group" aria-label="Filtrer kalenderen">
           <button type="button" class="sk-action sk-action--choice" data-family-kind="all" aria-pressed="true">Alle</button>
+          <button type="button" class="sk-action sk-action--choice" data-family-kind="school" aria-pressed="false">Skole</button>
           <button type="button" class="sk-action sk-action--choice" data-family-kind="homework" aria-pressed="false">Lekser</button>
           <button type="button" class="sk-action sk-action--choice" data-family-kind="family" aria-pressed="false">Aktiviteter</button>
         </div>
         <p id="family-mobile-filter-empty" class="family-mobile-filter-empty" role="status" hidden>Ingen punkter i dette filteret for valgt dag.</p>
         <p id="family-agenda-status" class="family-agenda-status" role="status" aria-live="polite"></p>
-        <div id="family-agenda-days" class="family-agenda-days"></div>
+        <div id="family-agenda-days" class="family-agenda-days calendar-v3-grid"></div>
         <button type="button" id="family-agenda-weekend-toggle" class="family-agenda-weekend-toggle sk-action sk-action--disclosure"
           aria-expanded="false" aria-controls="family-agenda-days" hidden>Vis helg</button>
+        <section id="family-calendar-upcoming" class="calendar-v3-upcoming" hidden><h3>Kommende datoer</h3><div id="family-calendar-upcoming-list" class="calendar-v3-upcoming-list"></div></section>
         <details id="family-agenda-undated" class="family-agenda-undated" hidden>
           <summary class="sk-action sk-action--disclosure" id="family-agenda-undated-summary">Beskjeder uten bestemt dag</summary>
           <div id="family-agenda-undated-list" class="family-agenda-undated-list"></div>
         </details>
+        <dialog id="family-calendar-detail" class="calendar-v3-detail" aria-labelledby="family-calendar-detail-title"><div class="calendar-v3-detail-head"><h2 id="family-calendar-detail-title">Detaljer</h2><button type="button" id="family-calendar-detail-close" class="sk-action sk-action--close" aria-label="Lukk detaljer">×</button></div><div id="family-calendar-detail-body"></div></dialog>
         <p id="family-agenda-missing" class="family-agenda-missing" hidden></p>
         <p class="family-agenda-footnote">Kalenderen skiller mellom lekser med kjent dag, praktiske skolebeskjeder, familieaktiviteter og skoleruta. Lekser uten oppgitt dato og full pakkeliste finner du på barnets ukeplan. Sjekk originalkilden ved avvik.</p>
       </section>

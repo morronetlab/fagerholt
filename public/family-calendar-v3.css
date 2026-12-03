@@ -1,0 +1,82 @@
+/* Calendar 3.0: scoped to guardian calendar, not the overview or child PWA. */
+#family-view .calendar-v3-legend{display:flex;flex-wrap:wrap;gap:7px 14px;margin:10px 0;color:#426454;font-size:12px}
+.cal-color-0{--cal-ink:#286b53;--cal-bg:#e9f5ee}
+.cal-color-1{--cal-ink:#754aa2;--cal-bg:#f1eafa}
+.cal-color-2{--cal-ink:#a23c70;--cal-bg:#faeaf1}
+.cal-color-3{--cal-ink:#245f96;--cal-bg:#e9f3fc}
+.cal-color-4{--cal-ink:#856011;--cal-bg:#fff4d9}
+.cal-color-5{--cal-ink:#236d71;--cal-bg:#e5f5f4}
+.cal-color-6{--cal-ink:#a04a36;--cal-bg:#fbeee8}
+.cal-color-7{--cal-ink:#4c6e2f;--cal-bg:#eef5e5}
+.cal-color-8{--cal-ink:#555e9b;--cal-bg:#eef0fb}
+#family-view .calendar-v3-person{display:flex;align-items:center;gap:5px;color:var(--cal-ink,#547261);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+#family-view .calendar-v3-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:currentColor}
+#family-view #family-agenda-days.calendar-v3-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;align-items:stretch;padding:0;min-width:0}
+#family-view #family-agenda-days.calendar-v3-grid[data-weekend="true"]{grid-template-columns:repeat(7,minmax(0,1fr))}
+#family-view #family-agenda-days .calendar-v3-day{display:grid;grid-template-rows:subgrid;grid-row:span 4;gap:0;min-width:0;padding:0;border:1px solid #e3eae4;border-radius:12px;overflow:hidden;background:#fbfdfb}
+#family-view #family-agenda-days .calendar-v3-day.today{border-color:#7eb39b;background:#f4faf6}
+#family-view #family-agenda-days .calendar-v3-day h3{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:10px 8px;margin:0;font-size:12px;color:#305e49;background:#edf3ee;line-height:1.2}
+#family-view .calendar-v3-day h3 strong{font-size:20px;font-weight:800}
+#family-view .calendar-v3-day h3 small{font-size:10px}
+#family-view #family-agenda-days .calendar-v3-day.today h3{color:white;background:#286b53}
+#family-view .calendar-v3-lane{min-width:0;padding:7px 6px;border-top:1px solid #e3ebe4}
+#family-view .calendar-v3-lane h4{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#607d6d;margin:0 0 6px}
+#family-view .calendar-v3-lane-items{display:grid;gap:5px;align-content:start;min-width:0}
+#family-view .calendar-v3-empty{display:block;color:#9aafa1;font-size:13px;padding:3px}
+#family-view .calendar-v3-card.family-agenda-item,#family-view .calendar-v3-completed.family-agenda-item{display:block;padding:0;margin:0;min-width:0;box-shadow:none;border:0;border-radius:8px;background:transparent}
+#family-view .calendar-v3-open.sk-action{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-width:0;min-height:42px;padding:8px;text-align:left;white-space:normal;border:1px solid transparent;border-left:3px solid var(--cal-ink,#67917a);border-radius:8px;background:var(--cal-bg,#edf5ef);color:#244837;box-shadow:none;cursor:pointer}
+#family-view .calendar-v3-open strong{font-size:12px;line-height:1.35;overflow-wrap:anywhere;text-decoration:none}
+#family-view .calendar-v3-open:hover{border-color:var(--cal-ink,#67917a)}
+#family-view .calendar-v3-time{font-size:11px;font-weight:750;color:var(--cal-ink,#286b53);font-variant-numeric:tabular-nums}
+#family-view .calendar-v3-completed .calendar-v3-open{background:#edf3ed;border-left-color:#8ab49a;color:#426e54}
+#family-view .calendar-v3-completed strong{color:#426e54;font-size:11px}
+#family-view .calendar-v3-upcoming{margin:12px 0 0;border-top:1px solid #e0eae2;padding-top:12px}
+#family-view .calendar-v3-upcoming h3{margin:0 0 8px;font-size:14px;color:#245e49}
+#family-view .calendar-v3-upcoming-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+#family-view .calendar-v3-upcoming-item>small{display:block;color:#627d6d;font-size:11px;margin:0 0 5px;text-transform:capitalize}
+#family-view .calendar-v3-upcoming[hidden]{display:none}
+dialog.calendar-v3-detail:not([open]){display:none}
+dialog.calendar-v3-detail{position:fixed;inset:0 0 0 auto;margin:0;box-sizing:border-box;width:min(460px,100%);max-width:100%;height:100dvh;max-height:100dvh;border:0;border-left:1px solid #d9e5dc;border-radius:18px 0 0 18px;background:white;color:#244837;padding:22px;overflow:auto;overscroll-behavior:contain;box-shadow:-15px 0 50px #173d2a29}
+dialog.calendar-v3-detail::backdrop{background:#142d2266}
+.calendar-v3-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.calendar-v3-detail-head h2{font-size:21px;margin:0}
+.calendar-v3-detail-date{font-size:13px;color:#607b6b;text-transform:capitalize;margin:12px 0}
+.calendar-v3-detail-entry{padding:14px 0;border-top:1px solid #e3ebe4;overflow-wrap:anywhere}
+.calendar-v3-detail-entry h3{font-size:17px;line-height:1.5;margin:8px 0;white-space:pre-wrap}
+.calendar-v3-detail-entry p{font-size:14px;line-height:1.5;white-space:pre-wrap;margin:6px 0}
+.calendar-v3-detail-entry .calendar-v3-detail-type,.calendar-v3-detail-entry .calendar-v3-detail-meta{font-size:12px;color:#5a7766}
+.calendar-v3-detail-entry button{display:block;margin-top:12px}
+@media(min-width:701px) and (max-width:1049px){
+ #family-view #family-agenda-days.calendar-v3-grid{grid-template-columns:repeat(5,minmax(112px,1fr));overflow-x:auto}
+ #family-view #family-agenda-days.calendar-v3-grid[data-weekend="true"]{grid-template-columns:repeat(7,minmax(112px,1fr))}
+}
+@media(max-width:700px){
+ #family-view #family-agenda-days.calendar-v3-grid,#family-view #family-agenda-days.calendar-v3-grid[data-weekend="true"]{display:block;overflow:visible}
+ #family-view #family-agenda-days .calendar-v3-day{display:block;padding:0;margin-bottom:9px}
+ #family-view #family-agenda-days .calendar-v3-day h3{display:none}
+ #family-view .calendar-v3-lane{padding:10px;border-top:0;border-bottom:1px solid #e3ebe4}
+ #family-view .calendar-v3-lane h4{font-size:11px;margin-bottom:7px}
+ #family-view .calendar-v3-open.sk-action{min-height:44px;padding:10px 12px;gap:4px}
+ #family-view .calendar-v3-open strong{font-size:14px}
+ #family-view .calendar-v3-time,#family-view .calendar-v3-person{font-size:12px}
+ #family-view .calendar-v3-lane:has(.family-agenda-item):not(:has(.family-agenda-item:not(.family-mobile-kind-hidden))){display:none}
+ #family-view .calendar-v3-upcoming-list{grid-template-columns:1fr}
+ #family-view #family-mobile-days[data-weekend="true"]{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+ #family-view #family-mobile-days[data-weekend="true"] button{min-width:0;padding-inline:1px;font-size:10px}
+ dialog.calendar-v3-detail{inset:auto 0 0;margin:0;width:100%;height:auto;max-height:85dvh;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0}
+}
+
+@media(max-width:700px){
+ #family-view[data-family-mobile-view=calendar] #family-mobile-kind-filter{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #family-view .calendar-v3-lane:has(.calendar-v3-empty):not(:has(.family-agenda-item)){display:none}
+ #family-view .calendar-v3-day:not(:has(.family-agenda-item))::after{content:"Ingen registrerte hendelser";display:block;padding:12px;color:#607d6d;font-size:13px}
+ #family-view #family-agenda-days .calendar-v3-day:not(.family-mobile-day-hidden) h3{display:flex;justify-content:flex-start;gap:8px;padding:8px 10px}
+ #family-view #family-agenda-days .calendar-v3-day h3 strong{font-size:15px}
+}
+
+#family-view .calendar-v3-category-key{display:flex;gap:6px 12px;flex-wrap:wrap;margin:0 0 9px;font-size:11px;color:#567261}
+#family-view .calendar-v3-category-key span{display:inline-block;background:transparent;border:0;padding:0;box-shadow:none}
+#family-view .calendar-v3-category-key span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;background:var(--type-practical-border,#6e9480)}
+#family-view .calendar-v3-category-key .content-kind-homework::before{background:var(--type-homework-border,#bf9a49)}
+#family-view .calendar-v3-category-key .content-kind-activity::before{background:var(--type-activity-border,#328973)}
+#family-view .calendar-v3-category-key .content-kind-municipal::before{background:var(--type-municipal-border,#ac6a62)}

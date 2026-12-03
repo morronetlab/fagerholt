@@ -1,7 +1,7 @@
 /** Shared guardian dashboard navigation across phones and desktop. */
 const KEY='skoleuka.family.mobile.v1';
 const VIEWS=new Set(['overview','calendar','activities']);
-const SHORT_DAYS=['Man','Tir','Ons','Tor','Fre'];
+const SHORT_DAYS=['Man','Tir','Ons','Tor','Fre','Lør','Søn'];
 const root=()=>document.getElementById('family-view');
 const nav=()=>document.getElementById('family-mobile-nav');
 const dayNav=()=>document.getElementById('family-mobile-days');
@@ -11,7 +11,7 @@ const stored=()=>{try{return JSON.parse(sessionStorage.getItem(KEY)||'null');}ca
 export function initFamilyMobileUI(){
  const previous=stored();
  let view=VIEWS.has(previous?.view)?previous.view:'overview';
- let kind=['all','homework','family'].includes(previous?.kind)?previous.kind:'all';
+ let kind=['all','school','homework','family'].includes(previous?.kind)?previous.kind:'all';
  let day=previous?.day==='all'||previous?.day==='today'||/^[0-6]$/.test(String(previous?.day))?
   String(previous.day):'today';
  const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({view,day,kind}));}catch{}};
@@ -52,23 +52,23 @@ export function initFamilyMobileUI(){
    button.setAttribute('aria-pressed',String(button.dataset.familyKind===kind));
   const list=days();
   for(const item of document.querySelectorAll('#family-agenda-days .family-agenda-item')){
-   const visible=kind==='all'||item.classList.contains('kind-'+kind);
+   const visible=kind==='all'||item.classList.contains('kind-'+kind)||kind==='school'&&item.classList.contains('kind-municipal');
    item.classList.toggle('family-mobile-kind-hidden',!visible);
   }
   const visibleCount=dayEl=>[...dayEl.querySelectorAll('.family-agenda-item')].filter(item=>
-   kind==='all'||item.classList.contains('kind-'+kind)).length;
+   kind==='all'||item.classList.contains('kind-'+kind)||kind==='school'&&item.classList.contains('kind-municipal')).reduce((n,item)=>n+(Number(item.dataset.calendarCount)||1),0);
   if(!list.length)return;
   const current=list.findIndex(el=>el.classList.contains('today'));
   const chosen=day==='all'?-1:day==='today'?
    (current>=0?current:0):Math.min(Number(day),Math.max(0,list.length-1));
   const select=day==='all'?'all':String(chosen);
-  // Five fixed weekday tiles fit even a 320px phone. Weekends are available
-  // through the secondary "Vis helg" action, never as overflow tiles.
-  dayNav().innerHTML=list.slice(0,5).map((el,index)=>{
+  // Keep all visible days selectable, including weekends when expanded.
+  dayNav().dataset.weekend=String(list.length>5);
+  dayNav().innerHTML=list.map((el,index)=>{
    const heading=el.querySelector('h3')?.textContent||'';
-   const date=heading.match(/\b(\d{1,2})\b/)?.[1]||'–';
+   const date=el.dataset.date?.slice(-2).replace(/^0/,'')||heading.match(/\b(\d{1,2})\b/)?.[1]||'–';
    const count=visibleCount(el);
-   return '<button type="button" class="family-mobile-day-tile" data-family-mobile-day="'+index+
+   return '<button type="button" class="family-mobile-day-tile sk-action sk-action--choice" data-family-mobile-day="'+index+
     '" aria-pressed="'+String(select===String(index))+
     '" aria-label="'+SHORT_DAYS[index]+' '+date+', '+count+' hendelser">'+
     '<span class="family-mobile-day-name">'+SHORT_DAYS[index]+'</span>'+
@@ -81,7 +81,7 @@ export function initFamilyMobileUI(){
   const full=select==='all';
   const count=full?list.reduce((total,el)=>total+visibleCount(el),0):
    list[chosen]?visibleCount(list[chosen]):0;
-  const heading=full?'Hele uka':list[chosen]?.querySelector('h3')?.textContent||'Valgt dag';
+  const heading=full?'Hele uka':list[chosen]?.getAttribute('aria-label')||list[chosen]?.querySelector('h3')?.textContent||'Valgt dag';
   dayStatus.textContent=heading+' · '+count+' hendelse'+(count===1?'':'r');
   childEmpty.hidden=count!==0||kind==='all';
   const weekButton=options.querySelector('[data-family-mobile-range]');

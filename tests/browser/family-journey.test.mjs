@@ -216,6 +216,17 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  await parent.locator('#onboard-dashboard').click();
  await parent.locator('#family-cards .family-child').nth(1).waitFor();
  assert.equal(backend.state.children.length,2);
+ // Calendar 3.0 uses the real guardian rendering and native modal.
+ await parent.locator('[data-family-mobile-tab="calendar"]').click();
+ const calendarCard=parent.locator('#family-agenda-days .kind-homework [data-calendar-entry]').first();
+ await calendarCard.waitFor({state:'visible'});
+ await calendarCard.click();
+ await parent.locator('#family-calendar-detail[open]').waitFor({state:'visible'});
+ assert.match(await parent.locator('#family-calendar-detail-body').innerText(),/Les 10 minutter|Skriv fem setninger/);
+ assert.equal(await parent.locator('#family-calendar-detail-body [data-calendar-child]').count(),1);
+ await parent.locator('#family-calendar-detail-close').click();
+ assert.equal(await parent.locator('#family-calendar-detail').evaluate(el=>el.open),false);
+ await parent.locator('[data-family-mobile-tab="overview"]').click();
  assert.equal(await parent.locator('.primary-nav').isVisible(),false);
  await parent.locator('#account-button').click();
  await parent.locator('#account-invite-email').fill('second@example.no');

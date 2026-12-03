@@ -57,3 +57,33 @@ test('Calendar child sheet and kind filter remain usable on mobile ('+engineName
   assert.ok(parseFloat(size)>=58);
  }finally{await ctx.close();}
 });
+
+for(const width of [320,390,1280]){
+ test('Calendar 3.0 real styles: compact lanes and no horizontal page overflow at '+width+'px ('+engineName+')',async()=>{
+  const ctx=await browser.newContext({viewport:{width,height:800},serviceWorkers:'block'});
+  try{
+   const page=await ctx.newPage();
+   await page.goto(server.baseURL+'/',{waitUntil:'domcontentloaded'});
+   const links=await page.locator('link[rel="stylesheet"]').evaluateAll(els=>els.map(el=>el.href));
+   await page.setContent('<html><head><meta name="viewport" content="width=device-width,initial-scale=1">'+links.map(url=>'<link rel="stylesheet" href="'+url+'">').join('')+'</head><body class="family-dashboard-active"><main id="family-view" data-family-mobile-view="calendar" style="display:block"><section class="family-agenda"><div id="family-agenda-days" class="family-agenda-days calendar-v3-grid" data-weekend="false"></div></section></main></body></html>',{waitUntil:'load'});
+   await page.evaluate(async width=>{
+    const {calendarV3Markup}=await import('/shared/family-calendar-v3-html.mjs');
+    const days=['Mandag','Tirsdag','Onsdag','Torsdag','Fredag'].map((weekday,i)=>({weekday,date:'2026-12-0'+(i+1),title:weekday,items:[
+     {kind:'homework',title:'Norsk: Les i boka',checked:true,scope:'Barn A',date:'2026-12-0'+(i+1)},
+     ...(i===3?[{kind:'school',title:'En lang beskjed fra skolen med mange detaljer som ikke skal ta opp hele kalenderen.',childId:'a',scope:'Barn A'},{kind:'family',title:'Turn',time:'16:30',scope:'Barn B',childId:'b'}]:[])
+    ]}));
+    document.getElementById('family-agenda-days').innerHTML=calendarV3Markup({days,undated:[]},{today:'2026-12-04',profiles:[{id:'a',name:'Barn A'},{id:'b',name:'Barn B'}]}).days;
+    if(width<=700)document.querySelectorAll('.calendar-v3-day').forEach((el,i)=>el.classList.toggle('family-mobile-day-hidden',i!==3));
+   },width);
+   const result=await page.evaluate(()=>{
+    const days=[...document.querySelectorAll('.calendar-v3-day')].filter(e=>e.getBoundingClientRect().width>0);
+    return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
+     days:days.length,laneY:days.map(e=>e.querySelector('[data-calendar-lane="family"]').getBoundingClientRect().top),
+     height:document.querySelector('.today .calendar-v3-open').getBoundingClientRect().height};
+   });
+   assert.ok(result.scroll<=result.viewport+2,JSON.stringify(result));
+   if(width<=700){assert.equal(result.days,1);assert.ok(result.height>=44);}
+   else{assert.equal(result.days,5);assert.ok(Math.max(...result.laneY)-Math.min(...result.laneY)<2,'Desktop lanes must align');}
+  }finally{await ctx.close();}
+ });
+}
