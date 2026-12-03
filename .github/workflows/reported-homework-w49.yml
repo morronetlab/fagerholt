@@ -1,0 +1,25 @@
+name: Reported homework original PDF
+on:
+  pull_request:
+    paths:
+      - 'scripts/verify-reported-homework-w49.mjs'
+      - '.github/workflows/reported-homework-w49.yml'
+      - 'lib/inline-homework-vocabulary.mjs'
+      - 'lib/homework-source-truth.mjs'
+      - 'lib/homework-grid.mjs'
+      - 'lib/plan-cache-evidence.mjs'
+      - 'tests/reported-homework-w49.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/verify-reported-homework-w49.mjs
