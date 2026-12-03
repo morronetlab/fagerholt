@@ -666,8 +666,14 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   filter.value=agendaChildId;
   const model=buildFamilyWeekAgenda({profiles,summaries,plans,calendars,
    activities:activityUI.getRows(),calendar:now,childId:agendaChildId});
-  const visible=focusedFamilyCalendar(model,{showWeekend});
-  const markup=familyAgendaMarkup(visible,{today:now.today});
+  const dated=calendarDateModel(model,now);
+  const visible=focusedFamilyCalendar(dated,{showWeekend});
+  const markup=calendarV3Markup(visible,{today:now.today,profiles,selectedChildId:agendaChildId});
+  calendarEntries=markup.entries;
+  el('family-agenda-days').dataset.weekend=String(visible.weekendVisible);
+  setHtml('family-calendar-legend',markup.legend);
+  setHtml('family-calendar-upcoming-list',markup.upcoming);
+  el('family-calendar-upcoming').hidden=!dated.upcoming.length;
   setHtml('family-agenda-days',markup.days);
   setHtml('family-agenda-undated-list',markup.undated);
   const weekend=el('family-agenda-weekend-toggle');
@@ -1473,12 +1479,14 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  calendarDetail.addEventListener('click',event=>{
   if(event.target===calendarDetail){const r=calendarDetail.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)calendarDetail.close();return;}
   const edit=event.target.closest('[data-family-agenda-edit]');
-  if(edit){calendarDetail.close();mobileUI.selectView('activities');activityUI.editActivity(edit.dataset.familyAgendaEdit);return;}
+  if(edit){calendarReturnFocus=null;calendarDetail.close();mobileUI.selectView('activities');activityUI.editActivity(edit.dataset.familyAgendaEdit);return;}
   const child=event.target.closest('[data-calendar-child]');
-  if(child){const p=byId(child.dataset.calendarChild);if(p){calendarDetail.close();openChildProfile(p);}}
+  if(child){const p=byId(child.dataset.calendarChild);if(p){calendarReturnFocus=null;calendarDetail.close();openChildProfile(p);}}
  });
  for(const id of ['family-agenda-days','family-agenda-undated','family-calendar-upcoming-list']){
   el(id).addEventListener('click',event=>{
+   const entry=event.target.closest('[data-calendar-entry]');
+   if(entry){const item=calendarEntries.get(entry.dataset.calendarEntry);if(item&&!calendarDetail.open){calendarReturnFocus=entry;el('family-calendar-detail-body').innerHTML=calendarDetailMarkup(item);calendarDetail.showModal();}return;}
    const details=event.target.closest('[data-family-agenda-details]');
    if(details){
     const card=details.closest('.family-agenda-item');
