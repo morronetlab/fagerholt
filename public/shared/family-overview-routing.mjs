@@ -29,7 +29,7 @@ export function overviewExplicitDate(text,calendar){
  return dates.size===1?{date:[...dates][0],ambiguous:false}:{date:null,ambiguous:true};
 }
 const ordinary=/\b(?:innegym|utegym|gym|gymtøy|kroppsøving|svømming|svømmetime|lekser|leksebok|pennal|blyant|viskelær|matpakke|drikkeflaske|lue og votter)\b/iu;
-const exceptional=/\b(?:lagedag|foreldremøte|utviklingssamtale|elevsamtale|fotografering|klassebilde|konsert|forestilling|utflukt|skoletur|leirskole|karneval|avslutning|idrettsdag|skidag|påmelding|samtykke|frist|innleveringsfrist|avlyst|avlyses|utgår|flyttet|flyttes|endret|utsettes)\b/iu;
+const exceptional=/\b(?:lagedag|foreldremøte|utviklingssamtale|elevsamtale|fotografering|klassebilde|konsert|forestilling|turdag|utflukt|skogstur|skoletur|besøk|leirskole|karneval|avslutning|idrettsdag|skidag|påmelding|samtykke|frist|innleveringsfrist|avlyst|avlyses|utgår|flyttet|flyttes|endret|utsettes)\b/iu;
 const routine=x=>ordinary.test(x.title)&&!exceptional.test(x.title);
 const critical=x=>x.kind==='municipal'||!!adultImpactType(x.title)||x.important===true;
 const shorten=(text,max=125)=>{
@@ -72,7 +72,7 @@ export function routeFamilyOverview({agenda,calendar,actualToday,briefingDate,su
   const dayIndex=DAYS.findIndex((_,i)=>dayDate(calendar.year,calendar.week,i)===briefingDate);
   const gear=dayIndex===summary?.todayIndex?summary.todayBag:dayIndex===summary?.nextIndex?summary.bag:[];
   // A future explicit date cannot become a today's school activity.
-  if(date===briefingDate)daily.push(compactSchool(entry,gear));
+  if(date===briefingDate||(explicit.ambiguous&&important&&item.date===briefingDate))daily.push(compactSchool({...entry,date:briefingDate},gear));
   // No ordinary fallback: future events/important communications have their
   // own slot; today's normal activities and routine notices stay in the day.
   if((!date||date>=actualToday)&&(important||(special&&date!==briefingDate))){
