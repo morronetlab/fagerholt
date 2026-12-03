@@ -263,15 +263,32 @@ test('Child can complete the actual PDF-grounded English quiz and Norwegian word
  const {page,errors}=await open(t,'?pair='+pair);
  await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  assert.equal(await page.locator('#child-quiz-section').isVisible(),true);
+ const quiz=page.locator('#child-quiz-section');
+ for(const width of [320,390,768,1064]){
+  await page.setViewportSize({width,height:790});
+  assert.ok(await quiz.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Quiz cards must fit at '+width);
+  assert.ok(await quiz.locator('[data-child-quiz-language]').first().evaluate(el=>el.getBoundingClientRect().height>=44));
+ }
+ await page.setViewportSize({width:390,height:790});
  await page.locator('[data-child-quiz-language="en"]').click();
  await page.locator('#child-quiz-game').waitFor({state:'visible'});
  assert.match(await page.locator('#child-quiz-question').innerText(),/apple/);
+ assert.equal(await quiz.getAttribute('data-quiz-language'),'en');
+ assert.equal(await page.locator('#child-quiz-track').evaluate(el=>el.value),0);
+ assert.equal(await page.locator('#child-quiz-stat-correct').textContent(),'0');
+ assert.equal(await page.locator('#child-quiz-mission').isVisible(),false);
  await page.locator('#child-quiz-answer').fill('eple');
  await page.locator('#child-quiz-form button[type=submit]').click();
  assert.match(await page.locator('#child-quiz-feedback').innerText(),/Riktig/);
+ assert.equal(await page.locator('#child-quiz-stat-correct').textContent(),'1');
+ assert.ok(await page.locator('#child-quiz-track').evaluate(el=>el.value>0));
+ assert.equal(await page.locator('#child-quiz-feedback').getAttribute('data-result'),'correct');
  await page.locator('#child-quiz-pause').click();
  await page.locator('[data-child-quiz-language="nb"]').click();
  assert.match(await page.locator('#child-quiz-question').innerText(),/Se ordet kort/);
+ assert.equal(await quiz.getAttribute('data-quiz-language'),'nb');
+ assert.equal(await page.locator('#child-quiz-track').evaluate(el=>el.value),0);
+ assert.ok(await quiz.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  await page.locator('#child-quiz-peek').click();
  assert.equal(await page.locator('#child-quiz-preview').isVisible(),true);
  assert.deepEqual(errors,[]);

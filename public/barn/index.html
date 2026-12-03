@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="/mobile-keyboard.css">
 <link rel="stylesheet" href="/barn/content-categories.css">
 <link rel="stylesheet" href="/brand/skoleuka-brand.css">
+<link rel="stylesheet" href="/barn/child-quiz-studio.css">
 <link rel="stylesheet" href="/action-system.css">
 <title>Min Skoleuka – ukeplanen min</title>
 </head>
@@ -87,11 +88,13 @@
    <button type="button" id="child-import-homework" class="child-outline sk-action sk-action--utility" hidden>Overfør tidligere avkrysninger</button>
    <p class="child-local-note">Lekser og pakkeliste synkroniseres med familiekontoen. Quizfremdriften lagres bare på denne enheten.</p></section>
   <section class="child-panel child-quiz-panel" id="child-quiz-section" hidden aria-labelledby="child-quiz-title">
-   <div class="child-panel-heading"><span aria-hidden="true">🎮</span><h2 id="child-quiz-title">Ordøving og quiz</h2></div>
-   <p class="child-quiz-intro">Øv på ukas gloser og norske ord fra skolens ukeplan.</p>
+   <div class="child-quiz-hero"><div><p class="child-quiz-kicker">DITT ØVESTUDIO</p><h2 id="child-quiz-title">Ordøving og quiz</h2><p class="child-quiz-intro">Små steg, store ord. Øv på ukas gloser og norske ord i ditt eget tempo.</p></div><span class="child-quiz-hero-art" aria-hidden="true"><span>Aa</span><i>✦</i><b>★</b></span></div>
    <div id="child-quiz-choose" class="child-quiz-choose"></div>
    <div id="child-quiz-game" hidden>
+    <div class="child-quiz-stats" aria-label="Fremdrift"><div><strong id="child-quiz-stat-correct">0</strong><small>Riktige svar</small></div><div><strong id="child-quiz-stat-progress">0 / 0</strong><small>Gjennomgått</small></div><div><strong id="child-quiz-stat-weak">0</strong><small>Øv litt mer</small></div></div>
     <p id="child-quiz-progress" class="child-check-progress" aria-live="polite"></p>
+    <progress id="child-quiz-track" max="100" value="0" aria-label="Øvefremdrift"></progress>
+    <div class="child-quiz-task"><div class="child-quiz-task-top"><span id="child-quiz-kind"></span><span id="child-quiz-mission" hidden>⭐ Quizoppdrag · +10 XP</span></div>
     <div id="child-quiz-question" class="child-quiz-question"></div>
     <button id="child-quiz-peek" type="button" class="child-outline sk-action sk-action--utility" hidden>👀 Se ordet i 4 sekunder</button>
     <p id="child-quiz-preview" class="child-quiz-preview" hidden></p>
@@ -102,10 +105,11 @@
      <button type="submit" class="child-primary sk-action sk-action--submit">Sjekk svaret</button>
     </form>
     <p id="child-quiz-feedback" role="status" aria-live="polite"></p>
+    </div>
     <button id="child-quiz-next" type="button" class="child-primary sk-action sk-action--submit" hidden>Neste oppgave →</button>
     <button id="child-quiz-pause" type="button" class="child-link sk-action sk-action--utility">Tilbake til ordøving</button>
    </div>
-   <p class="child-local-note">Quizfremdrift lagres på denne enheten. Ikke alle ukeplaner inneholder øveord.</p>
+   <p class="child-local-note">Vanlig ordøving lagres på denne enheten. Quizoppdrag gir XP når belønningen er hentet.</p>
   </section>
   <dialog id="child-helper" class="child-helper" aria-labelledby="child-helper-title">
    <div class="child-helper-top"><h2 id="child-helper-title">✨ Leksehjelper</h2>
