@@ -50,7 +50,7 @@ function bubble(role,message){
 }
 export function initChildHelper({demo=false}={}){
  voice=createHelperVoice({onState:value=>{voiceState=value;updateVoice();}});
- $('child-helper-read').addEventListener('click',()=>{if(active&&turns&&!controller&&voice.available())voice.speak($('child-helper-result').textContent,active.figure,active.grade);});
+ $('child-helper-read').addEventListener('click',()=>{if(active&&turns&&!controller&&voice.available())voice.speak($('child-helper-result').textContent,active.figure,active.grade,active.level);});
  $('child-helper-stop').addEventListener('click',()=>voice.stop());
  globalThis.speechSynthesis?.addEventListener?.('voiceschanged',updateVoice);
  window.addEventListener('pagehide',()=>voice.stop());
@@ -109,7 +109,7 @@ export function openChildHelper(item,grade,companion=null){
   subject:String(item.subject||'').slice(0,80),
   grade:String(grade||'').slice(0,3)};
  const chosen=companion?.enabled&&validFigure(companion.figure)?figureFor(companion.figure):null;
- if(chosen)active.figure=chosen.id;
+ if(chosen){active.figure=chosen.id;active.level=companionLevel(companion.xp);}
  const portrait=$('child-helper-portrait'),banner=$('child-helper-companion');
  banner.hidden=!chosen;
  if(chosen)banner.dataset.helperFigure=chosen.id;else delete banner.dataset.helperFigure;
