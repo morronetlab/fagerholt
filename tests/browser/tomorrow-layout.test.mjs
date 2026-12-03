@@ -34,3 +34,38 @@ for(const width of [320,390,768]){
   }finally{await context.close();}
  });
 }
+
+for(const width of [320,390,1280]){
+ test('Source disclosure is compact, borderless and keyboard accessible at '+width+'px in '+name,async()=>{
+  const context=await browser.newContext({viewport:{width,height:800},serviceWorkers:'block'});
+  try{
+   const page=await context.newPage();
+   await page.goto(server.baseURL+'/',{waitUntil:'domcontentloaded'});
+   // Use the actual page styles in their original order, but an isolated
+   // card fixture without account data, network requests or app rerenders.
+   const links=await page.locator('link[rel="stylesheet"]').evaluateAll(els=>els.map(el=>el.href));
+   await page.setContent('<html><head>'+links.map(url=>'<link rel="stylesheet" href="'+url+'">').join('')+
+    '</head><body><main id="family-view" data-family-mobile-view="overview"><section class="family-important-summary" style="width:100%;max-width:520px"><strong>Lagedag</strong>'+
+    '<details class="overview-source-details"><summary class="sk-action sk-action--disclosure">Les hele beskjeden</summary><p>Originaltekst fra skolen.</p></details></section></main></body></html>',{waitUntil:'load'});
+   const summary=page.locator('.overview-source-details > summary');
+   const style=await summary.evaluate(el=>{
+    const css=getComputedStyle(el),arrow=getComputedStyle(el,'::after');
+    return {width:el.getBoundingClientRect().width,parent:el.parentElement.getBoundingClientRect().width,
+     height:el.getBoundingClientRect().height,border:css.borderTopWidth,background:css.backgroundColor,
+     arrow:arrow.content};
+   });
+   assert.ok(style.width>0&&style.width<style.parent-10,'Disclosure must not fill the card');
+   assert.equal(style.border,'0px');
+   assert.match(style.background,/^(?:transparent|rgba\(0,\s*0,\s*0,\s*0\))$/);
+   assert.notEqual(style.arrow,'none');
+   if(width<=700)assert.ok(style.height>=44);
+   else assert.ok(style.height<35);
+   await summary.focus();
+   await page.keyboard.press('Enter');
+   assert.equal(await page.locator('.overview-source-details').getAttribute('open'),'');
+   assert.equal(await page.locator('.overview-source-details p').isVisible(),true);
+   await page.keyboard.press('Enter');
+   assert.equal(await page.locator('.overview-source-details').getAttribute('open'),null);
+  }finally{await context.close();}
+ });
+}
