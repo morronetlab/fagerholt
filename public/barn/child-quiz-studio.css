@@ -76,3 +76,8 @@
 #child-quiz-audio-status:empty{display:none}
 
 @media(max-width:440px){#child-app #child-quiz-section .child-quiz-language-card{gap:9px;padding:10px;flex-wrap:wrap}.child-quiz-language-start{margin-left:51px}.child-quiz-language-copy{flex:1 1 calc(100% - 51px)}.child-quiz-language-copy small{overflow-wrap:anywhere}}
+
+/* Never let the sticky launcher reappear over answer controls when input loses focus.
+   Only suppress it while an unanswered quiz is visible; the map remains available
+   after answering/finishing or scrolling away. */
+body:has(#child-quiz-section:not([hidden])[data-quiz-phase=question][data-quiz-in-view=true]) #child-app #companion-launcher{visibility:hidden;pointer-events:none}
