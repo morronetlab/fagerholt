@@ -28,5 +28,5 @@ test('Finsland reported short reading prefix is replaced only by unique same-day
  const result=reconcileHomeworkWithPdf([task],pages);
  assert.equal(result.homework.filter(x=>x.dueDay==='Fredag').length,1);
  assert.equal(result.homework.find(x=>x.dueDay==='Fredag').text,'Les minst 20 minutter i en valgfri bok.');
- assert.ok(reconcileHomeworkWithPdf([{...task,dueDay:'Mandag'}],pages).homework.some(x=>x.text==='Les minst'));
+ assert.ok(!reconcileHomeworkWithPdf([{...task,dueDay:'Mandag'}],pages).homework.some(x=>x.dueDay==='Mandag'&&x.text.startsWith('Les minst 20')));
 });
