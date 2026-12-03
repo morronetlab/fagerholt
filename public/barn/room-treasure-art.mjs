@@ -1,5 +1,5 @@
 import {figureFor} from './companion-characters.mjs';
-// Each object has a curated motif and material. Four home palettes and themed details.
+// Each object has a curated motif and material. Four home palettes and object-specific details.
 // No remote images or input-derived SVG. Graphics are transparent vector layers.
 const specs=Object.freeze({
  "2026-w49-a": [
@@ -496,21 +496,15 @@ function motif(k,c,h,d,t,shine){
  default:return circle(48,48,28,c,d);
  }
 }
-function signature(figure,t,h,d){
- if(figure==='birk')return leaf(78,78,t,d);
- if(figure==='luna')return path('M81 64A9 9 0 1 0 87 81A8 8 0 0 1 81 64Z',h,d,1.4);
- if(figure==='flamme')return path('M79 61Q94 76 81 84Q69 85 72 73Q76 77 79 61Z',h,d,1.4);
- return path('M80 65L89 75L80 85L71 75Z',t,d,1.5)+path('M80 70V80M75 75H85','none',h,1.5);
-}
 export function treasureArt(id,figure='birk'){
  const spec=specs[id];if(!spec)return '';
- const [k,palette]=spec,[c,h,d]=colors[palette],theme=figureFor(figure).id,[t,shine,edge]=themes[theme];
+ const [k,palette]=spec,[c,h,d]=colors[palette],theme=figureFor(figure).id,[t,shine]=themes[theme];
  const hash=[...id].reduce((v,x)=>((v*31+x.charCodeAt(0))>>>0),0);
  const magical=id.endsWith('-b')||id==='legacy-star';
  // Subtle edition-specific accents; the main silhouette identifies the actual object.
  const details=star(13+(hash%7),15+(hash%9),magical?5:3,shine)+
  (magical?star(76+hash%8,10+hash%10,5,h):'')+
- ell(48,89,30,4,'#283a3420')+signature(theme,t,shine,edge);
+ ell(48,89,30,4,'#283a3420');
  return '<svg class="room-treasure-art" data-treasure-art="'+id+'" data-treasure-theme="'+theme+'" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><g class="room-treasure-object">'+motif(k,c,h,d,t,shine)+'</g>'+details+'</svg>';
 }
 export const treasureArtIds=Object.freeze(Object.keys(specs));
