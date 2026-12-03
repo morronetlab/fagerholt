@@ -20,14 +20,14 @@ for(const [school,grade,pdf] of targets){
   const result={school,expectedPairs:expected.filter(([w,t])=>quiz.some(x=>x.word===w&&x.translation===t&&x.fromPdf)).length,songRetained:next.homework.some(x=>/Jingle Bells/iu.test(x.text))};
   console.log(JSON.stringify(result));
   if(result.expectedPairs!==5||!result.songRetained){
-   console.log(JSON.stringify({sourceTokens:pages.flatMap((p,i)=>p.items.filter(t=>/høyfrekvente|good|into|Jingle Bells/iu.test(t.text)).map(t=>({page:i+1,text:t.text,x:t.x,y:t.y}))),matchingHomework:plan.homework.filter(x=>/høyfrekvente/iu.test(x.text))}));failed=true;
+   console.log(JSON.stringify({sourceTokens:pages.flatMap((p,i)=>p.items.filter(t=>t.y>=700&&t.y<=745&&i===1).map(t=>({page:i+1,text:t.text,x:t.x,y:t.y}))),matchingHomework:plan.homework.filter(x=>/høyfrekvente/iu.test(x.text))}));failed=true;
   }
  }else{
   const full=next.homework.filter(x=>x.dueDay==='Fredag'&&/^Les minst 20 minutter i en valgfri bok[.!]?$/iu.test(x.text));
   const fragments=next.homework.filter(x=>x.dueDay==='Fredag'&&/^Les minst[.!]?$/iu.test(x.text));
   console.log(JSON.stringify({school,completeFridayTasks:full.length,remainingFragments:fragments.length}));
   if(full.length!==1||fragments.length){
-   console.log(JSON.stringify({sourceCells:extractHomeworkEvidenceCells(pages).filter(x=>/Les minst|valgfri bok/iu.test(x.text)),sourceTokens:pages.flatMap((p,i)=>p.items.filter(t=>/Les minst|valgfri bok|20 minutter/iu.test(t.text)).map(t=>({page:i+1,text:t.text,x:t.x,y:t.y,width:t.width}))),matchingHomework:plan.homework.filter(x=>/Les minst|valgfri bok/iu.test(x.text))}));failed=true;
+   console.log(JSON.stringify({sourceCells:extractHomeworkEvidenceCells(pages).filter(x=>/Les minst|valgfri bok/iu.test(x.text)),sourceTokens:pages.flatMap((p,i)=>p.items.filter(t=>i===0&&t.y>=480&&t.y<=650).map(t=>({page:i+1,text:t.text,x:t.x,y:t.y,width:t.width}))),matchingHomework:plan.homework.filter(x=>/Les minst|valgfri bok/iu.test(x.text))}));failed=true;
   }
  }
  }catch(e){console.error(school,e.message);failed=true;}
