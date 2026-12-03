@@ -60,7 +60,7 @@
 .child-homework-filter{display:flex;gap:8px;flex-wrap:wrap}
 #child-app .child-homework-filter button{min-height:44px;flex:1;border-radius:10px}
 #child-app .child-homework-filter button[aria-pressed=true]{background:#286b53;border-color:#286b53;color:#fff}
-#child-settings-audio .child-quiz-audio-settings{margin:8px 0 16px}
+#child-settings-audio .child-quiz-audio-settings{--quiz-accent:#286b53;--quiz-border:#dce9dc;margin:8px 0 16px}
 #child-settings-audio .child-quiz-audio-settings summary{font-size:13px}
 #child-settings-motion{min-height:44px;margin:8px 0}
 #child-app dialog.companion-dialog[data-inline=true][open]{position:static;inset:auto;margin:8px 0;width:100%;max-width:none;max-height:none;overflow:visible;border-radius:20px;padding:0}
@@ -81,3 +81,5 @@
 .child-home-greeting .eyebrow{text-transform:uppercase}
 #child-view-home[data-period=afternoon] .child-home-shortcuts{order:-1}
 @media(max-width:849px){#child-view-home[data-period=morning]{display:flex;flex-direction:column}#child-view-home[data-period=morning] #child-school-weather{order:-1}}
+
+.child-home-greeting+.child-home-schedule{margin:0 0 12px}
