@@ -501,7 +501,9 @@ async function load(){
 }
 async function activate(token){
  if(demo)return;
- history.replaceState(null,'','/barn/'+location.hash);
+ // A fresh QR activation always starts at home and removes the entire invitation URL.
+ activeRoute='home';
+ history.replaceState(null,'','/barn/');
  if(!/^[a-f0-9]{64}$/u.test(token)){setup('QR-koden er ugyldig.');return;}
  status('Aktiverer din ukeplan …');
  try{
