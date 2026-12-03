@@ -129,6 +129,14 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
  await page.goto(server.baseURL+'/barn/index.html'+query,{waitUntil:'domcontentloaded'});
  return {page,calls,errors,progress,packing};
 }
+// Navigate using the real app menu, never directly unhide a test panel.
+async function navigate(target,route){
+ const ready=target.locator('#child-ready');
+ await ready.waitFor({state:'visible'});
+ if(await ready.getAttribute('data-route')!==route){
+  await target.locator('#child-app-nav [data-child-route="'+route+'"],.child-settings-entry [data-child-route="'+route+'"]').click();
+ }
+}
 test('One QR activates isolated child app and hides sibling content',async t=>{
  const {page,calls,errors}=await open(t,'?pair='+pair);
  await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor({state:'visible'});
@@ -166,7 +174,7 @@ test('Child uses distinct labels and shows only school-specific verified skoleru
   })
  }));
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#child-municipal-section').waitFor({state:'visible'});
+ await navigate(page,'week'); await page.locator('#child-municipal-section').waitFor({state:'visible'});
  assert.match(await page.locator('#child-municipal').innerText(),/Planleggingsdag/);
  for(const [selector,label] of [
   ['#child-homework','Lekse'],['#child-bag','Praktisk fra ukeplanen'],
@@ -184,7 +192,7 @@ test('Child session persists after reload without rescanning QR, and can be remo
  await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  assert.equal(calls.filter(x=>x.method==='POST').length,created,'QR cannot be redeemed twice');
  page.once('dialog',dialog=>dialog.accept());
- await page.locator('#child-remove').click();
+ await navigate(page,'settings'); await page.locator('#child-remove').click();
  await page.locator('#child-setup').waitFor({state:'visible'});
  assert.ok(calls.some(x=>x.body?.action==='self-revoke'),
   'Removing the child app must revoke the device capability on the server');
@@ -217,10 +225,10 @@ test('Child sees groups and deadlines; packing and homework sync with family pro
  assert.match(await page.locator('#child-homework').innerText(),/Til torsdag/);
  assert.match(await page.locator('#child-homework-progress').innerText(),/0 av 2/);
  assert.equal(await page.locator('#child-bag input[type=checkbox]').count(),1);
- await page.locator('#child-bag input[type=checkbox]').click();
+ await navigate(page,'week'); await page.locator('#child-bag input[type=checkbox]').click();
  await page.waitForFunction(()=>document.querySelector('#child-bag-progress')?.textContent?.includes('1 av 1'));
  assert.equal(packing.size,1);
- await page.locator('#child-homework input[data-child-homework="1"]').click();
+ await navigate(page,'learn'); await page.locator('#child-homework input[data-child-homework="1"]').click();
  await page.waitForFunction(()=>document.querySelector('#child-homework-progress')?.textContent?.includes('1 av 2'));
  await page.locator('#child-homework-sync').getByText(/deles med foresatte/).waitFor();
  const fingerprint=taskFingerprint({school:'fagerholt',grade:'3',year:2026,week:44,
@@ -243,10 +251,10 @@ test('Child may ask for a hint without exposing child identity or device bearer 
   return route.fulfill({status:200,contentType:'application/json',
    body:JSON.stringify({help:'Adjektiv beskriver ting og personer. Prøv å finne et eksempel.'})});
  });
- await page.locator('#child-homework [data-child-help-task="1"]').waitFor({state:'visible'});
+ await navigate(page,'learn'); await page.locator('#child-homework [data-child-help-task="1"]').waitFor({state:'visible'});
  assert.equal(await page.locator('#child-homework [data-child-help-task="0"]').count(),0,
   'Reading-only tasks should not display the AI help button');
- await page.locator('#child-homework [data-child-help-task="1"]').click();
+ await navigate(page,'learn'); await page.locator('#child-homework [data-child-help-task="1"]').click();
  await page.locator('#child-helper').waitFor({state:'visible'});
  await page.locator('[data-child-help="hint"]').click();
  await page.locator('#child-helper-result').getByText(/Adjektiv beskriver/).waitFor();
@@ -261,6 +269,7 @@ test('Child may ask for a hint without exposing child identity or device bearer 
 });
 test('Quiz entry with a single language fills available width and audio disclosure has one frame',async t=>{
  const {page,errors}=await open(t,'?pair='+pair,{planResponse:{...plan,vocabulary:[plan.vocabulary[0]]}});
+ await navigate(page,'quiz');
  const choose=page.locator('#child-quiz-choose'),card=choose.locator('[data-child-quiz-language="en"]');
  await card.waitFor({state:'visible'});
  assert.equal(await choose.locator('button').count(),1);
@@ -283,6 +292,7 @@ test('Quiz entry with a single language fills available width and audio disclosu
 test('Child can complete the actual PDF-grounded English quiz and Norwegian word exercise',async t=>{
  const {page,errors}=await open(t,'?pair='+pair);
  await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
+ await navigate(page,'quiz');
  assert.equal(await page.locator('#child-quiz-section').isVisible(),true);
  const quiz=page.locator('#child-quiz-section');
  for(const width of [320,390,768,1064]){
@@ -291,21 +301,21 @@ test('Child can complete the actual PDF-grounded English quiz and Norwegian word
   assert.ok(await quiz.locator('[data-child-quiz-language]').first().evaluate(el=>el.getBoundingClientRect().height>=44));
  }
  await page.setViewportSize({width:390,height:790});
- await page.locator('[data-child-quiz-language="en"]').click();
- await page.locator('#child-quiz-game').waitFor({state:'visible'});
+ await navigate(page,'quiz'); await page.locator('[data-child-quiz-language="en"]').click();
+ await navigate(page,'quiz'); await page.locator('#child-quiz-game').waitFor({state:'visible'});
  assert.match(await page.locator('#child-quiz-question').innerText(),/apple/);
  assert.equal(await quiz.getAttribute('data-quiz-language'),'en');
  assert.equal(await page.locator('#child-quiz-track').evaluate(el=>el.value),0);
  assert.equal(await page.locator('#child-quiz-stat-correct').textContent(),'0');
  assert.equal(await page.locator('#child-quiz-mission').isVisible(),false);
- await page.locator('.child-quiz-audio-settings summary').click();
+ await navigate(page,'quiz'); await page.locator('.child-quiz-audio-settings summary').click();
  assert.equal(await page.locator('#child-quiz-effects').isChecked(),false);
- await page.locator('#child-quiz-speed').selectOption('slow');
- await page.locator('#child-quiz-speech-enabled').uncheck();
+ await navigate(page,'quiz'); await page.locator('#child-quiz-speed').selectOption('slow');
+ await navigate(page,'quiz'); await page.locator('#child-quiz-speech-enabled').uncheck();
  assert.equal(await page.locator('#child-quiz-speak').isVisible(),false);
  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('skoleuka.child.quiz-audio.v1'))),{speech:false,effects:false,speed:'slow'});
- await page.locator('.child-quiz-audio-settings summary').click();
- await page.locator('#child-quiz-answer').fill('eple');
+ await navigate(page,'quiz'); await page.locator('.child-quiz-audio-settings summary').click();
+ await navigate(page,'quiz'); await page.locator('#child-quiz-answer').fill('eple');
  const submit=page.locator('#child-quiz-form button[type=submit]');
  await submit.scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>document.querySelector('#child-quiz-section')?.dataset.quizInView==='true');
@@ -320,19 +330,19 @@ test('Child can complete the actual PDF-grounded English quiz and Norwegian word
  assert.equal(await page.locator('#child-quiz-stat-correct').textContent(),'1');
  assert.ok(await page.locator('#child-quiz-track').evaluate(el=>el.value>0));
  assert.equal(await page.locator('#child-quiz-feedback').getAttribute('data-result'),'correct');
- await page.locator('#child-quiz-pause').click();
- await page.locator('[data-child-quiz-language="nb"]').click();
+ await navigate(page,'quiz'); await page.locator('#child-quiz-pause').click();
+ await navigate(page,'quiz'); await page.locator('[data-child-quiz-language="nb"]').click();
  assert.match(await page.locator('#child-quiz-question').innerText(),/Se ordet kort/);
  assert.equal(await quiz.getAttribute('data-quiz-language'),'nb');
  assert.equal(await page.locator('#child-quiz-track').evaluate(el=>el.value),0);
  assert.ok(await quiz.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  assert.equal(await page.locator('#child-quiz-answer').isDisabled(),true);
- await page.locator('#child-quiz-peek').click();
+ await navigate(page,'quiz'); await page.locator('#child-quiz-peek').click();
  assert.equal(await page.locator('#child-quiz-preview').isVisible(),true);
  assert.equal(await page.locator('#child-quiz-answer').isDisabled(),true);
- await page.locator('#child-quiz-preview').waitFor({state:'hidden',timeout:10000});
+ await navigate(page,'quiz'); await page.locator('#child-quiz-preview').waitFor({state:'hidden',timeout:10000});
  assert.equal(await page.locator('#child-quiz-answer').isEnabled(),true);
- await page.locator('#child-quiz-pause').click();
+ await navigate(page,'quiz'); await page.locator('#child-quiz-pause').click();
  assert.equal(await page.locator('#child-quiz-game').isVisible(),false);
  assert.deepEqual(errors,[]);
 });
@@ -341,7 +351,7 @@ test('Guardian-shared completion appears on another child device, including unch
  const sharedProgress=new Map();
  const a=await open(t,'?pair='+pair,{sharedProgress});
  await a.page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
- await a.page.locator('#child-homework input[data-child-homework="1"]').click();
+ await navigate(a.page,'learn'); await a.page.locator('#child-homework input[data-child-homework="1"]').click();
  await a.page.waitForFunction(()=>document.querySelector('#child-homework-progress')?.textContent?.includes('1 av 2'));
  await a.page.locator('#child-homework-sync').getByText(/deles med foresatte/).waitFor();
  const key=taskFingerprint({school:'fagerholt',grade:'3',year:2026,week:44,task:plan.homework[1]});
@@ -349,7 +359,7 @@ test('Guardian-shared completion appears on another child device, including unch
  const b=await open(t,'?pair='+pair,{sharedProgress});
  await b.page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  assert.equal(await b.page.locator('#child-homework input[data-child-homework="1"]').isChecked(),true);
- await b.page.locator('#child-homework input[data-child-homework="1"]').click();
+ await navigate(b.page,'learn'); await b.page.locator('#child-homework input[data-child-homework="1"]').click();
  await b.page.waitForFunction(()=>document.querySelector('#child-homework-progress')?.textContent?.includes('0 av 2'));
  await b.page.locator('#child-homework-sync').getByText(/deles med foresatte/).waitFor();
  assert.equal(sharedProgress.get(key),false);
@@ -363,7 +373,7 @@ test('Failed shared homework save rolls checkbox back and shows an unsaved warni
  await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  // .check() waits for a durable checked state and retries after intentional
  // rollback. A plain click correctly tests the failed-save transition.
- await page.locator('#child-homework input[data-child-homework="1"]').click();
+ await navigate(page,'learn'); await page.locator('#child-homework input[data-child-homework="1"]').click();
  await page.locator('#child-homework-sync').getByText(/ble ikke lagret/i).waitFor();
  assert.equal(await page.locator('#child-homework input[data-child-homework="1"]').isChecked(),false);
  assert.equal(progress.size,0);
@@ -374,7 +384,7 @@ test('Offline shared status disables homework writes, not unrelated child packin
  await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  assert.match(await page.locator('#child-homework-sync').innerText(),/Synkronisering er utilgjengelig/);
  assert.equal(await page.locator('#child-homework input[data-child-homework="1"]').isDisabled(),true);
- await page.locator('#child-bag input[type=checkbox]').click();
+ await navigate(page,'week'); await page.locator('#child-bag input[type=checkbox]').click();
  assert.equal(await page.locator('#child-bag input[type=checkbox]').isChecked(),true);
  assert.deepEqual(errors,[]);
 });
@@ -393,9 +403,9 @@ test('Previously checked local homework needs explicit import and never overwrit
  await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  assert.match(await page.locator('#child-import-homework').innerText(),/1 tidligere avkrysning/);
  assert.equal(await page.locator('#child-homework input[data-child-homework="0"]').isChecked(),false);
- await page.locator('#child-import-homework').click();
+ await navigate(page,'learn'); await page.locator('#child-import-homework').click();
  const key=taskFingerprint({school:'fagerholt',grade:'3',year:2026,week:44,task:plan.homework[1]});
- await page.locator('#child-homework input[data-child-homework="1"]:checked').waitFor();
+ await navigate(page,'learn'); await page.locator('#child-homework input[data-child-homework="1"]:checked').waitFor();
  await page.locator('#child-homework-sync').getByText(/deles med foresatte/).waitFor();
  assert.equal(sharedProgress.get(parentKey),false);
  assert.equal(sharedProgress.get(key),true);
@@ -504,7 +514,7 @@ test('Optional Skolekompisen and adventure reuse the existing synced checklist',
  assert.match(await host.locator('.adventure-missions').innerText(),/Les en bok/);
  assert.doesNotMatch(await host.innerText(),/hemmelige lekse/);
  await host.getByRole('button',{name:'Vis lekser'}).click();
- await page.locator('#child-homework [data-child-homework]').first().check();
+ await navigate(page,'learn');await page.locator('#child-homework [data-child-homework]').first().check();
  await page.locator('#companion-launcher').click();
  await host.locator('.adventure-meter').getByText(/1 av \d+ oppdrag/).waitFor();
  assert.equal([...progress.values()].filter(Boolean).length,1);
@@ -612,10 +622,10 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  assert.equal(await quizPartner.locator('svg').getAttribute('data-companion-level'),'1');
  assert.equal(await quizPartner.getAttribute('data-reaction'),'ready');
  for(const answer of ['eple','hund']){
-  await demo.locator('#child-quiz-answer').fill(answer);
-  await demo.locator('#child-quiz-form button[type="submit"]').click();
+  await navigate(demo,'quiz'); await demo.locator('#child-quiz-answer').fill(answer);
+  await navigate(demo,'quiz'); await demo.locator('#child-quiz-form button[type="submit"]').click();
   assert.equal(await quizPartner.getAttribute('data-reaction'),'correct');
-  await demo.locator('#child-quiz-next').click();
+  await navigate(demo,'quiz'); await demo.locator('#child-quiz-next').click();
  }
  assert.equal(await quizPartner.getAttribute('data-reaction'),'done');
  await demo.getByRole('button',{name:'Hent quizbelønning'}).click();
@@ -629,7 +639,7 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  assert.match(await demo.locator('#child-adventure').innerText(),/37 XP/);
  assert.equal(await demo.locator('[data-adventure-action="finale"]').isDisabled(),true);
  await demo.locator('#companion-dialog-close').click();
- await demo.locator('#child-quiz-pause').click();
+ await navigate(demo,'quiz'); await demo.locator('#child-quiz-pause').click();
  assert.equal(await quizPartner.isVisible(),false);
  assert.equal(await quizPartner.locator('img.companion-frame-image').getAttribute('src'),null);
  await demo.locator('#companion-launcher').click();
@@ -666,9 +676,9 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  assert.equal(await demo.locator('.adventure-room-scene img.companion-frame-image').getAttribute('src'),null);
  assert.equal(await xpPanel.locator('button:disabled').count(),3);
  await demo.locator('#companion-dialog-close').click();
- await demo.locator('[data-child-quiz-language="en"]').click();
- await demo.locator('#child-quiz-game').waitFor({state:'visible'});
- await demo.locator('[data-child-help-task]').first().click();
+ await navigate(demo,'quiz'); await demo.locator('[data-child-quiz-language="en"]').click();
+ await navigate(demo,'quiz'); await demo.locator('#child-quiz-game').waitFor({state:'visible'});
+ await navigate(demo,'learn');await demo.locator('[data-child-help-task]').first().click();
  await demo.locator('[data-child-help="hint"]').click();
  assert.match(await demo.locator('#child-helper-status').innerText(),/ingen AI-forespørsel/);
  await demo.locator('[data-child-help="simpler"]').click();assert.match(await demo.locator('#child-helper-result').innerText(),/Finn én ting/);assert.match(await demo.locator('#child-helper-status').innerText(),/ingen AI-forespørsel/);
@@ -704,6 +714,7 @@ test('Persistent companion earns once and restores profile on another device',as
  await adventure.locator('[data-adventure-onboard="birk"]').click();
  await adventure.getByText(/Nivå 1 · 0 XP/).waitFor();
  await a.page.locator('#companion-dialog-close').click();
+ await navigate(a.page,'learn');
  const task=a.page.locator('#child-homework [data-child-homework]').first();
  await task.check();
  await a.page.waitForFunction(()=>document.querySelector('#child-adventure')?.textContent.includes('Nivå 1 · 5 XP'));
@@ -810,7 +821,7 @@ test('Rejected mission update restores both map and original checklist',async t=
  assert.equal(progress.size,0);assert.deepEqual(errors,[]);
 });
 
-test('Sticky avatar opens an optional modal, stays in viewport and persists first choice',async t=>{
+test('Integrated header avatar opens an optional modal and persists first choice',async t=>{
  const sharedCompanion={profile:{exists:false,enabled:false,figure:'birk',accessory:'scarf',unlocked:['scarf'],xp:0},earned:new Set()};
  const {page,calls,errors}=await open(t,'?pair='+pair,{sharedCompanion});
  const launcher=page.locator('#companion-launcher'),dialog=page.locator('#companion-dialog');
@@ -822,7 +833,7 @@ test('Sticky avatar opens an optional modal, stays in viewport and persists firs
  for(const width of [320,390,768,1064]){
   await page.setViewportSize({width,height:790});
   const m=await launcher.evaluate(el=>{const b=el.getBoundingClientRect();return {position:getComputedStyle(el).position,w:b.width,h:b.height,right:innerWidth-b.right,bottom:innerHeight-b.bottom};});
-  assert.equal(m.position,'fixed');assert.ok(m.w>=44&&m.h>=44&&m.right>=0&&m.right<=32&&m.bottom>=0&&m.bottom<=32);
+  assert.equal(m.position,'relative');assert.ok(m.w>=44&&m.h>=44&&m.right>=0&&m.bottom>=0,'Launcher is integrated in the top area');
  }
  await launcher.click();assert.equal(await dialog.isVisible(),true);
  const closeButton=await page.locator('#companion-dialog-close').boundingBox();assert.ok(closeButton.width>=44&&closeButton.height>=44,'Close retains accessible touch target with canonical action styles');
@@ -850,7 +861,8 @@ test('Sticky reactions follow confirmed writes only, for all four figures and re
   await launcher.click();await dialog.locator('[data-adventure-onboard="'+figure+'"]').click();
   await page.locator('#companion-dialog-close').click();
   assert.equal(await launcher.getAttribute('data-figure'),figure);
-  const task=page.locator('#child-homework [data-child-homework]').first();
+  await navigate(page,'learn');
+ const task=page.locator('#child-homework [data-child-homework]').first();
   await task.check();
   await page.waitForFunction(()=>document.querySelector('#child-homework input')?.disabled);
   assert.equal(await launcher.getAttribute('data-feedback'),null,'pending request must not celebrate');
@@ -865,7 +877,8 @@ test('Sticky reactions follow confirmed writes only, for all four figures and re
   await page.waitForFunction(()=>!document.querySelector('#child-homework input')?.disabled);
   assert.equal(await launcher.getAttribute('data-feedback'),null,'undo must not celebrate');
   if(figure==='pixel')await page.emulateMedia({reducedMotion:'reduce'});
-  await page.locator('#child-bag input').first().check();
+  await navigate(page,'week');
+ await page.locator('#child-bag input').first().check();
   await page.locator('#companion-launcher[data-feedback="packing"]').waitFor();
   assert.equal(await launcher.locator('.birk-character').evaluate(el=>getComputedStyle(el).animationName),figure==='pixel'?'none':'sticky-companion-nod');
   if(figure==='pixel')assert.equal(await launcher.getAttribute('data-idle-enabled'),'false');
@@ -879,10 +892,11 @@ test('Rejected homework and packing never trigger sticky feedback',async t=>{
  const launcher=page.locator('#companion-launcher');
  await launcher.click();await page.locator('[data-adventure-onboard="luna"]').click();
  await page.locator('#companion-dialog-close').click();
- await page.locator('#child-homework [data-child-homework]').first().click();
+ await navigate(page,'learn');await page.locator('#child-homework [data-child-homework]').first().click();
  await page.locator('#child-homework-sync').filter({hasText:'Endringen ble ikke lagret i familiekontoen. Prøv igjen.'}).waitFor({state:'visible'});
  assert.equal(await launcher.getAttribute('data-feedback'),null);
  assert.equal(await page.locator('#child-homework input:checked').count(),0);
+ await navigate(page,'week');
  await page.locator('#child-bag input').first().click();
  await page.locator('#child-status').filter({hasText:'Pakkestatus ble ikke delt med foreldrene. Prøv igjen.'}).waitFor({state:'visible'});
  assert.equal(await launcher.getAttribute('data-feedback'),null);
@@ -900,7 +914,7 @@ test('Sticky milestones use confirmed XP and wardrobe snapshots, not optimistic 
   await page.waitForFunction(x=>document.querySelector('#child-adventure')?.textContent.includes(x+' XP'),baseline);
   await page.waitForFunction(()=>document.querySelector('#child-adventure .adventure-card')?.dataset.companionBusy==='false');
   assert.equal(await launcher.getAttribute('data-feedback'),null,'restored progress must not celebrate');
-  await page.locator('#child-homework [data-child-homework]').first().check();
+  await navigate(page,'learn');await page.locator('#child-homework [data-child-homework]').first().check();
   await page.locator('#companion-launcher[data-feedback="'+(baseline===45?'level':'reward')+'"]').waitFor();
   assert.equal(profile.xp,baseline+5);
   await launcher.locator('.companion-launcher-feedback').waitFor({state:'visible'});
@@ -1030,7 +1044,7 @@ test('Chosen companion appears in homework help; only cosmetic ID is sent',async
  const {page,errors}=await open(t,'?pair='+pair,{sharedCompanion});const requests=[];
  await page.route('**/api/homework-helper',route=>{requests.push(route.request().postDataJSON());return route.fulfill({contentType:'application/json',body:JSON.stringify({help:'Prøv å finne nøkkelord.'})});});
  await page.locator('#companion-launcher [data-companion-figure="luna"][data-companion-level="3"]').waitFor();
- await page.locator('#child-homework [data-child-help-task="1"]').click();
+ await navigate(page,'learn'); await page.locator('#child-homework [data-child-help-task="1"]').click();
  await page.locator('#child-helper-companion').waitFor({state:'visible'});assert.match(await page.locator('#child-helper-title').innerText(),/Luna/);assert.match(await page.locator('#child-helper-portrait').getAttribute('src'),/luna-03\.webp$/);
  await page.locator('[data-child-help="hint"]').click();await page.locator('#child-helper-result').getByText('Prøv å finne nøkkelord.').waitFor();
  assert.equal(requests.length,1);assert.equal(requests[0].figure,'luna');assert.deepEqual(Object.keys(requests[0]).sort(),['figure','grade','mode','subject','text']);assert.doesNotMatch(JSON.stringify(requests),/Barn A|Bearer/);assert.deepEqual(errors,[]);
@@ -1039,10 +1053,10 @@ test('Chosen companion appears in homework help; only cosmetic ID is sent',async
 test('Guided homework dialog keeps task context, limits turns and clears on close',async t=>{
  const {page,errors}=await open(t,'?pair='+pair);const requests=[];
  await page.route('**/api/homework-helper',route=>{requests.push(route.request().postDataJSON());return route.fulfill({contentType:'application/json',body:JSON.stringify({help:'Hint nummer '+requests.length})});});
- await page.locator('#child-homework [data-child-help-task="1"]').click();await page.locator('[data-child-help="hint"]').click();await page.locator('#child-helper-result').getByText('Hint nummer 1',{exact:true}).waitFor();
+ await navigate(page,'learn'); await page.locator('#child-homework [data-child-help-task="1"]').click();await page.locator('[data-child-help="hint"]').click();await page.locator('#child-helper-result').getByText('Hint nummer 1',{exact:true}).waitFor();
  for(let n=2;n<=5;n++){await page.locator('[data-child-help="simpler"]').click();await page.locator('#child-helper-result').getByText('Hint nummer '+n,{exact:true}).waitFor();assert.deepEqual(requests[n-1].followup,{choice:'simpler',step:n,previous:'Hint nummer '+(n-1)});assert.equal(requests[n-1].text,requests[0].text);}
  assert.equal(await page.locator('[data-child-help="next"]').isDisabled(),true);assert.equal(await page.locator('#child-helper-limit').isVisible(),true);await page.locator('[data-child-help="understood"]').click();assert.equal(requests.length,5);assert.match(await page.locator('#child-helper-status').innerText(),/Ingen lekser/);
- await page.locator('#child-helper-close').click();await page.locator('#child-homework [data-child-help-task="1"]').click();assert.equal(await page.locator('#child-helper-history').innerText(),'');assert.equal(await page.locator('[data-child-help="hint"]').isVisible(),true);assert.deepEqual(errors,[]);
+ await page.locator('#child-helper-close').click();await navigate(page,'learn'); await page.locator('#child-homework [data-child-help-task="1"]').click();assert.equal(await page.locator('#child-helper-history').innerText(),'');assert.equal(await page.locator('[data-child-help="hint"]').isVisible(),true);assert.deepEqual(errors,[]);
 });
 
 test('Homework companion reactions respect reduced motion and do not award progress',async t=>{
@@ -1050,7 +1064,7 @@ test('Homework companion reactions respect reduced motion and do not award progr
  const {page,errors,calls}=await open(t,'?pair='+pair,{sharedCompanion});
  let release;const gate=new Promise(resolve=>{release=resolve;});let requests=0;
  await page.route('**/api/homework-helper',async route=>{requests++;if(requests===1)await gate;return route.fulfill({contentType:'application/json',body:JSON.stringify({help:'Finn nøkkelord i oppgaven.'})});});
- await page.locator('#companion-launcher [data-companion-figure="pixel"]').waitFor();await page.locator('#child-homework [data-child-help-task="1"]').click();
+ await page.locator('#companion-launcher [data-companion-figure="pixel"]').waitFor();await navigate(page,'learn'); await page.locator('#child-homework [data-child-help-task="1"]').click();
  const dialog=page.locator('#child-helper');await dialog.locator('[data-child-help="hint"]').focus();assert.equal(await dialog.getAttribute('data-helper-state'),'listening');
  await dialog.locator('[data-child-help="hint"]').click();await page.waitForFunction(()=>document.querySelector('#child-helper').dataset.helperState==='thinking');
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await dialog.locator('#child-helper-portrait').evaluate(el=>getComputedStyle(el).animationName),'none');release();
@@ -1062,7 +1076,7 @@ test('Homework companion reactions respect reduced motion and do not award progr
 test('Homework read aloud is opt-in and stops when dialog closes',async t=>{
  const {page,errors}=await open(t,'?pair='+pair,{mockLocalVoice:true});let requests=0;
  await page.route('**/api/homework-helper',route=>{requests++;return route.fulfill({contentType:'application/json',body:JSON.stringify({help:'Finn et nøkkelord.'})});});
- await page.locator('#child-homework [data-child-help-task="1"]').click();assert.equal(await page.locator('#child-helper-voice').isVisible(),false);
+ await navigate(page,'learn'); await page.locator('#child-homework [data-child-help-task="1"]').click();assert.equal(await page.locator('#child-helper-voice').isVisible(),false);
  await page.locator('[data-child-help="hint"]').click();await page.locator('#child-helper-result').getByText('Finn et nøkkelord.').waitFor();
  assert.deepEqual(await page.evaluate(()=>window.__voiceEvents),[]);
  await page.locator('#child-helper-read').click();assert.equal(await page.locator('#child-helper').getAttribute('data-helper-speaking'),'true');
@@ -1074,13 +1088,14 @@ test('Homework entrance uses the chosen avatar and actual stage, with safe fallb
  for(const figure of ['birk','luna','flamme','pixel']){
   const sharedCompanion={profile:{exists:true,enabled:true,figure,accessory:'scarf',unlocked:['scarf','leaf'],xp:130,name:'Min kompis'},earned:new Set(Array.from({length:26},(_,i)=>'h:prior-'+i))};
   const {page,errors}=await open(t,'?pair='+pair,{sharedCompanion});
+  await navigate(page,'learn');
   const button=page.locator('#child-homework [data-child-help-task="1"]');
   await button.locator('img[src="/barn/avatar-assets/'+figure+'-03.webp"]').waitFor();assert.equal(await button.getAttribute('aria-label'),'Få leksehjelp med Min kompis');
   assert.equal(await page.locator('#child-homework [data-child-help-task="0"]').count(),0);
   for(const width of [320,390,768]){await page.setViewportSize({width,height:790});const rect=await button.boundingBox();assert.ok(rect.height>=44);assert.ok(rect.x>=0&&rect.x+rect.width<=width+1);}
   await button.click();assert.equal(await page.locator('#child-helper-title').innerText(),'Min kompis – leksehjelp');assert.deepEqual(errors,[]);await page.close();
  }
- const {page}=await open(t,'?pair='+pair);const button=page.locator('#child-homework [data-child-help-task="1"]');await button.locator('.child-help-entry-copy').waitFor();assert.equal(await button.getAttribute('aria-label'),'Få leksehjelp');assert.equal(await button.locator('img').count(),0);await button.click();assert.equal(await page.locator('#child-helper').isVisible(),true);
+ const {page}=await open(t,'?pair='+pair);await navigate(page,'learn');const button=page.locator('#child-homework [data-child-help-task="1"]');await button.locator('.child-help-entry-copy').waitFor();assert.equal(await button.getAttribute('aria-label'),'Få leksehjelp');assert.equal(await button.locator('img').count(),0);await button.click();assert.equal(await page.locator('#child-helper').isVisible(),true);
 });
 
 test('Avatar voice samples are explicit and the chosen voice follows the quiz',async t=>{
@@ -1100,13 +1115,13 @@ test('Avatar voice samples are explicit and the chosen voice follows the quiz',a
  await host.getByRole('heading',{name:'Hei, jeg er Flamme!'}).waitFor();
  assert.deepEqual((await page.evaluate(()=>window.__voiceEvents)).at(-1),['cancel']);
  await page.locator('#companion-dialog-close').click();
- await page.locator('[data-child-quiz-language="en"]').click();
+ await navigate(page,'quiz'); await page.locator('[data-child-quiz-language="en"]').click();
  assert.equal(await page.locator('#child-quiz-companion').getAttribute('data-figure'),'flamme');
- await page.locator('#child-quiz-companion-speak').click();
+ await navigate(page,'quiz'); await page.locator('#child-quiz-companion-speak').click();
  const reaction=(await page.evaluate(()=>window.__voiceEvents)).at(-1);
  assert.equal(reaction[0],'speak');assert.equal(reaction[3],sample[3]);
  assert.equal(reaction[1],await page.locator('#child-quiz-companion-message').textContent());
- await page.locator('#child-quiz-pause').click();
+ await navigate(page,'quiz'); await page.locator('#child-quiz-pause').click();
  assert.deepEqual((await page.evaluate(()=>window.__voiceEvents)).at(-1),['cancel']);
  assert.deepEqual(errors,[]);
 });
@@ -1117,6 +1132,7 @@ test('Repeated child homework is grouped while original weekday keys and group f
  const partial={text:'Øv på gangetabellen.',subject:'Matematikk',group:'Rød',repeatDays:['Tirsdag','Torsdag']};
  const planResponse={...plan,homework:[{text:'Blå gruppe',group:'Blå'},repeated,{text:'Vanlig lekse',subject:'Norsk',group:'Rød'},partial,{...repeated,group:'Blå'}]};
  const {page,calls,progress,errors}=await open(t,'?pair='+pair,{planResponse});
+ await navigate(page,'learn');
  const cards=page.locator('#child-homework .child-homework-item'),daily=cards.filter({has:page.locator('.child-daily-days')});
  await daily.first().waitFor();
  assert.equal(await cards.count(),3);assert.equal(await daily.count(),2);
