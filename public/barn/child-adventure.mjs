@@ -29,11 +29,12 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  function updateMotion(){
   const chosen=Boolean(prefs?.enabled&&launcher?.dataset.figure);
   const enabled=Boolean(chosen&&motionAllowed&&!motionQuery.matches&&!document.hidden);
+  const launcherVisible=Boolean(launcher&&!launcher.closest('[hidden]'));
   onQuizMotion(enabled&&!dialog?.open);
   host.dataset.demoIdleEnabled=String(demo&&enabled&&Boolean(dialog?.open));
   if(launcher)launcher.dataset.idleEnabled=String(enabled);
   const typing=Boolean(document.activeElement?.matches?.('input:not([type=checkbox])'));
-  syncFrameMotion(launcher,enabled&&!dialog?.open&&!typing&&!launcher?.hasAttribute('data-feedback'));
+  syncFrameMotion(launcher,enabled&&launcherVisible&&!dialog?.open&&!typing&&!launcher?.hasAttribute('data-feedback'));
   syncFrameMotion(host.querySelector('.companion-portrait'),demo&&enabled&&Boolean(dialog?.open)&&view!=='room'&&!launcher?.hasAttribute('data-feedback'));
   syncFrameMotion(host.querySelector('.adventure-room-scene'),enabled&&Boolean(dialog?.open)&&view==='room');
   onMotionChange({allowed:motionAllowed&&!motionQuery.matches,reduced:motionQuery.matches,chosen});
@@ -310,5 +311,5 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   }
   else if(prefs.unlocked.includes(button.dataset.adventureAccessory)){if(last.companionBusy)return;if(remote){onPrefs({accessory:button.dataset.adventureAccessory});return;}prefs={...prefs,accessory:button.dataset.adventureAccessory};persist();render(last);}
  });
- return {render,close,celebrate,openSection,helperCompanion:()=>prefs?.enabled?{figure:prefs.figure,name:prefs.name,enabled:true,xp:(last?.busy||last?.companionBusy)&&lastXP!==null?lastXP:demo?demoXP+(last?.demoBonusXP||0)+demoTestXP:(last?.companion?.xp||0)}:null};
+ return {render,close,celebrate,openSection,refreshMotion:updateMotion,helperCompanion:()=>prefs?.enabled?{figure:prefs.figure,name:prefs.name,enabled:true,xp:(last?.busy||last?.companionBusy)&&lastXP!==null?lastXP:demo?demoXP+(last?.demoBonusXP||0)+demoTestXP:(last?.companion?.xp||0)}:null};
 }

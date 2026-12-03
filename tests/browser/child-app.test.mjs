@@ -134,7 +134,8 @@ async function navigate(target,route){
  const ready=target.locator('#child-ready');
  await ready.waitFor({state:'visible'});
  if(await ready.getAttribute('data-route')!==route){
-  await target.locator('#child-app-nav [data-child-route="'+route+'"],.child-settings-entry [data-child-route="'+route+'"]').click();
+  if(route==='buddy'){await navigate(target,'home');await target.locator('#child-home-dashboard [data-buddy-section="map"]').click();}
+  else await target.locator('#child-app-nav [data-child-route="'+route+'"],#child-settings-button[data-child-route="'+route+'"]').click();
  }
 }
 test('One QR activates isolated child app and hides sibling content',async t=>{
@@ -189,7 +190,8 @@ test('Child session persists after reload without rescanning QR, and can be remo
  await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
  const created=calls.filter(x=>x.method==='POST').length;
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
+ await page.locator('#child-ready').waitFor({state:'visible'});
+ assert.match(await page.locator('#child-greeting').textContent(),/Hei, Barn A!/);
  assert.equal(calls.filter(x=>x.method==='POST').length,created,'QR cannot be redeemed twice');
  page.once('dialog',dialog=>dialog.accept());
  await navigate(page,'settings'); await page.locator('#child-remove').click();
@@ -237,7 +239,8 @@ test('Child sees groups and deadlines; packing and homework sync with family pro
  assert.match(await page.locator('#child-bag-progress').innerText(),/1 av 1/);
  assert.match(await page.locator('#child-homework-progress').innerText(),/1 av 2/);
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
+ await page.locator('#child-ready').waitFor({state:'visible'});
+ assert.match(await page.locator('#child-greeting').textContent(),/Hei, Barn A!/);
  assert.equal(await page.locator('#child-bag input[type=checkbox]').isChecked(),true);
  assert.equal(await page.locator('#child-homework input[data-child-homework="1"]').isChecked(),true);
  assert.match(await page.locator('#child-bag-progress').innerText(),/1 av 1/);
@@ -364,7 +367,8 @@ test('Guardian-shared completion appears on another child device, including unch
  await b.page.locator('#child-homework-sync').getByText(/deles med foresatte/).waitFor();
  assert.equal(sharedProgress.get(key),false);
  await a.page.reload({waitUntil:'domcontentloaded'});
- await a.page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
+ await a.page.locator('#child-ready').waitFor({state:'visible'});
+ assert.match(await a.page.locator('#child-greeting').textContent(),/Hei, Barn A!/);
  assert.equal(await a.page.locator('#child-homework input[data-child-homework="1"]').isChecked(),false);
  assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
 });
@@ -400,7 +404,8 @@ test('Previously checked local homework needs explicit import and never overwrit
    JSON.stringify({'0':true,'1':true}));
  },child);
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
+ await page.locator('#child-ready').waitFor({state:'visible'});
+ assert.match(await page.locator('#child-greeting').textContent(),/Hei, Barn A!/);
  assert.match(await page.locator('#child-import-homework').innerText(),/1 tidligere avkrysning/);
  assert.equal(await page.locator('#child-homework input[data-child-homework="0"]').isChecked(),false);
  await navigate(page,'learn'); await page.locator('#child-import-homework').click();
@@ -439,7 +444,8 @@ test('iPadOS home-screen app restores QR session from copied cookie, not Safari 
  assert.ok(calls.some(c=>c.body?.action==='restore-install'));
  await page.locator('#child-setup').waitFor({state:'hidden'});
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
+ await page.locator('#child-ready').waitFor({state:'visible'});
+ assert.match(await page.locator('#child-greeting').textContent(),/Hei, Barn A!/);
  assert.equal(calls.filter(c=>c.body?.action==='restore-install').length,1,
   'Once transferred, the installed app keeps its own session');
  assert.deepEqual(errors,[]);
@@ -635,7 +641,7 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  assert.equal(await quizPartner.getAttribute('data-reaction'),'reward');
  assert.equal(await demo.locator('#companion-launcher').getAttribute('data-feedback'),'quiz');
  assert.match(await demo.locator('#child-adventure').innerText(),/22 XP/);
- await demo.locator('#companion-launcher').click();
+ await navigate(demo,'home');await demo.locator('#companion-launcher').click();
  await demo.locator('[data-adventure-action="finale"]').click();
  assert.equal(await demo.locator('#companion-launcher').getAttribute('data-feedback'),'finale');
  assert.match(await demo.locator('#child-adventure').innerText(),/37 XP/);
@@ -644,8 +650,11 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await navigate(demo,'quiz'); await demo.locator('#child-quiz-pause').click();
  assert.equal(await quizPartner.isVisible(),false);
  assert.equal(await quizPartner.locator('img.companion-frame-image').getAttribute('src'),null);
- await demo.locator('#companion-launcher').click();
- await demo.locator('#child-adventure').getByRole('button',{name:'Rommet mitt'}).click();
+ // B2 intentionally has no sticky launcher anywhere in Øving, even after pause.
+ assert.equal(await demo.locator('#companion-launcher').isVisible(),false);
+ await navigate(demo,'home');
+ await demo.locator('#child-home-dashboard [data-buddy-section="room"]').click();
+ await demo.locator('#companion-dialog').waitFor({state:'visible'});
  assert.equal(await demo.locator('[data-adventure-accessory="leaf"]').isDisabled(),false);
  await demo.locator('[data-adventure-accessory="leaf"]').click();
  assert.equal(await demo.locator('[data-adventure-figure]').count(),0);
@@ -1219,5 +1228,56 @@ test('B1 dashboard navigation preserves quiz, shows actual tasks and keeps setti
  assert.equal(await page.locator('#companion-dialog').isVisible(),false);
  assert.equal(await page.locator('#child-app-nav [aria-current=page]').getAttribute('data-child-route'),'home');
  assert.equal(calls.filter(c=>['set-progress','set-packing','companion-bonus'].includes(c.body?.action)).length,0);
+ assert.deepEqual(errors,[]);
+});
+
+test('B2 compact home, four tabs, exact combined progress and unobstructed companion dock',async t=>{
+ const planResponse={...plan,homework:[{text:'Les ti minutter.',subject:'Norsk',group:'Rød',repeatDays:['Mandag','Tirsdag','Onsdag','Torsdag','Fredag']}]};
+ const {page,errors}=await open(t,'?pair='+pair,{planResponse});
+ await page.locator('#child-home-heading').waitFor();
+ const nav=page.locator('#child-app-nav'),gear=page.locator('#child-settings-button'),hero=page.locator('#child-view-home .child-hero'),dock=page.locator('#child-companion-dock'),progress=hero.locator('progress');
+ assert.equal(await nav.locator('button').count(),4);
+ assert.equal(await nav.locator('[data-child-route="buddy"]').count(),0);
+ assert.equal(await hero.count(),1);
+ assert.equal(await gear.isVisible(),true);
+ assert.equal(await gear.innerText(),'');
+ assert.equal(await progress.getAttribute('max'),'2');
+ assert.equal(await progress.getAttribute('value'),'0');
+ assert.equal(await page.locator('#child-view-home').evaluate(el=>el.children[1].id),'child-school-weather');
+ await page.locator('#child-home-dashboard [data-homework-today]').click();
+ assert.equal(await page.locator('#child-homework-today-filter').getAttribute('aria-pressed'),'true');
+ assert.equal(await hero.isVisible(),false);
+ assert.equal(await dock.isVisible(),true);
+ for(const width of [320,390,768,1064]){
+  await page.setViewportSize({width,height:790});
+  const size=await gear.boundingBox();assert.ok(size.width>=44&&size.width<=48&&size.height>=44);
+  const filter=page.locator('.child-homework-filter');
+  assert.equal(await filter.locator('button').first().getAttribute('data-homework-filter'),'today');
+  assert.equal(await filter.locator('button').first().evaluate(el=>getComputedStyle(el).appearance),'none');
+  assert.ok(await filter.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.ok(await page.locator('#child-view-learn').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(width<850){
+   const d=await dock.boundingBox(),n=await nav.boundingBox();
+   assert.ok(d.y+d.height<=n.y+2,'Avatar dock above bottom menu');
+  }else{
+   const d=await dock.boundingBox(),v=await page.locator('#child-view-learn').boundingBox();
+   assert.ok(v.x+v.width<=d.x+2,'Reserved desktop avatar rail');
+  }
+ }
+ await page.setViewportSize({width:390,height:790});
+ await page.locator('#child-homework input[data-child-homework="2"]').check();
+ await page.locator('#child-homework-sync').getByText(/deles med foresatte/).waitFor();
+ await navigate(page,'week');await page.locator('#child-bag input').first().check();
+ await page.waitForFunction(()=>document.querySelector('#child-bag-progress')?.textContent.includes('1 av 1'));
+ await navigate(page,'home');
+ assert.equal(await progress.getAttribute('max'),'2');
+ assert.equal(await progress.getAttribute('value'),'2');
+ assert.match(await page.locator('#child-home-heading').innerText(),/Alt er ferdig/);
+ assert.equal(await page.locator('.child-dashboard-complete').count(),2);
+ await navigate(page,'quiz');assert.equal(await dock.isVisible(),false);
+ assert.equal(await page.locator('#companion-launcher').isVisible(),false);
+ await navigate(page,'settings');assert.equal(await gear.getAttribute('aria-current'),'page');
+ await navigate(page,'home');await page.locator('[data-buddy-section="room"]').click();
+ assert.equal(await page.locator('#companion-dialog').isVisible(),true);
  assert.deepEqual(errors,[]);
 });

@@ -349,6 +349,7 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  await parent.locator('#family-cards [data-setup-status="installed"]').first().waitFor();
  assert.equal(await parent.locator('#family-cards .family-child-qr').count(),1,
   'Child 2 still needs its own setup CTA');
+ await childPage.locator('#child-app-nav [data-child-route="learn"]').click();
  await childPage.locator('#child-homework input[type="checkbox"]').first().check();
  await parent.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
  await parent.locator('#family-cards .family-child').first().getByText(/1 av 1 ferdig/).waitFor();
@@ -417,6 +418,7 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  assert.equal(await parent.locator('#family-cards .family-child').first()
   .locator('.family-child-qr').count(),1,
   'Revoked app access must restore the QR setup action even if a new QR is pending');
+ await childPage.locator('#child-settings-button').click();
  await childPage.locator('#child-refresh').click();
  await childPage.locator('#child-setup').waitFor({state:'visible'});
  assert.equal(backend.state.revoked.length,1);

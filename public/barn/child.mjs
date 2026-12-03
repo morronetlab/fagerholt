@@ -8,7 +8,7 @@ import {initSchoolWeather} from '../shared/school-weather-ui.mjs';
 import {planAvailability} from '../shared/plan-availability.mjs';
 import {DAYS,dayDate,familyWeekCalendar} from '../shared/calendar.mjs';
 import {groupColorClass,vocabularyForProfile} from '../shared/group-scope.mjs';
-import {CHILD_ROUTES,routeFromHash,dashboardContext,homeworkForDay,dailySummary} from './child-dashboard-core.mjs';
+import {CHILD_ROUTES,routeFromHash,dashboardContext,homeworkForDay,homeTaskSummary} from './child-dashboard-core.mjs';
 import {homeworkDisplayGroups} from '../shared/homework-card-groups.mjs';
 import {needsHomeworkHelp} from '../shared/homework-help-eligibility.mjs';
 import {scopedHomeworkItems,scopedPackingItems,childSchoolDayDetails,
@@ -23,7 +23,7 @@ const demo=new URL(location.href).searchParams.get('demo')==='1';
 const [{renderChildQuiz,initChildQuiz,startAdventureQuiz,refreshQuizCompanion,setQuizMotion,leaveQuizView},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v3':'./child-quiz.mjs'),
  import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
- import(demo?'./child-adventure.mjs?guardian-preview=v24':'./child-adventure.mjs')
+ import(demo?'./child-adventure.mjs?guardian-preview=v25':'./child-adventure.mjs')
 ]);
 const demoData=new Map();
 const demoStorage={getItem:key=>demoData.get(key)??null,setItem:(key,value)=>demoData.set(key,String(value)),
@@ -52,6 +52,10 @@ function showRoute(route,{push=false,focus=false,section=null}={}){
  const dialog=$('companion-dialog');
  if(route!=='buddy'||dialog.open&&!dialog.dataset.inline)adventure.close();
  $('child-ready').dataset.route=route;
+ const dock=$('child-companion-dock'),slot=route==='home'?$('child-home-avatar-slot'):$('child-dock-avatar-slot');
+ const launcher=$('companion-launcher');if(launcher.parentElement!==slot)slot.prepend(launcher);
+ dock.hidden=!['week','learn'].includes(route);
+ if(route==='settings')$('child-settings-button').setAttribute('aria-current','page');else $('child-settings-button').removeAttribute('aria-current');
  for(const view of document.querySelectorAll('[data-child-view]'))view.hidden=view.dataset.childView!==route;
  for(const b of $('child-app-nav').querySelectorAll('[data-child-route]')){
   if(b.dataset.childRoute===route)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
@@ -59,6 +63,7 @@ function showRoute(route,{push=false,focus=false,section=null}={}){
  const audio=document.querySelector('.child-quiz-audio-settings');
  if(audio){if(route==='settings'){$('child-settings-audio').append(audio);audio.open=true;}else if(audio.parentElement===$('child-settings-audio')){$('child-quiz-audio-anchor').after(audio);audio.open=false;}}
  if(route==='buddy')adventure.openSection(section,{inline:true});
+ adventure.refreshMotion();
  if(push&&location.hash!=='#'+route){const url=new URL(location.href);url.hash=route;history.pushState(null,'',url);}
  if(focus){window.scrollTo({top:0,behavior:'instant'});const h=$('child-view-'+route).querySelector('[tabindex="-1"]')||(route==='home'?$('child-home-heading'):null);h?.focus({preventScroll:true});}
 }
@@ -144,7 +149,7 @@ function setup(message){
  adventure.render(null);leaveQuizView();lastRoutedChild=null;
  state.child=null;state.plan=null;state.planError=null;state.activities=[];state.municipal=null;state.progress=null;
  state.progressBusy=false;state.progressError='';state.packing=null;state.packingBusy=false;state.packingError='';
- $('child-ready').hidden=true;$('child-setup').hidden=false;
+ $('child-settings-button').hidden=true;$('child-ready').hidden=true;$('child-setup').hidden=false;
  $('child-setup-message').textContent=message||
   'Be en foresatt åpne «Inviter barn» under din profil og skann QR-koden med denne enheten.';
  status('');
@@ -234,8 +239,11 @@ function paintDashboard({ok,homeContext,todayHomework,isDone}){
  $('child-view-home').dataset.period=ctx.period;
  const companion=adventure.helperCompanion(),chosen=companion&&figureFor(companion.figure);
  $('child-home-companion-label').textContent=chosen?(companion.name||chosen.name)+' · Nivå '+companionLevel(companion.xp):'';
- const model=adventureProgress(state),daily=dailySummary(model,ctx.day);
- if(daily){const dueKeys=new Set(model.days[ctx.day].missions.map(m=>m.key));for(const task of todayHomework){const key='homework:'+childTaskKey(child,calendar,task);if(!dueKeys.has(key)){dueKeys.add(key);daily.total++;if(isDone(task))daily.done++;}}daily.remaining=daily.total-daily.done;}
+ const schoolClosed=(d)=>Boolean(ok&&plan.days?.[DAYS[d]]?.closed||state.municipal?.schoolId===child.school&&state.municipal?.year===calendar.year&&state.municipal?.week===calendar.week&&['live','snapshot'].includes(state.municipal.sourceStatus)&&state.municipal.events?.some(x=>x.date===schoolDay(d)&&x.schoolFree));
+ const packFor=d=>ok&&!schoolClosed(d)?scopedPackingItems(plan,child,DAYS[d]):[];
+ const packKey=(d,item)=>packingFingerprint({school:child.school,grade:child.grade,year:calendar.year,week:calendar.week,day:DAYS[d],item});
+ const summarize=d=>homeTaskSummary({available:ok,homework:todayHomework,packing:packFor(d),homeworkKey:task=>childTaskKey(child,calendar,task),packingKey:item=>packKey(d,item),homeworkDone:state.progress instanceof Map?isDone:null,packingDone:state.packing instanceof Map?item=>state.packing.get(packKey(d,item))===true:null});
+ const daily=summarize(ctx.day);
  const planDay=ctx.tomorrow??ctx.day,date=schoolDay(planDay),dayName=DAYS[planDay];
  const details=childSchoolDayDetails(ok?plan:null,child,dayName);
  const official=state.municipal;
@@ -245,24 +253,29 @@ function paintDashboard({ok,homeContext,todayHomework,isDone}){
  const events=activityOccurrences(state.activities,calendar.year,calendar.week).filter(x=>x.date===date&&(!x.child_id||x.child_id===child.id));
  for(const a of events)rows.push({time:activityTimeLabel(a),title:a.title});
  rows.sort((a,b)=>a.time.localeCompare(b.time));
- const bag=ok&&!closed?scopedPackingItems(plan,child,dayName):[];
- const bagDone=state.packing instanceof Map?bag.filter(item=>state.packing.get(packingFingerprint({school:child.school,grade:child.grade,year:calendar.year,week:calendar.week,day:dayName,item}))===true).length:null;
- const done=todayHomework.filter(isDone).length;
+ const preview=planDay===ctx.day?daily:summarize(planDay);
+ const bag=preview?.packing,homework=daily?.homework;
+ const homeworkComplete=Boolean(homework?.total&&homework.done===homework.total),bagComplete=Boolean(bag?.total&&bag.done===bag.total);
  const dayLabel=ctx.upcoming?'Mandag i neste skoleuke':ctx.tomorrow!==null?'I morgen · '+dayName:dayName+' i dag';
  const heading=ctx.upcoming?'Neste skoleuke':ctx.tomorrow!==null?'Dette skjer i morgen':'Dette skjer i dag';
  const weekendRows=ctx.upcoming?activityOccurrences(state.activities,ctx.actualCalendar.year,ctx.actualCalendar.week).filter(x=>x.date===ctx.date&&(!x.child_id||x.child_id===child.id)):[];
  const weekendMarkup=weekendRows.length?'<section class="child-panel child-home-schedule"><h2>Aktiviteter i dag</h2><ul>'+weekendRows.map(row=>'<li><time>'+esc(activityTimeLabel(row))+'</time><strong>'+esc(row.title)+'</strong></li>').join('')+'</ul></section>':'';
  const shortDate=new Intl.DateTimeFormat('nb-NO',{timeZone:'UTC',day:'numeric',month:'long',weekday:'long'}).format(new Date(ctx.schoolDate+'T12:00:00Z'));
- const card=(route,icon,title,sub,extra='')=>'<button type="button" class="child-dashboard-card sk-action sk-action--card" data-child-route="'+route+'" '+extra+'><span class="child-dashboard-icon" aria-hidden="true">'+icon+'</span><span><strong>'+esc(title)+'</strong><small>'+esc(sub)+'</small></span><span aria-hidden="true" class="child-dashboard-arrow">›</span></button>';
- const progress= daily?'<div class="child-home-progress"><div><strong>'+esc(ctx.upcoming?'Mandagens oppdrag':'Dagens oppdrag')+'</strong><span>'+daily.done+' av '+daily.total+' fullført</span></div><progress max="'+Math.max(1,daily.total)+'" value="'+daily.done+'" aria-label="Dagens oppdrag fullført"></progress></div>':'<p class="child-home-note">Fremdrift er ikke tilgjengelig akkurat nå.</p>';
- const homeworkSub=!ok?'Ukeplan ikke tilgjengelig':!(state.progress instanceof Map)?'Se ukas lekser':todayHomework.length?(todayHomework.length-done)+' av '+todayHomework.length+' gjenstår '+(ctx.upcoming?'mandag':'i dag'):'Ingen lekser med frist '+(ctx.upcoming?'mandag':'i dag');
- const bagSub=!ok?'Ukeplan ikke tilgjengelig':closed?'Skolefri':bag.length?(bagDone===null?'Se pakkelisten':bagDone+' av '+bag.length+' pakket'):'Ingen ekstra utstyr registrert';
+ const card=(route,icon,title,sub,extra='',complete=false)=>'<button type="button" class="child-dashboard-card sk-action sk-action--card" data-child-route="'+route+'" '+extra+'><span class="child-dashboard-icon" aria-hidden="true">'+icon+'</span>'+(complete?'<span class="child-dashboard-complete" aria-label="Fullført">✓</span>':'')+'<span class="child-dashboard-copy"><strong>'+esc(title)+'</strong><small>'+esc(sub)+'</small></span><span aria-hidden="true" class="child-dashboard-arrow">›</span></button>';
+ const completed=Boolean(daily?.total&&daily.done===daily.total);
+ const progress=daily&&daily.done!==null&&daily.total?'<div class="child-home-progress"><div><strong>'+esc(ctx.upcoming?'Mandagens oppdrag':'Dagens oppdrag')+'</strong><span>'+daily.done+' av '+daily.total+' fullført</span></div><progress max="'+Math.max(1,daily.total)+'" value="'+daily.done+'" aria-label="Dagens oppdrag fullført"></progress></div>':daily&&daily.done!==null?'<p class="child-home-note">Ingen oppdrag registrert for denne dagen.</p>':'<p class="child-home-note">Fremdrift er ikke tilgjengelig akkurat nå.</p>';
+ const homeworkSub=!homework?'Ukeplan ikke tilgjengelig':homework.done===null?'Se ukas lekser':homeworkComplete?(ctx.upcoming?'Mandagens lekser er ferdige!':'Dagens lekser er ferdige!'):homework.total?(homework.total-homework.done)+' av '+homework.total+' gjenstår '+(ctx.upcoming?'mandag':'i dag'):'Ingen lekser med frist '+(ctx.upcoming?'mandag':'i dag');
+ const bagSub=!bag?'Ukeplan ikke tilgjengelig':closed?'Skolefri':bag.total?(bag.done===null?'Se pakkelisten':bagComplete?'Alt er pakket!':bag.done+' av '+bag.total+' pakket'):'Ingen ekstra utstyr registrert';
  const vocab=ok?vocabularyForProfile(plan?.vocabulary,child):[];
- $('child-home-dashboard').innerHTML='<div class="child-home-greeting"><p class="eyebrow">'+esc(shortDate)+' · UKE '+calendar.week+'</p><h2 id="child-home-heading" tabindex="-1">'+esc(ctx.title)+'</h2><p>'+esc(chosen?'Vi tar ett oppdrag om gangen!':'Her finner du det du trenger til skoleuka.')+'</p>'+progress+'</div>'+weekendMarkup+'<div class="child-home-grid"><section class="child-panel child-home-schedule"><div class="child-home-section-heading"><h2>'+esc(heading)+'</h2><button type="button" class="child-link sk-action sk-action--utility" data-child-route="week" data-home-day="'+planDay+'">Se uka →</button></div><p class="child-home-note">'+esc(dayLabel)+'</p>'+(closed?'<p class="child-empty">Skolefri</p>':'')+(rows.length?'<ul>'+rows.slice(0,4).map(row=>'<li><time>'+esc(row.time||'')+'</time><strong>'+esc(row.title)+'</strong></li>').join('')+'</ul>':empty(ok?'Ingen hendelser registrert.':'Skolens ukeplan er ikke tilgjengelig.'))+(details.notes.length?'<p class="child-note">'+esc(details.notes[0].text)+'</p>':'')+'</section><section class="child-home-shortcuts"><h2>Mine oppgaver</h2><div class="child-home-cards">'+card('learn','📚','Mine lekser',homeworkSub,'data-homework-today')+card('week','🎒','Pakk sekken',bagSub,'data-home-day="'+planDay+'" data-home-bag')+card('quiz','🎮','Øvestudio',vocab.length?'Øv på ukas ord':'Ingen øveord akkurat nå')+card('buddy','🗺️','Lekseeventyret','Se ukas oppdrag','data-buddy-section="map"')+'</div></section></div><div class="child-home-room">'+card('buddy','🏡','Mitt magiske hjem',chosen?'Besøk rommet ditt':'Velg en skolekompis','data-buddy-section="room"')+'</div>';
+ $('child-home-date').textContent=shortDate+' · UKE '+calendar.week;
+ $('child-home-heading').textContent=completed?(ctx.upcoming?'Mandagens oppdrag er ferdige!':'Alt er ferdig for i dag!'):ctx.title;
+ $('child-home-encouragement').textContent=completed?'Flott jobbet!':chosen?'Vi tar ett oppdrag om gangen!':'Her finner du det du trenger til skoleuka.';
+ $('child-home-progress-slot').innerHTML=progress;
+ $('child-home-dashboard').innerHTML=weekendMarkup+'<div class="child-home-grid"><section class="child-panel child-home-schedule"><div class="child-home-section-heading"><h2>'+esc(heading)+'</h2><button type="button" class="child-link sk-action sk-action--utility" data-child-route="week" data-home-day="'+planDay+'">Se uka →</button></div><p class="child-home-note">'+esc(dayLabel)+'</p>'+(closed?'<p class="child-empty">Skolefri</p>':'')+(rows.length?'<ul>'+rows.slice(0,4).map(row=>'<li><time>'+esc(row.time||'')+'</time><strong>'+esc(row.title)+'</strong></li>').join('')+'</ul>':empty(ok?'Ingen hendelser registrert.':'Skolens ukeplan er ikke tilgjengelig.'))+(details.notes.length?'<p class="child-note">'+esc(details.notes[0].text)+'</p>':'')+'</section><section class="child-home-shortcuts"><h2>Mine oppgaver</h2><div class="child-home-cards">'+card('learn','📚','Mine lekser',homeworkSub,'data-homework-today',homeworkComplete)+card('week','🎒',ctx.tomorrow!==null?'Pakk til i morgen':'Pakk sekken',bagSub,'data-home-day="'+planDay+'" data-home-bag',bagComplete)+card('quiz','🎮','Øvestudio',vocab.length?'Øv på ukas ord':'Ingen øveord akkurat nå')+card('buddy','🗺️','Lekseeventyret','Se ukas oppdrag','data-buddy-section="map"')+'</div></section></div><div class="child-home-room">'+card('buddy','🏡','Mitt magiske hjem',chosen?'Besøk rommet ditt':'Velg en skolekompis','data-buddy-section="room"')+'</div>';
 }
 function render(){
  const {child,plan,calendar}=state;if(!child||!calendar)return;
- $('child-setup').hidden=true;$('child-ready').hidden=false;
+ $('child-setup').hidden=true;$('child-ready').hidden=false;$('child-settings-button').hidden=false;
  schoolWeather.updateSchools([child.school]);
  $('child-grade').textContent=(siteConfig.schools[child.school]?.name||'Skolen')+
   ' · '+child.grade+'. trinn'+(child.group?' · '+child.group:' · Gruppe ikke valgt');
@@ -344,13 +357,13 @@ function render(){
   $('child-planned-homework-caption').textContent=homeContext.dayName+' · '+homeworkDayPlan.filter(t=>t.done).length+' av '+homeworkDayPlan.length+' ferdig. Avtalt med foresatte – skolens frist gjelder fortsatt.';
   $('child-planned-homework-items').innerHTML=homeworkDayPlan.map(t=>'<button type="button" class="child-planned-task sk-action sk-action--card" data-child-plan-open="'+t.index+'"><span aria-hidden="true">'+(t.done?'✓':'📖')+'</span><span><strong>'+esc([t.subject,t.text].filter(Boolean).join(' – '))+'</strong><small>'+esc(t.deadline?'Skolens frist: '+t.deadline:'Ingen oppgitt skolefrist')+'</small></span><span aria-hidden="true">›</span></button>').join('');
  }
- const homeworkDone=state.homework.filter(isDone).length;
  const homePlanned=homeworkDayPlan;
  const todayHomework=homeworkForDay(state.homework,homeContext.dayName,homePlanned);
  const todayIndices=new Set(todayHomework.map(t=>t.index));
  const displayGroups=homeworkDisplayGroups(state.homework).filter(group=>homeworkFilter==='all'||(group.kind==='daily'?group.entries.some(entry=>todayIndices.has(state.homework[entry.index].index)):todayIndices.has(group.item.index)));
  for(const b of document.querySelectorAll('[data-homework-filter]'))b.setAttribute('aria-pressed',String(b.dataset.homeworkFilter===homeworkFilter));
  $('child-homework-today-filter').textContent=homeContext.upcoming?'Mandag':'I dag';
+ $('child-homework-heading').textContent=homeworkFilter==='today'?(homeContext.upcoming?'Mandagens lekser':'Dagens lekser'):'Alle ukas lekser';
  const imports=importCandidates(state.homework,child,calendar,state.progress,oldChecks);
  $('child-import-homework').hidden=demo||!shared||!imports.length||state.progressBusy;
  $('child-import-homework').textContent='Overfør '+imports.length+
@@ -360,8 +373,8 @@ function render(){
   shared?'☁️ Lekseprogresjon deles med foresatte og andre enheter.':
    '⚠️ Kun tidligere lokale avkrysninger vises. Felles lekseprogresjon kan ikke hentes akkurat nå.';
 
- $('child-homework-progress').textContent=state.homework.length?
-  '⭐ '+homeworkDone+' av '+state.homework.length+' lekser fullført':'';
+ const displayedTasks=homeworkFilter==='today'?todayHomework:state.homework;
+ $('child-homework-progress').textContent=displayedTasks.length?'⭐ '+displayedTasks.filter(isDone).length+' av '+displayedTasks.length+' lekser fullført':'';
  $('child-homework').innerHTML=displayGroups.length?'<div class="child-check-list">'+
   displayGroups.map(group=>{
    const item=group.item;
