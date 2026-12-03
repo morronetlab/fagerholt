@@ -941,6 +941,14 @@ test('Guardian room demo simulates weeks and collection without writes; reset re
  await page.route('**/demo-test-host',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><button id="open-demo">Forhåndsvis</button>'}));await page.goto(server.baseURL+'/demo-test-host');
  await page.evaluate(async({child,year,week})=>{const {initGuardianPreview}=await import('/guardian-preview.mjs');const ui=initGuardianPreview({getCloud:()=>({familyId:'family',client:{isSignedIn:()=>true,ensureSession:async()=>{},session:{access_token:'guardian-test-token'}}}),getCalendar:()=>({year,week})});document.querySelector('#open-demo').onclick=()=>ui.open({id:child,name:'Barn A'});},{child,year:plan.year,week:plan.week});
  await page.locator('#open-demo').click();const demo=page.frameLocator('iframe');await demo.locator('#companion-launcher [data-companion-figure="flamme"]').waitFor();await demo.locator('#companion-launcher').click();await demo.getByRole('button',{name:'Rommet mitt'}).click();await demo.locator('[data-room-demo="gift"]').click();await demo.locator('[data-room-collection]').click();await demo.locator('[data-room-equip="2026-w49-a"]').click();await demo.locator('[data-room-decor="2026-w49-a"]').waitFor();
+  await demo.locator('[data-room-layout-action="edit"]').click();
+  const decor=demo.locator('[data-room-decor="2026-w49-a"]');
+  const beforeX=Number(await decor.getAttribute('data-room-x'));
+  await decor.focus();await decor.press(beforeX>50?'ArrowLeft':'ArrowRight');
+  assert.notEqual(Number(await decor.getAttribute('data-room-x')),beforeX);
+  await demo.locator('[data-room-layout-action="undo"]').click();
+  assert.equal(Number(await decor.getAttribute('data-room-x')),beforeX);
+  await demo.locator('[data-room-layout-action="edit"]').click();
  await demo.locator('[data-room-demo="next"]').click();await demo.locator('[data-room-demo="gift"]').click();assert.equal(await demo.locator('[data-room-equip]').count(),4);
  await page.locator('[data-preview-reset]').click();await demo.locator('#companion-launcher [data-companion-figure="flamme"]').waitFor();await demo.locator('#companion-launcher').click();await demo.getByRole('button',{name:'Rommet mitt'}).click();await demo.locator('[data-room-collection]').click();assert.equal(await demo.locator('[data-room-equip]').count(),0);assert.deepEqual(requests,[['GET','guardian-preview']]);assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),before);assert.deepEqual(errors,[]);
 });
