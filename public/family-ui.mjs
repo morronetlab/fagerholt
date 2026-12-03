@@ -33,7 +33,7 @@ import {buildTomorrowBriefing,selectBriefingDay} from './shared/tomorrow-briefin
 import {initFamilyMobileUI} from './family-mobile.mjs';
 import {firstRunGuideState} from './shared/first-run-guide.mjs';
 import {familyAgendaMarkup,familyAgendaItemHtml} from './shared/family-week-agenda-html.mjs';
-import {importantFamilyNotices} from './shared/family-important-notices.mjs';
+import {routeFamilyOverview} from './shared/family-overview-routing.mjs';
 import {FAMILY_OVERVIEW_BATCH_MS,holdInitialHighlights,readCalendarCache,storeCalendarCache,cacheableCalendar,stableHighlightOrder,highlightIdentity} from './shared/family-overview-load.mjs';
 import {readPublicPlanSnapshot,storePublicPlanSnapshot} from './shared/public-plan-snapshot.mjs';
 
@@ -492,7 +492,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    render();
   }
  }
- function renderImportantNotices(model){
+ function renderImportantNotices(model,notices){
   const now=calendar(),today=schoolCalendar(new Date()).today,key=overviewContentKey(now)+'|'+today;
   if(overviewSourcesPending(now)){
    if(importantDisplayedKey===key)return; // keep last verified content on refresh
@@ -502,21 +502,24 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    return;
   }
   importantDisplayedKey=key;
-  const notices=importantFamilyNotices(model,{limit:3,includeOrdinaryWhenEmpty:true,today});
-  el('family-tomorrow-title').textContent=notices.fallback&&notices.total?
-   'Beskjeder denne uka':'Viktig denne uka';
+  el('family-tomorrow-title').textContent='Viktige beskjeder denne uka';
   const html=notices.visible.map(item=>{
    const when=item.date?new Intl.DateTimeFormat('nb-NO',{
     timeZone:'UTC',weekday:'long',day:'numeric',month:'short'
    }).format(new Date(item.date+'T12:00:00Z')):'Uten bestemt dag';
    return '<div class="family-important-entry">'+
     '<span class="family-important-date">'+escape(when)+'</span>'+
-    familyAgendaItemHtml(item)+'</div>';
+    '<article class="family-important-summary"><strong>'+escape(item.displayTitle||item.title)+'</strong>'+
+    '<small>'+escape(item.scope||'')+'</small>'+
+    (item.preparation?'<small class="overview-preparation-status">'+escape(item.preparation.checked?'✓ Pakkeoppgave fullført':'Husk '+item.preparation.label)+'</small>':'')+
+    '<details class="overview-source-details"><summary>Les hele beskjeden</summary><p>'+escape(item.fullTitle||item.title)+'</p>'+
+    (item.source?.url&&/^https:\/\//i.test(item.source.url)?'<a target="_blank" rel="noopener noreferrer" href="'+escape(item.source.url)+'">Kilde: '+escape(item.source.name||'Skolens PDF')+' ↗</a>':'')+
+    '</details></article></div>';
   }).join('');
   const message=!profiles.length?'Legg til barn for å se viktige skolebeskjeder.':
    model.missingProfiles.length===profiles.length?
     'Ukeplanene er ikke tilgjengelige ennå. Sjekk status for hvert barn.':
-    'Ingen kommende skolebeskjeder registrert for denne uka.';
+    'Ingen særskilte beskjeder å følge opp. Se alle skolebeskjeder og utstyr nedenfor.';
   setHtml('family-important-cards',html||
    '<p class="family-important-empty">'+escape(message)+'</p>');
   const moreButton=el('family-mobile-important-more');
@@ -563,7 +566,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   section.dataset.loading='false';
   const next=buildTomorrowBriefing({actualToday:briefingDay.actualToday,
    targetDate:briefingDay.date,calendar:now,agenda:fullAgenda,
-   profiles,summaries,activities:activityUI.getRows()});
+   profiles,summaries,activities:activityUI.getRows(),includeTodayHomework:true});
   if(lastTomorrowBriefing?.date!==next.date)showAllTomorrow=false;
   lastTomorrowBriefing=next;
   const count=next.items.length,completed=next.completed||0;
@@ -576,7 +579,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const visible=showAllTomorrow?next.items:next.items.slice(0,previewLimit);
   const icons={municipal:'🏫',school:'📌',family:'⚽',homework:'📚',packing:'🎒'};
   setHtml('family-tomorrow-brief-items',visible.map(item=>{
-   const meta=[item.time||'',item.scope||'',item.checked?'✓ Ferdig':''].filter(Boolean).join(' · ');
+   const meta=[item.time||'',item.scope||'',item.checked?'✓ Ferdig':'',item.prepareBy?item.note:''].filter(Boolean).join(' · ');
    const child=item.childId?byId(item.childId):null;
    // The whole homework/packing row opens the right child's plan.
    // Family activities and municipal notices remain informational.
@@ -589,7 +592,9 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     '<span class="tomorrow-item-icon" aria-hidden="true">'+(icons[item.kind]||'📌')+'</span>'+
     '<span class="tomorrow-item-body"><strong>'+escape(item.title)+'</strong>'+
     '<small'+(item.checked?' class="is-done"':'')+'>'+escape(meta||'Skoleinformasjon')+'</small></span>'+
-    '</'+tag+'></li>';
+    '</'+tag+'>'+
+    (item.kind==='school'&&item.fullTitle&&item.fullTitle!==item.title?'<details class="overview-source-details"><summary>Les hele beskjeden</summary><p>'+escape(item.fullTitle)+'</p>'+
+     (item.source?.url&&/^https:\/\//i.test(item.source.url)?'<a target="_blank" rel="noopener noreferrer" href="'+escape(item.source.url)+'">Kilde: '+escape(item.source.name||'Skolens PDF')+' ↗</a>':'')+'</details>':'')+'</li>';
   }).join(''));
   const more=el('family-tomorrow-brief-more');
   more.hidden=count<=previewLimit;
@@ -681,8 +686,10 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const fullModel=agendaChildId?buildFamilyWeekAgenda({profiles,summaries,plans,calendars,
    activities:activityUI.getRows(),calendar:now,childId:''}):model;
   renderFamilyAssistant(now,summaries,fullModel);
-  renderImportantNotices(fullModel);
-  renderTomorrowBriefing(now,summaries,fullModel);
+  const briefing=selectBriefingDay(new Date());
+  const routed=routeFamilyOverview({agenda:fullModel,calendar:now,actualToday:briefing.actualToday,briefingDate:briefing.date,summaries});
+  renderImportantNotices(fullModel,routed.notices);
+  renderTomorrowBriefing(now,summaries,routed.dailyAgenda);
   const pending=model.missingProfiles;
   el('family-agenda-missing').hidden=!pending.length;
   el('family-agenda-missing').textContent=pending.length?
