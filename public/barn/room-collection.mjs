@@ -1,5 +1,6 @@
 import {treasureArt} from './room-treasure-art.mjs';
 import {ROOM_CATALOG,weeklyRoomItems,earnedRoomItems,isReturnWeek,nextRoomWeek,returningRoomItem} from './room-rewards-core.mjs';
+import {ROOM_THEMES,validateRoomLayout,roomLayoutFor,MAX_ROOM_OBJECTS} from './room-layout.mjs';
 import {roomSlots} from './room-scene-art.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const ROOM_CATEGORIES=Object.freeze({light:'Belysning',furniture:'Møbler',plant:'Planter',wall:'Veggpynt',treasure:'Magiske skatter',display:'Andre skatter'});
@@ -12,7 +13,9 @@ export function roomSnapshot(value){
   const on=row.equipped===true&&!equipped.has(item.slot);if(on)equipped.add(item.slot);
   items.push({item_id:item.id,slot:item.slot,equipped:on});
  }
- return {year:value.year,week:value.week,items,...(items.some(i=>i.item_id===value.return_item)?{returnItem:value.return_item}:{}),...(Array.isArray(value.demoReturnWeeks)?{demoReturnWeeks:[...value.demoReturnWeeks]}:{})};
+ const layouts=value.layouts&&typeof value.layouts==='object'?{}:null;
+ if(layouts)for(const theme of ROOM_THEMES){const row=value.layouts[theme];if(!row)continue;const objects=validateRoomLayout(row.objects,items);if(objects&&Number.isSafeInteger(row.revision)&&row.revision>0)layouts[theme]={revision:row.revision,objects};}
+ return {year:value.year,week:value.week,items,layouts,...(items.some(i=>i.item_id===value.return_item)?{returnItem:value.return_item}:{}),...(Array.isArray(value.demoReturnWeeks)?{demoReturnWeeks:[...value.demoReturnWeeks]}:{})};
 }
 export function demoRoomClaim(room,progress){
  const items=earnedRoomItems(room.year,room.week,progress),owned=new Set(room.items.map(x=>x.item_id));
@@ -28,7 +31,8 @@ export function demoRoomEquip(room,id,on){
  const target=room.items.find(i=>i.item_id===id);if(!target)return room;
  return {...room,items:room.items.map(i=>i.item_id===id?{...i,equipped:on}:on&&i.slot===target.slot?{...i,equipped:false}:i)};
 }
-export function roomDecorLayers(figure,items){
+export function roomDecorLayers(figure,items,layout=null,editing=false,selected=''){
+ if(layout)return [...layout.objects].sort((a,b)=>a.z-b.z).map(o=>{const item=ROOM_CATALOG.find(i=>i.id===o.id);if(!item)return '';return '<span class="room-decor room-free-decor'+(item.threshold===100?' room-decor-magical':'')+(selected===o.id?' room-decor-selected':'')+'" data-room-decor="'+esc(o.id)+'" data-room-x="'+o.x+'" data-room-y="'+o.y+'" data-room-size="'+o.size+'" data-room-z="'+o.z+'" '+(editing?'role="button" tabindex="0" aria-pressed="'+(selected===o.id)+'"':'role="img"')+' aria-label="'+esc(item.name)+'">'+treasureArt(item.id,figure)+'</span>';}).join('');
  return roomSlots(figure).map(({slot,x,y})=>{
   const owned=items.find(i=>i.slot===slot&&i.equipped);
   if(!owned)return '';
@@ -37,11 +41,14 @@ export function roomDecorLayers(figure,items){
  }).join('');
 }
 export function roomCollectionMarkup({room,figure='birk',open=false,filter='all',busy=false,error='',demo=false,previewId=''}){
- const weekly=weeklyRoomItems(room.year,room.week),owned=new Map(room.items.map(i=>[i.item_id,i]));
+ const layout=room.layouts?roomLayoutFor(room,figure):null;
+ const placed=layout?new Set(layout.objects.map(o=>o.id)):null;
+ const displayItems=placed?room.items.map(i=>({...i,equipped:placed.has(i.item_id)})):room.items;
+ const weekly=weeklyRoomItems(room.year,room.week),owned=new Map(displayItems.map(i=>[i.item_id,i]));
  const visible=ROOM_CATALOG.filter(i=>owned.has(i.id)&&(filter==='all'||(filter==='equipped'?owned.get(i.id).equipped:filter==='weekly'?i.year===room.year&&i.week===room.week:filter==='new'?!owned.get(i.id).equipped&&i.year===room.year&&i.week===room.week:i.slot===filter)));
  const collected=ROOM_CATALOG.filter(i=>i.year!=null&&owned.has(i.id)).length,total=ROOM_CATALOG.filter(i=>i.year!=null).length;
- const equipped=room.items.filter(i=>i.equipped).length;
- const summary='<div class="room-collection-summary"><strong>'+collected+' av '+total+' årsskatter samlet</strong><progress max="'+total+'" value="'+collected+'" aria-label="Årets samling"></progress><small>'+equipped+' av 6 plasser i rommet</small></div>';
+ const equipped=displayItems.filter(i=>i.equipped).length;
+ const summary='<div class="room-collection-summary"><strong>'+collected+' av '+total+' årsskatter samlet</strong><progress max="'+total+'" value="'+collected+'" aria-label="Årets samling"></progress><small>'+equipped+' av '+(layout?MAX_ROOM_OBJECTS:6)+' plasser i rommet</small></div>';
  const all=weekly.length&&weekly.every(i=>owned.has(i.id));
  const next=nextRoomWeek(room.year,room.week),upcoming=weeklyRoomItems(next.year,next.week);
  const returned=ROOM_CATALOG.find(i=>i.id===room.returnItem);
