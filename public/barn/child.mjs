@@ -8,6 +8,7 @@ import {initSchoolWeather} from '../shared/school-weather-ui.mjs';
 import {planAvailability} from '../shared/plan-availability.mjs';
 import {DAYS,dayDate,familyWeekCalendar} from '../shared/calendar.mjs';
 import {groupColorClass,vocabularyForProfile} from '../shared/group-scope.mjs';
+import {homeworkDisplayGroups} from '../shared/homework-card-groups.mjs';
 import {needsHomeworkHelp} from '../shared/homework-help-eligibility.mjs';
 import {scopedHomeworkItems,scopedPackingItems,childSchoolDayDetails,
  childCheckedKey,readChildChecks,setChildCheck,homeworkItemKey} from './child-learning.mjs';
@@ -283,7 +284,23 @@ function render(){
  $('child-homework-progress').textContent=state.homework.length?
   '⭐ '+homeworkDone+' av '+state.homework.length+' lekser fullført':'';
  $('child-homework').innerHTML=state.homework.length?'<div class="child-check-list">'+
-  state.homework.map(item=>{
+  homeworkDisplayGroups(state.homework).map(group=>{
+   const item=group.item;
+   if(group.kind==='daily'){
+    // Group indices are relative to the filtered array. Preserve each task's
+    // original PDF index, fingerprint, weekday and individual XP write.
+    const entries=group.entries.map(entry=>state.homework[entry.index]);
+    const completed=entries.filter(isDone).length;
+    const allDone=completed===entries.length;
+    return '<article class="child-homework-item child-daily-homework content-kind-homework'+(allDone?' is-complete':'')+'"><div class="child-daily-heading"><span class="content-type-label content-kind-homework">'+contentCategoryLabel('homework')+'</span>'+groupBadge(item.group)+'<span class="child-daily-label">📖 Daglig oppgave</span><span class="child-daily-count">'+completed+' av '+entries.length+' dager</span></div>'+
+     '<div class="child-daily-copy">'+(item.subject?'<small class="child-homework-subject">'+esc(item.subject)+'</small>':'')+(item.dueLabel?'<span class="child-homework-due">📅 '+esc(item.dueLabel)+'</span>':'')+'<strong>'+esc(item.text||'')+'</strong></div>'+
+     '<div class="child-daily-days" role="group" aria-label="Daglige avkrysninger">'+entries.map(task=>{
+      const done=isDone(task);
+      return '<label class="child-daily-day'+(done?' is-done':'')+'"><span>'+esc(task.repeatDay.slice(0,3))+'</span><input type="checkbox" data-child-homework="'+task.index+'" aria-label="'+esc(task.repeatDay+': '+(task.text||''))+'" '+(done?'checked':'')+(shared&&!state.progressBusy?'':' disabled')+'></label>';
+     }).join('')+'</div><progress class="child-daily-progress" max="'+entries.length+'" value="'+completed+'" aria-label="Fullførte dager"></progress>'+
+     (allDone?'<p class="child-daily-complete">✓ Ferdig for hele uka!</p>':'')+
+     (needsHomeworkHelp(item)?'<button class="child-outline child-help-button sk-action sk-action--modal" data-child-help-task="'+item.index+'" type="button" aria-haspopup="dialog" aria-controls="child-helper">✨ Få leksehjelp</button>':'')+'</article>';
+   }
    const checked=isDone(item);
    const label=item.dueLabel||(item.repeatLabel?'':'Frist ikke oppgitt i ukeplanen');
    return '<article class="child-homework-item content-kind-homework"><label class="child-check-row '+(checked?'is-done':'')+'">'+
