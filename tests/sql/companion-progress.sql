@@ -249,7 +249,7 @@ begin
  result:=public.save_child_room_layout(c,f,d,'birk',0,objects);
  if (result->>'revision')::int<>1 then raise exception 'Revision wrong';end if;
  perform public.save_child_room_layout(c,f,d,'luna',0,'[]');
- if (select objects from public.child_room_layouts where child_id=c and theme='birk')<>objects then raise exception 'Theme layout changed';end if;
+ if (select l.objects from public.child_room_layouts l where l.child_id=c and l.theme='birk')<>objects then raise exception 'Theme layout changed';end if;
  begin perform public.save_child_room_layout(c,f,d,'birk',0,'[]');raise exception 'Stale revision accepted' using errcode='P9999';exception when sqlstate 'P0001' then null;end;
  begin perform public.save_child_room_layout(other,f,d,'birk',0,'[]');raise exception 'Cross child layout' using errcode='P9999';exception when sqlstate 'P0001' then null;end;
  begin perform public.save_child_room_layout(c,f,d,'birk',1,'[{"id":"not-owned","x":50,"y":50,"size":100,"z":1}]');raise exception 'Unowned layout object' using errcode='P9999';exception when sqlstate 'P0001' then null;end;
