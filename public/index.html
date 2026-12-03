@@ -352,6 +352,16 @@
             </select>
           </label>
         </div>
+        <div id="family-calendar-nav" class="calendar-v3-navigation" role="group" aria-label="Kalendernavigasjon">
+          <button type="button" class="sk-action sk-action--choice" data-calendar-nav="prev" aria-label="Forrige periode">‹</button>
+          <strong id="family-calendar-period" aria-live="polite"></strong>
+          <button type="button" class="sk-action sk-action--choice" data-calendar-nav="next" aria-label="Neste periode">›</button>
+          <button type="button" class="sk-action sk-action--choice" data-calendar-nav="current">Aktuell uke</button>
+          <button type="button" class="sk-action sk-action--choice" data-calendar-nav="week" aria-pressed="true">Uke</button>
+          <button type="button" class="sk-action sk-action--choice" data-calendar-nav="month" aria-pressed="false">Måned</button>
+        </div>
+        <div id="family-calendar-month" class="calendar-v3-month" aria-label="Månedsoversikt" hidden></div>
+        <p id="family-calendar-coverage" class="calendar-v3-coverage" role="status" hidden></p>
         <div id="family-calendar-legend" class="calendar-v3-legend" aria-label="Farger for familiemedlemmer"></div>
         <div class="calendar-v3-category-key" aria-label="Kalenderens innholdstyper"><span class="content-kind-practical">Skolebeskjeder</span><span class="content-kind-homework">Lekser</span><span class="content-kind-activity">Fritid</span><span class="content-kind-municipal">Skolerute</span></div>
         <div class="family-mobile-calendar-controls">
