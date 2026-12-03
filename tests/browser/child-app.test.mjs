@@ -1082,3 +1082,31 @@ test('Homework entrance uses the chosen avatar and actual stage, with safe fallb
  }
  const {page}=await open(t,'?pair='+pair);const button=page.locator('#child-homework [data-child-help-task="1"]');await button.locator('.child-help-entry-copy').waitFor();assert.equal(await button.getAttribute('aria-label'),'Få leksehjelp');assert.equal(await button.locator('img').count(),0);await button.click();assert.equal(await page.locator('#child-helper').isVisible(),true);
 });
+
+test('Avatar voice samples are explicit and the chosen voice follows the quiz',async t=>{
+ const {page,errors}=await open(t,'?pair='+pair,{mockLocalVoice:true});
+ await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
+ await page.locator('#companion-launcher').click();
+ const host=page.locator('#child-adventure');
+ await host.locator('[data-companion-voice="flamme"]').waitFor();
+ assert.equal(await host.locator('[data-companion-voice]').count(),4);
+ assert.deepEqual(await page.evaluate(()=>window.__voiceEvents),[]);
+ await host.locator('[data-companion-voice="flamme"]').click();
+ const sample=(await page.evaluate(()=>window.__voiceEvents))[0];
+ assert.match(sample[1],/Flamme/);
+ assert.ok(sample[3]>1);
+ assert.equal(await host.locator('[data-adventure-onboard="flamme"]').isVisible(),true);
+ await host.locator('[data-adventure-onboard="flamme"]').click();
+ await host.getByRole('heading',{name:'Hei, jeg er Flamme!'}).waitFor();
+ assert.deepEqual((await page.evaluate(()=>window.__voiceEvents)).at(-1),['cancel']);
+ await page.locator('#companion-dialog-close').click();
+ await page.locator('[data-child-quiz-language="en"]').click();
+ assert.equal(await page.locator('#child-quiz-companion').getAttribute('data-figure'),'flamme');
+ await page.locator('#child-quiz-companion-speak').click();
+ const reaction=(await page.evaluate(()=>window.__voiceEvents)).at(-1);
+ assert.equal(reaction[0],'speak');assert.equal(reaction[3],sample[3]);
+ assert.equal(reaction[1],await page.locator('#child-quiz-companion-message').textContent());
+ await page.locator('#child-quiz-pause').click();
+ assert.deepEqual((await page.evaluate(()=>window.__voiceEvents)).at(-1),['cancel']);
+ assert.deepEqual(errors,[]);
+});
