@@ -392,3 +392,23 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 #companion-dialog .companion-level-line{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}#companion-dialog .companion-level-line strong{font-size:15px}#companion-dialog .companion-level-line small{font-size:13px}#companion-dialog .companion-level progress{height:14px;background:#dce7cf}#companion-dialog .companion-level progress::-webkit-progress-bar{background:#dce7cf}
 
 .companion-planned-homework ul{padding-left:20px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.companion-planned-homework li{margin:4px 0}
+
+/* H1/H2: animated room character and a nearby, bounded inventory. */
+.adventure-room-scene .room-avatar-touch{position:absolute;left:31.5%;bottom:12%;width:37%;aspect-ratio:180/165;z-index:2;border:0;background:transparent;padding:0;cursor:pointer}
+.adventure-room-scene[data-room-theme=luna] .room-avatar-touch{bottom:19%}
+.adventure-room-scene[data-room-theme=flamme] .room-avatar-touch,.adventure-room-scene[data-room-theme=pixel] .room-avatar-touch{bottom:13%}
+.adventure-room-scene .room-avatar-touch .adventure-mascot{position:static;width:100%;max-width:100%;height:100%;display:block}
+.room-avatar-touch:focus-visible{outline:3px solid #ffe29a;outline-offset:2px;border-radius:12px}
+.room-avatar-wave{animation:room-avatar-wave .55s ease-out}
+@keyframes room-avatar-wave{0%,100%{transform:translateY(0)}45%{transform:translateY(-8%) rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){.room-avatar-wave{animation:none}}
+.room-inventory{margin-top:0;padding:0;background:transparent;border:0}
+.room-inventory .room-collection-toggle{background:var(--companion-accent,#286b53);color:white;border-color:transparent;font-size:15px;padding:12px}
+.room-inventory .room-inventory-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:min(30dvh,300px);overflow:auto;overscroll-behavior:contain;padding:3px;scrollbar-gutter:stable}
+.room-inventory .room-reward-card{min-height:100px;padding:6px 4px}
+.room-inventory .room-reward-card>span:has(.room-treasure-art){width:48px;height:48px}
+.room-inventory .room-filters{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain}
+.room-inventory .room-filters button{flex:none}
+@media(max-width:350px){.room-inventory .room-inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* The room itself is the hero in room view; XP remains visible above it. */
+#child-adventure .adventure-card:has(.adventure-room)>.adventure-header,#child-adventure .adventure-card:has(.adventure-room)>.adventure-meter{display:none}
