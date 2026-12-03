@@ -276,3 +276,43 @@ details[open] > summary.sk-action--disclosure {
   .sk-action { transition:none!important; }
   :is(button,summary).sk-action--disclosure::after { transition:none!important; }
 }
+
+/* Inline disclosure is still a disclosure, not navigation. Use the existing
+ * accessible native details/summary and the common rotating chevron, but
+ * make this secondary action quieter than a full-width section toggle. */
+#family-view .overview-source-details > summary.sk-action.sk-action--disclosure {
+ display:inline-flex;
+ width:fit-content;
+ max-width:100%;
+ min-height:26px;
+ padding:2px 4px 2px 0;
+ gap:7px;
+ justify-content:flex-start;
+ background:transparent;
+ border:0;
+ border-radius:4px;
+ box-shadow:none;
+ color:var(--sk-action-ink);
+ font-size:12px;
+ font-weight:650;
+ line-height:1.4;
+ text-decoration:none;
+}
+#family-view .overview-source-details > summary.sk-action.sk-action--disclosure::after {
+ flex:0 0 5px;
+ width:5px;
+ height:5px;
+ margin-left:0;
+ margin-right:2px;
+}
+#family-view .overview-source-details > summary.sk-action.sk-action--disclosure:hover {
+ background:transparent;
+ text-decoration:underline;
+ text-underline-offset:3px;
+}
+@media(max-width:700px) {
+ #family-view .overview-source-details > summary.sk-action.sk-action--disclosure {
+  min-height:44px;
+  padding:4px 8px 4px 0;
+ }
+}
