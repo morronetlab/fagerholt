@@ -585,13 +585,15 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  }
  assert.match(await demo.locator('#child-adventure').innerText(),/Nivå 12 · 1750 XP/);
  assert.equal(await demo.locator('#companion-launcher svg').getAttribute('data-idle-clip'),'birk-12');
- const portraitMotion=demo.locator('.companion-portrait .companion-idle-motion');
- await demo.locator('.companion-portrait svg[data-frame-playing=true]').waitFor();
+ // In room view the room avatar plays, not the separate portrait or sticky avatar.
+ const portraitMotion=demo.locator('.adventure-room-scene .companion-idle-motion');
+ await demo.locator('.adventure-room-scene svg[data-frame-playing=true]').waitFor();
+ assert.equal(await demo.locator('.companion-portrait img.companion-frame-image').getAttribute('src'),null);
  assert.equal(await portraitMotion.evaluate(el=>getComputedStyle(el).animationName),'none');
- assert.equal(await demo.locator('.companion-portrait img.companion-frame-image').getAttribute('src'),frameMotionPath('birk-12'));
+ assert.equal(await demo.locator('.adventure-room-scene img.companion-frame-image').getAttribute('src'),frameMotionPath('birk-12'));
  const motion=demo.locator('#companion-motion-toggle');await motion.click();assert.equal(await motion.getAttribute('aria-pressed'),'false');
  assert.equal(await portraitMotion.evaluate(el=>getComputedStyle(el).animationName),'none');
- assert.equal(await demo.locator('.companion-portrait img.companion-frame-image').getAttribute('src'),null);
+ assert.equal(await demo.locator('.adventure-room-scene img.companion-frame-image').getAttribute('src'),null);
  assert.equal(await xpPanel.locator('button:disabled').count(),3);
  await demo.locator('#companion-dialog-close').click();
  await demo.locator('[data-child-quiz-language="en"]').click();
