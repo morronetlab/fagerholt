@@ -59,3 +59,18 @@
 @keyframes quiz-cheer{0%,100%{transform:translateY(0)}45%{transform:translateY(-7px) rotate(-4deg)}}
 @media(max-width:350px){.child-quiz-avatar{flex-basis:68px;width:68px;height:68px}.child-quiz-bubble{padding:8px}}
 @media(prefers-reduced-motion:reduce){.child-quiz-companion .quiz-reaction{animation:none!important}}
+
+/* Q3: local audio controls, optional chimes and visual fallback. */
+.child-quiz-audio-settings{margin:12px 16px 0;border:1px solid var(--quiz-border);border-radius:12px;padding:0 12px;background:#fafcf9}
+.child-quiz-audio-settings summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:750;color:#365a4a;list-style:none}
+.child-quiz-audio-settings summary::after{content:'+';margin-left:auto;font-size:18px}
+.child-quiz-audio-settings[open] summary::after{content:'−'}
+.child-quiz-audio-settings>div{display:grid;gap:8px;padding:0 0 12px;font-size:13px;color:#365a4a}
+.child-quiz-audio-settings label{display:flex;align-items:center;gap:8px;min-height:36px}
+.child-quiz-audio-settings input{width:20px;height:20px;accent-color:var(--quiz-accent)}
+.child-quiz-audio-settings select{min-height:44px;border:1px solid var(--quiz-border);border-radius:10px;background:white;color:#25493e;padding:8px;font-size:16px}
+.child-quiz-audio-settings small{line-height:1.4}
+.child-quiz-audio-tools{display:flex;flex-wrap:wrap;gap:8px}
+.child-quiz-audio-tools button{min-height:44px;white-space:normal;max-width:100%}
+#child-quiz-audio-status{font-size:12px;color:#5c6d56;line-height:1.4;margin:6px 0}
+#child-quiz-audio-status:empty{display:none}

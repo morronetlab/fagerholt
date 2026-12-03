@@ -2,6 +2,7 @@
  * Reuses the ordinary Skoleuka quiz and practice engines, with no external AI.
  */
 import {quizItems,buildQuizRounds,isQuizAnswerCorrect,quizExpected} from '../shared/word-quiz-core.mjs';
+import {createWordSpeech,createQuizChimes,quizAudioSettings} from '../shared/word-quiz-audio.mjs';
 import {quizReaction,quizMessage} from './quiz-companion-core.mjs';
 import {characterArt} from './companion-art.mjs';
 import {figureFor,validFigure} from './companion-characters.mjs';
@@ -34,23 +35,38 @@ function paintCompanion(){
  if(reactionKey!==nextKey){card.dataset.reaction=kind;$('child-quiz-companion-message').textContent=quizMessage(kind,state.session.index);reactionKey=nextKey;const avatar=$('child-quiz-avatar');avatar.classList.remove('quiz-reaction');void avatar.offsetWidth;avatar.classList.add('quiz-reaction');}
  syncQuizMotion();
 }
+const AUDIO_KEY='skoleuka.child.quiz-audio.v1';
+let audioSettings=quizAudioSettings(),audioObserver=null,quizInView=false,audioGeneration=0;
+const chimes=createQuizChimes();
+const voice=createWordSpeech({onState:status=>{
+ const node=$('child-quiz-audio-status');if(!node)return;
+ node.textContent=status==='speaking'?'Spiller av ordet …':status==='unavailable'||status==='error'?'Opplesing er ikke tilgjengelig på denne enheten. Bruk «Se ordet» ved lytte- og hukommelsesoppgaver.':'';
+ if(status==='ended'&&state.session?.phase==='question'&&!peekTimer)$('child-quiz-answer').disabled=false;
+}});
+function stopQuizAudio(){audioGeneration++;voice.stop();chimes.stop();const node=$('child-quiz-audio-status');if(node)node.textContent='';}
+function saveAudioSettings(){try{storage().setItem(AUDIO_KEY,JSON.stringify(audioSettings));}catch{}}
+function paintAudioSettings(){
+ $('child-quiz-speech-enabled').checked=audioSettings.speech;$('child-quiz-speed').value=audioSettings.speed;$('child-quiz-speed').disabled=!audioSettings.speech;$('child-quiz-effects').checked=audioSettings.effects;
+ $('child-quiz-speak').hidden=!(state.session?.phase==='question'&&audioSettings.speech&&voice.supported());
+}
+function playChime(kind){const generation=audioGeneration;if(audioSettings.effects&&!document.hidden&&quizInView){void chimes.enable().then(ok=>{if(ok&&generation===audioGeneration&&audioSettings.effects&&quizInView&&state.session&&!document.hidden)chimes.play(kind);});}}
 const storage=()=>quizStorage??localStorage;
 const store=()=>{try{if(state.key&&state.session&&!state.mission)storage().setItem(state.key,JSON.stringify(state.session));}catch{}};
 const byRound=id=>state.rounds.find(round=>practiceRoundId(round)===id);
-function hidePeek(){if(peekTimer)clearTimeout(peekTimer);peekTimer=null;$('child-quiz-preview').hidden=true;$('child-quiz-peek').disabled=false;}
+function hidePeek(){if(peekTimer)clearTimeout(peekTimer);peekTimer=null;$('child-quiz-preview').hidden=true;$('child-quiz-peek').disabled=false;$('child-quiz-answer').disabled=false;}
 function getRound(){return state.session?byRound(state.session.queue[state.session.index]):null;}
 function questionFor(round){
  if(round.kind==='recognize')return 'Hva betyr «'+round.word+'» på norsk?';
  if(round.kind==='meaning')return 'Hva betyr «'+round.word+'» på norsk?';
  if(round.kind==='vowels')return 'Hvilke vokaler finnes i «'+round.word+'», i riktig rekkefølge?';
- if(round.kind==='listen')return 'Lytt til ordet «'+round.word+'» og skriv det slik det staves.';
- return 'Se ordet kort, skjul det og skriv det riktig.';
+ if(round.kind==='listen')return 'Hør ordet og skriv det slik det staves.';
+ return 'Se ordet kort eller hør ordet, og skriv det riktig.';
 }
 function paint(){
  const s=state.session,round=getRound(),game=$('child-quiz-game');
  game.hidden=!s;
  $('child-quiz-choose').hidden=Boolean(s);
- paintCompanion();
+ paintCompanion();paintAudioSettings();
  if(!s)return;
  const count=s.queue.length;
  const summary=practiceSummary(s,state.rounds),completed=s.answers.length,ended=s.phase==='done',answered=s.phase==='answered';
@@ -77,6 +93,7 @@ function paint(){
   (s.answers.at(-1)?.ok?'✅ Riktig! Bra jobbet!':'Prøv å huske: '+quizExpected(round)):
   ended?(state.mission?state.mission.claimed?'Quizoppdrag fullført!':state.mission.error||'Hent belønningen for øvingen din.':demoMode?'Økten gjelder bare denne demoen.':'Økten er lagret på denne enheten.'):'';
  if(round&&!answered&&!ended){
+  $('child-quiz-answer').disabled=['memory','listen'].includes(round.kind);
   $('child-quiz-answer').value='';
   $('child-quiz-answer').placeholder=round.kind==='vowels'?'Skriv vokalene':'Skriv ditt svar';
   if(round.kind==='recognize')$('child-quiz-options').innerHTML=(round.choices||[]).map((text,i)=>
@@ -90,19 +107,28 @@ function saveAnswer(value){
  const round=getRound();
  if(!round||state.session.phase!=='question'||!String(value).trim())return;
  if(state.mission&&state.session.index<state.session.baseCount)state.mission.answers.push(String(value).trim());
- state.session=practiceAnswer(state.session,isQuizAnswerCorrect(round,value));
- store();hidePeek();paint();
+ const correct=isQuizAnswerCorrect(round,value);
+ state.session=practiceAnswer(state.session,correct);
+ stopQuizAudio();store();hidePeek();paint();if(correct)playChime('correct');
 }
 export function initChildQuiz({storage:provided,demo=false,onComplete}={}){
  onMissionComplete=onComplete??(async()=>false);
  quizStorage=provided??null;demoMode=demo;
+ try{audioSettings=quizAudioSettings(JSON.parse(storage().getItem(AUDIO_KEY)||'null'));}catch{audioSettings=quizAudioSettings();}
+ paintAudioSettings();
+ $('child-quiz-speech-enabled').addEventListener('change',()=>{audioSettings.speech=$('child-quiz-speech-enabled').checked;stopQuizAudio();saveAudioSettings();paintAudioSettings();});
+ $('child-quiz-speed').addEventListener('change',()=>{audioSettings.speed=$('child-quiz-speed').value==='slow'?'slow':'normal';stopQuizAudio();saveAudioSettings();paintAudioSettings();});
+ $('child-quiz-effects').addEventListener('change',()=>{audioSettings.effects=$('child-quiz-effects').checked;saveAudioSettings();if(audioSettings.effects)void chimes.enable();else stopQuizAudio();});
+ $('child-quiz-speak').addEventListener('click',()=>{const round=getRound();if(!round||state.session.phase!=='question'||!audioSettings.speech)return;hidePeek();if(['listen','memory'].includes(round.kind))$('child-quiz-answer').disabled=true;voice.speak(round.word,round.language,audioSettings.speed);});
+ if(typeof IntersectionObserver==='function'){audioObserver=new IntersectionObserver(entries=>{quizInView=entries[0]?.isIntersecting===true;if(!quizInView)stopQuizAudio();});audioObserver.observe($('child-quiz-game'));}else quizInView=true;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopQuizAudio();});window.addEventListener('pagehide',stopQuizAudio);
  const card=$('child-quiz-companion');if(card&&typeof IntersectionObserver==='function'){new IntersectionObserver(entries=>{quizVisible=entries[0]?.isIntersecting===true;syncQuizMotion();}).observe(card);}else quizVisible=true;
  document.addEventListener('visibilitychange',syncQuizMotion);
  window.addEventListener('pagehide',()=>{quizVisible=false;syncQuizMotion();});
  $('child-quiz-choose').addEventListener('click',event=>{
   const button=event.target.closest('[data-child-quiz-language]');
   if(!button)return;
-  const lang=button.dataset.childQuizLanguage;state.mission=null;reactionKey='';
+  stopQuizAudio();hidePeek();const lang=button.dataset.childQuizLanguage;state.mission=null;reactionKey='';
   state.language=lang;
   state.rounds=buildQuizRounds(state.items,lang);
   const context=state.context;
@@ -113,7 +139,7 @@ export function initChildQuiz({storage:provided,demo=false,onComplete}={}){
   store();paint();
  });
  $('child-quiz-form').addEventListener('submit',event=>{
-  event.preventDefault();saveAnswer($('child-quiz-answer').value.trim());
+  event.preventDefault();if(!$('child-quiz-answer').disabled)saveAnswer($('child-quiz-answer').value.trim());
  });
  $('child-quiz-options').addEventListener('click',event=>{
   const button=event.target.closest('[data-child-quiz-choice]');
@@ -121,30 +147,31 @@ export function initChildQuiz({storage:provided,demo=false,onComplete}={}){
   saveAnswer(round.choices?.[Number(button.dataset.childQuizChoice)]||'');
  });
  $('child-quiz-next').addEventListener('click',async()=>{
+  stopQuizAudio();hidePeek();
   if(state.session?.phase==='done'&&state.mission&&!state.mission.claimed){
    const mission=state.mission;if(mission.busy)return;
    mission.busy=true;mission.error='';paint();
    try{mission.claimed=Boolean(await onMissionComplete({bonus:state.language,revision:mission.revision,answers:[...mission.answers],...state.context}));}
    catch{mission.claimed=false;}
-   finally{mission.busy=false;if(!mission.claimed)mission.error='Belønningen kunne ikke hentes. Prøv igjen.';else mission.answers=[];if(state.mission===mission)paint();}
+   finally{mission.busy=false;if(!mission.claimed)mission.error='Belønningen kunne ikke hentes. Prøv igjen.';else mission.answers=[];if(state.mission===mission){paint();if(mission.claimed)playChime('reward');}}
    return;
   }
   if(state.session?.phase==='done'){state.mission=null;state.key=practiceKey(state.context,state.language,state.items);state.session=newPractice(state.rounds);}
   else state.session=practiceNext(state.session);
-  store();paint();
+  store();paint();if(state.session?.phase==='done')playChime('done');
  });
  $('child-quiz-pause').addEventListener('click',()=>{
-  hidePeek();state.mission=null;state.session=null;paintCompanion();$('child-quiz-section').dataset.quizLanguage='';$('child-quiz-section').dataset.quizPhase='';$('child-quiz-game').hidden=true;
+  stopQuizAudio();hidePeek();state.mission=null;state.session=null;paintCompanion();$('child-quiz-section').dataset.quizLanguage='';$('child-quiz-section').dataset.quizPhase='';$('child-quiz-game').hidden=true;
   $('child-quiz-choose').hidden=false;
  });
  $('child-quiz-peek').addEventListener('click',()=>{
   const round=getRound();if(!round)return;
-  hidePeek();$('child-quiz-preview').textContent=round.word;
+  stopQuizAudio();hidePeek();$('child-quiz-preview').textContent=round.word;$('child-quiz-answer').disabled=true;
   $('child-quiz-preview').hidden=false;
   $('child-quiz-peek').disabled=true;
   peekTimer=setTimeout(()=>{
    $('child-quiz-preview').hidden=true;$('child-quiz-peek').disabled=false;
-   $('child-quiz-answer').focus();peekTimer=null;
+   $('child-quiz-answer').disabled=false;$('child-quiz-answer').focus();peekTimer=null;
   },4000);
  });
 }
@@ -152,7 +179,7 @@ export function renderChildQuiz(vocabulary,{child,school,grade,year,week}){
  const items=quizItems(vocabulary||[]);
  const key=JSON.stringify([child?.id,school,grade,year,week,items]);
  if(state.scopeKey===key)return;
- hidePeek();$('child-quiz-peek').disabled=false;
+ stopQuizAudio();hidePeek();$('child-quiz-peek').disabled=false;
  reactionKey='';
  state={items,vocabulary,rounds:[],session:null,language:'',key:'',scopeKey:key,
   context:{childId:child?.id,school,grade,year,week}};
@@ -173,7 +200,7 @@ export function renderChildQuiz(vocabulary,{child,school,grade,year,week}){
 /** Start the reward-bearing exercise in the existing quiz UI. Raw answers live only in memory. */
 export function startAdventureQuiz(language){
  const quiz=quizMission(state.vocabulary,language);if(!quiz)return false;
- hidePeek();$('child-quiz-peek').disabled=false;
+ stopQuizAudio();hidePeek();$('child-quiz-peek').disabled=false;
  reactionKey='';state.language=language;state.rounds=quiz.rounds;state.key='';
  state.session=newPractice(quiz.rounds);state.mission={revision:quiz.revision,answers:[],claimed:false,busy:false,error:''};
  paint();$('child-quiz-section').scrollIntoView({block:'start'});

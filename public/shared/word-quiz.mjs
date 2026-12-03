@@ -1,6 +1,7 @@
 /** Interactive word practice: comprehension first for English, active spelling for Norwegian. */
 import {quizItems,quizWords,buildQuizRounds,quizExpected,isQuizAnswerCorrect} from './word-quiz-core.mjs';
 export {quizItems,quizWords,buildQuizRounds,quizExpected,isQuizAnswerCorrect} from './word-quiz-core.mjs';
+import {createWordSpeech} from './word-quiz-audio.mjs';
 import {practiceRoundId,practiceKey,newPractice,restorePractice,practiceAnswer,practiceNext,practiceSummary} from './word-practice-core.mjs';
 function createQuizController(fixedLanguage,suffix){
 const $=id=>document.getElementById(id+suffix);
@@ -18,11 +19,12 @@ function summary(){const p=practiceSummary(session,allRounds);
 }
 function pause(){stopSound();$('word-quiz-play').hidden=true;$('word-quiz-home').hidden=false;
  $('vocabulary-list').hidden=false;summary();}
-const canSpeak=()=>typeof window!=='undefined'&&'speechSynthesis' in window&&typeof SpeechSynthesisUtterance==='function';
+const voice=createWordSpeech({onState:status=>{if(status==='unavailable'||status==='error')$('word-quiz-feedback').textContent='Lyden er ikke tilgjengelig her. Bruk «Se ordet kort» ved lytte- og hukommelsesoppgaver.';}});
+const canSpeak=voice.supported;
 function stopSound(){
  if(peekTimer){clearTimeout(peekTimer);peekTimer=null;}
  $('word-quiz-preview').hidden=true;
- if(canSpeak())window.speechSynthesis.cancel();
+ voice.stop();
 }
 function availableLanguage(lang){return items.some(x=>x.language===lang);}
 function chooseLanguage(lang){
@@ -61,21 +63,8 @@ function renderWordQuiz(vocabulary,context){
  chooseLanguage(fixedLanguage);
 }
 function speak(){
- if(!canSpeak())return;
  const round=rounds[index];if(!round)return;
- try{
-  const utterance=new SpeechSynthesisUtterance(round.word);
-  utterance.lang=round.language==='en'?'en-GB':'nb-NO';
-  utterance.rate=.85;
-  const voices=window.speechSynthesis.getVoices();
-  const preferred=voices.find(v=>v.lang.toLowerCase().startsWith(round.language==='en'?'en':'nb'));
-  if(preferred)utterance.voice=preferred;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
-  $('word-quiz-answer').disabled=false;
- }catch{
-  $('word-quiz-feedback').textContent='Lyden er ikke tilgjengelig her. Bruk «Se ordet kort» i stedet.';
- }
+ if(voice.speak(round.word,round.language))$('word-quiz-answer').disabled=false;
 }
 function peek(){
  const round=rounds[index];if(!round)return;
@@ -207,6 +196,8 @@ function finish(){
  $('word-quiz-pause').textContent='Tilbake til øvestudio';
 }
 function initWordQuiz(){
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)voice.stop();});
+ window.addEventListener('pagehide',()=>voice.stop());
  $('word-quiz-start').addEventListener('click',()=>{
   if(!session||session.phase==='done'){applySession(newPractice(allRounds,session?.weak||[]));persist();}
   if(rounds.length){$('vocabulary-list').hidden=true;showQuestion();}
