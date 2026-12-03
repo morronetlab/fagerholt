@@ -32,6 +32,8 @@ import {peekSchoolForecast,needsSchoolForecast,loadSchoolForecast} from './share
 import {buildTomorrowBriefing,selectBriefingDay} from './shared/tomorrow-briefing.mjs';
 import {initFamilyMobileUI} from './family-mobile.mjs';
 import {firstRunGuideState} from './shared/first-run-guide.mjs';
+import {calendarDateModel} from './shared/family-calendar-v3.mjs';
+import {calendarV3Markup,calendarDetailMarkup} from './shared/family-calendar-v3-html.mjs';
 import {familyAgendaMarkup,familyAgendaItemHtml} from './shared/family-week-agenda-html.mjs';
 import {routeFamilyOverview} from './shared/family-overview-routing.mjs';
 import {FAMILY_OVERVIEW_BATCH_MS,holdInitialHighlights,readCalendarCache,storeCalendarCache,cacheableCalendar,stableHighlightOrder,highlightIdentity} from './shared/family-overview-load.mjs';
@@ -113,6 +115,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  const priorityStates=new Map(),priorityTimers=new Map();
  let run=0,editing=null,gradeRun=0,lastPlanCheckAt=0,loadedWeekKey=null,showAllHighlights=false;
  let agendaChildId='',showWeekend=false,showAllTomorrow=false,lastTomorrowBriefing=null;
+ let calendarEntries=new Map(),calendarReturnFocus=null;
+ const calendarDetail=el('family-calendar-detail');
  let tomorrowDisplayedKey=null,importantDisplayedKey=null;
  // Do not publish an incomplete "tomorrow" list while the first PDF,
  // activity or municipal-calendar source is still being resolved.
@@ -672,9 +676,9 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   weekend.textContent=visible.weekendVisible?'Skjul helg':
    'Vis helg ('+visible.weekendCount+' hendelse'+(visible.weekendCount===1?'':'r')+')';
   mobileUI.refreshDays();
-  el('family-agenda-undated').hidden=!model.undated.length;
-  const importantUndated=model.undated.filter(item=>item.important).length;
-  el('family-agenda-undated-summary').textContent=model.undated.length+
+  el('family-agenda-undated').hidden=!dated.undated.length;
+  const importantUndated=dated.undated.filter(item=>item.important).length;
+  el('family-agenda-undated-summary').textContent=dated.undated.length+
    ' punkt uten bestemt dag · Vis'+
    (importantUndated?' · ⚠ '+importantUndated+' viktig'+(importantUndated===1?'':'e'):'');
   el('family-agenda-status').textContent=
@@ -1464,7 +1468,16 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  el('family-agenda-weekend-toggle').addEventListener('click',()=>{
   showWeekend=!showWeekend;render();
  });
- for(const id of ['family-agenda-days','family-agenda-undated']){
+ el('family-calendar-detail-close').addEventListener('click',()=>calendarDetail.close());
+ calendarDetail.addEventListener('close',()=>{if(calendarReturnFocus?.isConnected)calendarReturnFocus.focus({preventScroll:true});calendarReturnFocus=null;});
+ calendarDetail.addEventListener('click',event=>{
+  if(event.target===calendarDetail){const r=calendarDetail.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)calendarDetail.close();return;}
+  const edit=event.target.closest('[data-family-agenda-edit]');
+  if(edit){calendarDetail.close();mobileUI.selectView('activities');activityUI.editActivity(edit.dataset.familyAgendaEdit);return;}
+  const child=event.target.closest('[data-calendar-child]');
+  if(child){const p=byId(child.dataset.calendarChild);if(p){calendarDetail.close();openChildProfile(p);}}
+ });
+ for(const id of ['family-agenda-days','family-agenda-undated','family-calendar-upcoming-list']){
   el(id).addEventListener('click',event=>{
    const details=event.target.closest('[data-family-agenda-details]');
    if(details){
