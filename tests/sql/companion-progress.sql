@@ -237,13 +237,34 @@ begin
  if (select count(*) from public.child_room_items where child_id=c and item_id like '2026-w52-%')<>2 then raise exception 'Ordinary rewards lost';end if;
 end;$$;
 reset role;
+\ir ../../supabase/child_room_layout_v2.sql
+do $begin
+ if has_table_privilege('anon','public.child_room_layouts','SELECT') or has_table_privilege('authenticated','public.child_room_layouts','UPDATE') or has_function_privilege('authenticated','public.save_child_room_layout(uuid,uuid,uuid,text,integer,jsonb)','EXECUTE') then raise exception 'Unexpected layout grant';end if;
+end;$;
+set role service_role;
+do $
+declare c uuid:='00000000-0000-4000-8000-000000000001'; f uuid:='00000000-0000-4000-8000-000000000010'; d uuid:='00000000-0000-4000-8000-000000000003'; other uuid:='00000000-0000-4000-8000-000000000002'; result jsonb;
+ objects jsonb:='[{"id":"2026-w49-a","x":20,"y":30,"size":100,"z":1},{"id":"2026-w49-b","x":70,"y":70,"size":100,"z":2}]';
+begin
+ result:=public.save_child_room_layout(c,f,d,'birk',0,objects);
+ if (result->>'revision')::int<>1 then raise exception 'Revision wrong';end if;
+ perform public.save_child_room_layout(c,f,d,'luna',0,'[]');
+ if (select objects from public.child_room_layouts where child_id=c and theme='birk')<>objects then raise exception 'Theme layout changed';end if;
+ begin perform public.save_child_room_layout(c,f,d,'birk',0,'[]');raise exception 'Stale revision accepted' using errcode='P9999';exception when sqlstate 'P0001' then null;end;
+ begin perform public.save_child_room_layout(other,f,d,'birk',0,'[]');raise exception 'Cross child layout' using errcode='P9999';exception when sqlstate 'P0001' then null;end;
+ begin perform public.save_child_room_layout(c,f,d,'birk',1,'[{"id":"not-owned","x":50,"y":50,"size":100,"z":1}]');raise exception 'Unowned layout object' using errcode='P9999';exception when sqlstate 'P0001' then null;end;
+ begin perform public.save_child_room_layout(c,f,d,'birk',1,'[{"id":"2026-w49-a","x":999,"y":50,"size":100,"z":1}]');raise exception 'Unbounded layout' using errcode='P9999';exception when sqlstate 'P0001' then null;end;
+end;$;
+reset role;
 delete from public.children where id='00000000-0000-4000-8000-000000000002';
 delete from public.children where id='00000000-0000-4000-8000-000000000001';
 do $$begin
  if exists(select 1 from public.child_reward_events) or exists(select 1 from public.child_companion_profiles) then raise exception 'Deletion cascade failed';end if;
 end;$$;
 
-do $$begin if exists(select 1 from public.child_room_items) then raise exception 'Room deletion cascade failed';end if;end;$$;
+do $begin if exists(select 1 from public.child_room_layouts) then raise exception 'Layout deletion cascade failed';end if;end;$;
+
+do $begin if exists(select 1 from public.child_room_items) then raise exception 'Room deletion cascade failed';end if;end;$$;
 
 do $$begin if exists(select 1 from public.child_room_returns) then raise exception 'Return cascade failed';end if;end;$$;
 
