@@ -11,7 +11,7 @@ export function calendarColor(id){
 export function calendarDateModel(model,calendar){
  const days=model.days.map(d=>({...d,items:[]})),byDate=new Map(days.map(d=>[d.date,d]));
  const undated=[],upcoming=[],seen=new Set();
- for(const item of [...model.days.flatMap(d=>d.items),...model.undated]){
+ for(const item of [...model.days.flatMap(d=>d.items),...model.undated,...(model.upcoming||[])]){
   let date=item.date||null;
   if(item.kind==='school'){
    const explicit=overviewExplicitDate(item.title,calendar);
@@ -24,7 +24,7 @@ export function calendarDateModel(model,calendar){
   else if(date)upcoming.push(entry);
   else undated.push(entry);
  }
- const order=(a,b)=>(a.time||'').localeCompare(b.time||'')||String(a.title).localeCompare(String(b.title),'nb-NO');
+ const order=(a,b)=>Number(b.kind==='municipal')-Number(a.kind==='municipal')||Number(Boolean(b.important))-Number(Boolean(a.important))||(a.time||'').localeCompare(b.time||'')||String(a.title).localeCompare(String(b.title),'nb-NO');
  for(const day of days)day.items.sort(order);
  upcoming.sort((a,b)=>a.date.localeCompare(b.date)||order(a,b));
  return {...model,days,undated,upcoming,count:days.reduce((n,d)=>n+d.items.length,undated.length+upcoming.length)};
