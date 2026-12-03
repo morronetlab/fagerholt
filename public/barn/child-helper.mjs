@@ -81,7 +81,8 @@ export function initChildHelper({demo=false}={}){
   }
   if(!Object.hasOwn(choices,choice)||turns>=MAX_TURNS||(!turns&&!['hint','explain'].includes(choice)))return;
   const mode=choice==='explain'||choice==='simpler'?'explain':'hint';
-  const payload={...active,mode,...(turns?{followup:{choice,step:turns+1,previous:previous.slice(0,600)}}:{})};
+  // Explicit request allowlist: evolution level and other voice metadata stay on-device.
+  const payload={text:active.text,subject:active.subject,grade:active.grade,...(active.figure?{figure:active.figure}:{}),mode,...(turns?{followup:{choice,step:turns+1,previous:previous.slice(0,600)}}:{})};
   const ctrl=controller=new AbortController();controls(true);state('thinking');
   $('child-helper-status').textContent='Finner en god forklaring …';
   try{
