@@ -1264,7 +1264,14 @@ test('B2.8 compact home, whole-week homework, exact progress and viewport-fixed 
   assert.equal(await slot.boundingBox(),null,'No overlay container');
   assert.equal(await launcher.evaluate(el=>getComputedStyle(el).position),'fixed');
   assert.ok(await page.locator('#child-view-learn').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.equal(await launcher.getAttribute('data-launcher-mode'),'welcome');
+  assert.equal(await launcher.locator('.companion-welcome-copy').isVisible(),false);
+  assert.equal(await launcher.locator('.companion-welcome-arrow').isVisible(),false);
+  assert.equal(await launcher.locator('.companion-welcome-art').isVisible(),true);
   const before=await launcher.boundingBox();
+  assert.ok(before.width>=44&&before.width<=74&&Math.abs(before.width-before.height)<1,'Compact square egg launcher');
+  assert.ok(await launcher.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1),'No text or artwork overflow');
+  assert.match(await launcher.getAttribute('aria-label'),/Velg skolekompisen din/);
   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
   const after=await launcher.boundingBox();
   assert.ok(Math.abs(before.x-after.x)<2&&Math.abs(before.y-after.y)<2,'Avatar does not move on scroll');
@@ -1295,8 +1302,30 @@ test('B2.8 compact home, whole-week homework, exact progress and viewport-fixed 
  assert.equal(page.url(),originalUrl);
  await page.locator('#companion-dialog-close').click();
  assert.equal(await hero.isVisible(),true);
- await navigate(page,'week');await launcher.click();
+ await navigate(page,'week');
+ assert.equal(await launcher.getAttribute('data-launcher-mode'),'avatar');
+ assert.equal(await launcher.locator('.companion-welcome-art').count(),0);
+ await launcher.click();
  assert.equal(await dialog.evaluate(el=>el.matches(':modal')),true);
+ await page.locator('#companion-dialog-close').click();
+ assert.equal(await page.locator('#child-view-week').isVisible(),true);
+ assert.deepEqual(errors,[]);
+});
+
+test('Unselected companion opens onboarding from compact week launcher on mobile',async t=>{
+ const {page,errors}=await open(t,'?pair='+pair);
+ const launcher=page.locator('#companion-launcher');
+ await launcher.waitFor();
+ assert.equal(await launcher.locator('.companion-welcome-copy').isVisible(),true);
+ for(const width of [320,390,768,1024]){
+  await page.setViewportSize({width,height:790});
+  assert.ok(await launcher.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1),'Home welcome text fits');
+ }
+ await page.setViewportSize({width:390,height:790});
+ await navigate(page,'week');
+ await launcher.click();
+ await page.locator('#companion-dialog [data-adventure-onboard]').first().waitFor();
+ assert.equal(await page.locator('#companion-dialog').evaluate(el=>el.matches(':modal')),true);
  await page.locator('#companion-dialog-close').click();
  assert.equal(await page.locator('#child-view-week').isVisible(),true);
  assert.deepEqual(errors,[]);
