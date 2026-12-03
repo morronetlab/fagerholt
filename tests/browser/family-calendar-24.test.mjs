@@ -65,7 +65,7 @@ for(const width of [320,390,1280]){
    const page=await ctx.newPage();
    await page.goto(server.baseURL+'/',{waitUntil:'domcontentloaded'});
    const links=await page.locator('link[rel="stylesheet"]').evaluateAll(els=>els.map(el=>el.href));
-   await page.setContent('<html><head><meta name="viewport" content="width=device-width,initial-scale=1">'+links.map(url=>'<link rel="stylesheet" href="'+url+'">').join('')+'</head><body class="family-dashboard-active"><main id="family-view" data-family-mobile-view="calendar" style="display:block"><section class="family-agenda"><div id="family-agenda-days" class="family-agenda-days calendar-v3-grid" data-weekend="false"></div></section></main></body></html>',{waitUntil:'load'});
+   await page.setContent('<html><head><meta name="viewport" content="width=device-width,initial-scale=1">'+links.map(url=>'<link rel="stylesheet" href="'+url+'">').join('')+'</head><body class="family-dashboard-active"><main id="family-view" data-family-mobile-view="calendar" style="display:block"><section class="family-agenda"><div id="family-agenda-days" class="family-agenda-days calendar-v3-grid" data-weekend="false"></div><details id="family-agenda-undated" class="family-agenda-undated"><summary class="sk-action sk-action--disclosure" id="family-agenda-undated-summary">4 punkt uten bestemt dag · Vis</summary><div id="family-agenda-undated-list" class="family-agenda-undated-list"><article>En beskjed uten bestemt dag</article></div></details></section></main></body></html>',{waitUntil:'load'});
    await page.evaluate(async width=>{
     const {calendarV3Markup}=await import('/shared/family-calendar-v3-html.mjs');
     const days=['Mandag','Tirsdag','Onsdag','Torsdag','Fredag'].map((weekday,i)=>({weekday,date:'2026-12-0'+(i+1),title:weekday,items:[
@@ -84,6 +84,31 @@ for(const width of [320,390,1280]){
    assert.ok(result.scroll<=result.viewport+2,JSON.stringify(result));
    if(width<=700){assert.equal(result.days,1);assert.ok(result.height>=44);}
    else{assert.equal(result.days,5);assert.ok(Math.max(...result.laneY)-Math.min(...result.laneY)<2,'Desktop lanes must align');}
+   const disclosure=page.locator('#family-agenda-undated');
+   const summary=page.locator('#family-agenda-undated-summary');
+   const list=page.locator('#family-agenda-undated-list');
+   assert.equal(await list.isVisible(),false);
+   for(const opened of [false,true]){
+    const geometry=await disclosure.evaluate(el=>{
+     const s=el.querySelector('summary'),a=el.getBoundingClientRect(),b=s.getBoundingClientRect();
+     const style=getComputedStyle(el),ss=getComputedStyle(s);
+     return {open:el.open,left:b.left-a.left,right:a.right-b.right,
+      border:parseFloat(style.borderLeftWidth)+parseFloat(style.borderRightWidth),
+      padding:parseFloat(style.paddingLeft)+parseFloat(style.paddingRight),
+      summaryBorder:parseFloat(ss.borderLeftWidth),height:b.height};
+    });
+    assert.equal(geometry.open,opened);
+    assert.equal(geometry.border,0);
+    assert.equal(geometry.padding,0);
+    assert.ok(Math.abs(geometry.left)<1&&Math.abs(geometry.right)<1,JSON.stringify(geometry));
+    assert.ok(geometry.summaryBorder>0&&geometry.height>=44,JSON.stringify(geometry));
+    if(!opened)await summary.click();
+   }
+   assert.equal(await list.isVisible(),true);
+   await summary.click();
+   assert.equal(await list.isVisible(),false);
+   await disclosure.evaluate(el=>el.hidden=true);
+   assert.equal(await disclosure.isVisible(),false);
   }finally{await ctx.close();}
  });
 }
