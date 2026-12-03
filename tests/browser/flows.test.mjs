@@ -279,7 +279,8 @@ async function toggleFamilyCalendarWeekend(page){
 }
 async function expandFirstFamilyActivity(page){
  const activity=page.locator('#family-agenda-days .family-agenda-item.kind-family').first();
- await activity.locator('[data-family-agenda-details]').click();
+ await activity.locator('[data-calendar-entry]').click();
+ await page.locator('#family-calendar-detail[open]').waitFor({state:'visible'});
 }
 async function addFamilyChild(page,name,grade='2'){
  const mobile=await page.evaluate(()=>window.matchMedia('(max-width:700px)').matches);
@@ -428,12 +429,17 @@ test('Morning overview shows today, not tomorrow, and opens the correct calendar
  });
  await enterFamily(page);
  await addFamilyChild(page,'Ailin');
- await page.locator('#family-tomorrow-brief-items').getByText('Vannflaske onsdag').waitFor();
+ await page.locator('#family-tomorrow-brief-items .tomorrow-item-content').first().waitFor();
+ // A+B.5 includes today's dated homework. Expand the compact preview to check every item.
+ const more=page.locator('#family-tomorrow-brief-more');
+ if(await more.isVisible())await more.click();
+ await page.locator('#family-tomorrow-brief-items').getByText('Pakk: Vannflaske onsdag',{exact:true}).waitFor();
  assert.equal(await page.locator('#family-tomorrow-brief-title').innerText(),'Hva skjer i dag?');
  assert.match(await page.locator('#family-tomorrow-brief-date').innerText(),/onsdag 28. oktober/i);
  assert.match(await page.locator('#family-tomorrow-brief-items').innerText(),/Vannflaske onsdag/);
- assert.doesNotMatch(await page.locator('#family-tomorrow-brief-items').innerText(),/Les onsdag|Les torsdag/);
- assert.equal(await page.locator('#family-tomorrow-brief-items .kind-homework').count(),0);
+ assert.doesNotMatch(await page.locator('#family-tomorrow-brief-items').innerText(),/Les torsdag/);
+ assert.match(await page.locator('#family-tomorrow-brief-items').innerText(),/Les onsdag/);
+ assert.equal(await page.locator('#family-tomorrow-brief-items .kind-homework').count(),1);
  await page.locator('#family-tomorrow-brief-calendar').click();
  assert.equal(await page.locator('#family-agenda-days .family-agenda-day:visible').getAttribute('data-date'),'2026-10-28');
  assert.deepEqual(errors,[]);
@@ -742,12 +748,18 @@ test('320px calendar shows five dates without scrolling and retains source detai
   'Overflow button must fit in its own fixed-width column without overlapping Friday');
  assert.ok(bounds.dates.every(d=>/^[0-9]{1,2}$/.test(d)),'Dates must be visible');
  const card=page.locator('#family-agenda-days .family-agenda-item:visible').first();
- assert.equal(await card.locator('.family-agenda-item-more').isVisible(),false);
- assert.equal(await card.locator('.family-agenda-compact-icon').isVisible(),true);
- assert.equal(await card.locator('.family-agenda-expand').isVisible(),true);
- await card.locator('.family-agenda-expand').click();
- assert.equal(await card.locator('.family-agenda-item-more').isVisible(),true);
- assert.equal(await card.locator('.family-agenda-expand').getAttribute('aria-expanded'),'true');
+ const open=card.locator('[data-calendar-entry]');
+ assert.equal(await page.locator('#family-calendar-detail').isVisible(),false);
+ assert.equal(await open.isVisible(),true);
+ assert.equal(await open.getAttribute('aria-haspopup'),'dialog');
+ const title=await open.locator('strong').innerText();
+ await open.click();
+ await page.locator('#family-calendar-detail[open]').waitFor({state:'visible'});
+ assert.ok((await page.locator('#family-calendar-detail-body').innerText()).includes(title.replace(/ …$/u,'')));
+ assert.ok(await page.locator('#family-calendar-detail-body a[href*="minskole.no"]').isVisible());
+ await page.keyboard.press('Escape');
+ await page.locator('#family-calendar-detail').waitFor({state:'hidden'});
+ assert.equal(await open.evaluate(el=>document.activeElement===el),true);
  assert.deepEqual(errors,[]);
 });
 test('Desktop family tabs show each section and preserve child actions',async t=>{
@@ -2096,7 +2108,10 @@ test('Family calendar displays four typed sources, verified homework, optional w
  assert.equal(await page.locator('#family-agenda-weekend-toggle').getAttribute('aria-expanded'),'true');
  await toggleFamilyCalendarWeekend(page);
  assert.equal(await page.locator('.family-agenda-day').count(),5);
- assert.equal(await page.locator('#family-agenda-days a[href*="minskole.no"]').count()>0,true);
+ assert.equal(await page.locator('#family-agenda-days a[href*="minskole.no"]').count(),0);
+ await page.locator('#family-agenda-days .kind-school [data-calendar-entry]').first().click();
+ assert.equal(await page.locator('#family-calendar-detail-body a[href*="minskole.no"]').isVisible(),true);
+ await page.locator('#family-calendar-detail-close').click();
  assert.equal(await page.locator('#family-agenda-undated').evaluate(el=>el.open),false);
  await page.locator('#family-agenda-undated > summary').click();
  await page.locator('#family-agenda-undated').getByText('Husk informasjonsskriv fra skolen').first().waitFor();
@@ -2141,7 +2156,7 @@ test('Editing a family event in the combined week immediately updates the timeli
  await setFamilyCalendarWholeWeek(page);
  await page.locator('#family-agenda-days .family-agenda-item.kind-family').first().waitFor({state:'visible'});
  await expandFirstFamilyActivity(page);
- await page.locator('#family-agenda-days [data-family-agenda-edit]').first().click();
+ await page.locator('#family-calendar-detail [data-family-agenda-edit]').first().click();
  assert.equal(await page.locator('#family-activity-section').isVisible(),true);
  await page.locator('#family-activity-name').fill('Fotball – ny tid');
  await page.locator('#family-activity-start').fill('18:00');
@@ -2179,9 +2194,10 @@ test('Skoleuka 2.2 mobile hierarchy makes children and critical notices prominen
   ]
  }));
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#family-important-cards').getByText(/Planleggingsdag/).waitFor({state:'visible'});
- await page.locator('#family-mobile-important-more').click();
- await page.locator('#family-important-cards').getByText(/Vaksinasjon/).waitFor({state:'visible'});
+ await page.locator('#family-important-cards strong').filter({hasText:/Planleggingsdag/}).waitFor({state:'visible'});
+ const more=page.locator('#family-mobile-important-more');
+ if(await more.isVisible())await more.click();
+ await page.locator('#family-important-cards strong').filter({hasText:/Vaksinasjon/}).waitFor({state:'visible'});
  const snapshot=await page.evaluate(()=>{
   const top=id=>document.querySelector(id).getBoundingClientRect().top;
   return {people:top('#family-children'),alerts:top('.family-important'),
@@ -2200,7 +2216,9 @@ test('Skoleuka 2.2 mobile hierarchy makes children and critical notices prominen
  assert.equal(snapshot.undated,false);
  assert.equal(await page.locator('#family-cards .family-mobile-progress-track:visible, #family-cards .family-child-progress:visible').count(),1);
  assert.equal(await page.locator('#family-cards [data-family-compact-open]:visible, #family-cards [data-family-open]:visible').first().isVisible(),true);
- assert.equal(await page.locator('#family-important-cards a[href*="minskole.no"]').count()>0,true);
+ const vaccine=page.locator('#family-important-cards .family-important-summary').filter({has:page.locator('strong').filter({hasText:/Vaksinasjon/})});
+ await vaccine.locator('summary').click();
+ assert.equal(await vaccine.locator('a[href*="minskole.no"]').isVisible(),true);
  assert.match(await page.locator('#family-agenda-undated-summary').innerText(),/viktig/);
  await page.locator('[data-family-mobile-tab="calendar"]').click();
  await page.locator('#family-agenda-undated>summary').click();
@@ -2236,7 +2254,7 @@ test('2.2 family administration is minimized and opens the correct editor from c
  await page.locator('#family-activity-list').getByText('Korpsøvelse').waitFor({state:'visible'});
  await page.locator('[data-family-mobile-tab="calendar"]').click();
  await expandFirstFamilyActivity(page);
- await page.locator('#family-agenda-days [data-family-agenda-edit]').click();
+ await page.locator('#family-calendar-detail [data-family-agenda-edit]').click();
  assert.equal(await page.locator('#family-activity-manage').evaluate(el=>el.open),false);
  assert.equal(await page.locator('#family-activity-form').isVisible(),true);
  await page.locator('#family-activity-name').fill('Korps – ny øving');
