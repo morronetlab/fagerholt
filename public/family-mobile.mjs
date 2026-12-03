@@ -11,7 +11,7 @@ const stored=()=>{try{return JSON.parse(sessionStorage.getItem(KEY)||'null');}ca
 export function initFamilyMobileUI(){
  const previous=stored();
  let view=VIEWS.has(previous?.view)?previous.view:'overview';
- let kind=['all','homework','family'].includes(previous?.kind)?previous.kind:'all';
+ let kind=['all','school','homework','family'].includes(previous?.kind)?previous.kind:'all';
  let day=previous?.day==='all'||previous?.day==='today'||/^[0-6]$/.test(String(previous?.day))?
   String(previous.day):'today';
  const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({view,day,kind}));}catch{}};
@@ -52,11 +52,11 @@ export function initFamilyMobileUI(){
    button.setAttribute('aria-pressed',String(button.dataset.familyKind===kind));
   const list=days();
   for(const item of document.querySelectorAll('#family-agenda-days .family-agenda-item')){
-   const visible=kind==='all'||item.classList.contains('kind-'+kind);
+   const visible=kind==='all'||item.classList.contains('kind-'+kind)||kind==='school'&&item.classList.contains('kind-municipal');
    item.classList.toggle('family-mobile-kind-hidden',!visible);
   }
   const visibleCount=dayEl=>[...dayEl.querySelectorAll('.family-agenda-item')].filter(item=>
-   kind==='all'||item.classList.contains('kind-'+kind)).reduce((n,item)=>n+(Number(item.dataset.calendarCount)||1),0);
+   kind==='all'||item.classList.contains('kind-'+kind)||kind==='school'&&item.classList.contains('kind-municipal')).reduce((n,item)=>n+(Number(item.dataset.calendarCount)||1),0);
   if(!list.length)return;
   const current=list.findIndex(el=>el.classList.contains('today'));
   const chosen=day==='all'?-1:day==='today'?
@@ -68,7 +68,7 @@ export function initFamilyMobileUI(){
    const heading=el.querySelector('h3')?.textContent||'';
    const date=el.dataset.date?.slice(-2).replace(/^0/,'')||heading.match(/\b(\d{1,2})\b/)?.[1]||'–';
    const count=visibleCount(el);
-   return '<button type="button" class="family-mobile-day-tile" data-family-mobile-day="'+index+
+   return '<button type="button" class="family-mobile-day-tile sk-action sk-action--choice" data-family-mobile-day="'+index+
     '" aria-pressed="'+String(select===String(index))+
     '" aria-label="'+SHORT_DAYS[index]+' '+date+', '+count+' hendelser">'+
     '<span class="family-mobile-day-name">'+SHORT_DAYS[index]+'</span>'+
