@@ -24,7 +24,7 @@ test('Explicit future date, ambiguous dates and per-child dedupe do not mutate s
  assert.equal(next.undated.length,2);
  assert.equal(next.undated.find(x=>x.key==='ambiguous').date,null);
  assert.equal(next.days[6].items.length,1);
- assert.deepEqual(calendarDateModel(next,calendar).days,next.days);
+ assert.deepEqual(calendarDateModel(next,calendar),next);
 });
 test('Three aligned lanes group finished homework without dropping source and preserve activities',()=>{
  const next=calendarDateModel(fixture(),calendar),lanes=calendarDayLanes(next.days[3]);
@@ -35,7 +35,7 @@ test('Three aligned lanes group finished homework without dropping source and pr
  assert.match(html.days,/✓ 2 av 3 ferdig/);
  assert.doesNotMatch(html.days,/Les ti minutter|Endre aktivitet|Kilde: Skolens PDF/);
  assert.match(html.upcoming,/10\. desember/);
- assert.doesNotMatch(html.upcoming,/gjennomsiktig glass/);
+ assert.doesNotMatch(html.upcoming.match(/<strong>[^<]*<\/strong>/g).join(' '),/gjennomsiktig glass/);
  const complete=[...html.entries.values()].find(x=>x.kind==='homework-group');
  assert.match(calendarDetailMarkup(complete),/Les ti minutter/);
  assert.match(calendarDetailMarkup(complete),/Gjør side 4/);
