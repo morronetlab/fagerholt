@@ -650,8 +650,11 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await navigate(demo,'quiz'); await demo.locator('#child-quiz-pause').click();
  assert.equal(await quizPartner.isVisible(),false);
  assert.equal(await quizPartner.locator('img.companion-frame-image').getAttribute('src'),null);
- await demo.locator('#companion-launcher').click();
- await demo.locator('#child-adventure').getByRole('button',{name:'Rommet mitt'}).click();
+ // B2 intentionally has no sticky launcher anywhere in Øving, even after pause.
+ assert.equal(await demo.locator('#companion-launcher').isVisible(),false);
+ await navigate(demo,'home');
+ await demo.locator('#child-home-dashboard [data-buddy-section="room"]').click();
+ await demo.locator('#companion-dialog').waitFor({state:'visible'});
  assert.equal(await demo.locator('[data-adventure-accessory="leaf"]').isDisabled(),false);
  await demo.locator('[data-adventure-accessory="leaf"]').click();
  assert.equal(await demo.locator('[data-adventure-figure]').count(),0);
