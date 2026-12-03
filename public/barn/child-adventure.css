@@ -411,4 +411,4 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 .room-inventory .room-filters button{flex:none}
 @media(max-width:350px){.room-inventory .room-inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* The room itself is the hero in room view; XP remains visible above it. */
-#child-adventure .adventure-card:has(.adventure-room)>.adventure-header,#child-adventure .adventure-card:has(.adventure-room)>.adventure-meter{display:none}
+#child-adventure .adventure-card:has(.room-inventory)>.adventure-header,#child-adventure .adventure-card:has(.room-inventory)>.adventure-meter{display:none}
