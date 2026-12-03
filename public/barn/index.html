@@ -55,11 +55,11 @@
   <section id="child-view-home" data-child-view="home" aria-labelledby="child-home-heading"><div id="child-home-dashboard"></div><div id="child-school-weather" hidden></div></section>
   
   <span id="companion-feedback-live" class="companion-feedback-live" role="status" aria-live="polite" aria-atomic="true"></span>
-  <section id="child-view-buddy" data-child-view="buddy" hidden aria-label="Skolekompisen"><dialog id="companion-dialog" class="companion-dialog" aria-labelledby="companion-dialog-title">
+  <section id="child-view-buddy" data-child-view="buddy" hidden aria-label="Skolekompisen"><h2 class="child-view-title" tabindex="-1">Min skolekompis</h2></section><dialog id="companion-dialog" class="companion-dialog" aria-labelledby="companion-dialog-title">
    <header class="companion-dialog-bar"><h2 id="companion-dialog-title">Skolekompisen</h2><button id="companion-motion-toggle" class="sk-action sk-action--utility" type="button" aria-label="Animasjon på sticky-avataren" aria-pressed="true" hidden>Animasjon: på</button><button id="companion-dialog-close" type="button" class="companion-dialog-close sk-action sk-action--close" aria-label="Lukk Skolekompisen" autofocus>✕</button></header>
    <p id="companion-feedback-dialog" class="companion-feedback-dialog" role="status" aria-live="polite" hidden></p>
    <section id="child-adventure" aria-label="Skolekompisen og Lekseeventyret"></section>
-  </dialog></section>
+  </dialog>
   <section id="child-view-week" data-child-view="week" hidden aria-label="Ukeplan"><h2 class="child-view-title" tabindex="-1">Min uke</h2><nav id="child-days" class="child-days" aria-label="Velg skoledag"></nav>
   <div class="child-type-key" aria-label="Typer innlegg i ukeplanen">
    <span class="content-type-label content-kind-homework">📚 Lekse</span>
@@ -94,7 +94,7 @@
   <section id="child-view-quiz" data-child-view="quiz" hidden aria-label="Øvestudio"><h2 class="child-view-title" tabindex="-1">Øvestudio</h2><p id="child-quiz-no-words" class="child-empty" hidden>Ingen øveord registrert i ukeplanen akkurat nå.</p><section class="child-panel child-quiz-panel" id="child-quiz-section" hidden aria-labelledby="child-quiz-title">
    <div class="child-quiz-hero"><div><p class="child-quiz-kicker">DITT ØVESTUDIO</p><h2 id="child-quiz-title">Ordøving og quiz</h2><p class="child-quiz-intro">Små steg, store ord. Øv på ukas gloser og norske ord i ditt eget tempo.</p></div><span class="child-quiz-hero-art" aria-hidden="true"><span>Aa</span><i>✦</i><b>★</b></span></div>
    <div id="child-quiz-choose" class="child-quiz-choose"></div>
-   <details class="child-quiz-audio-settings"><summary class="sk-action sk-action--disclosure">Lydinnstillinger</summary><div><label><input type="checkbox" id="child-quiz-speech-enabled" checked> Opplesing av ord</label><label for="child-quiz-speed">Hastighet</label><select id="child-quiz-speed"><option value="normal">Normal</option><option value="slow">Sakte</option></select><label><input type="checkbox" id="child-quiz-avatar-auto"> Les opp avatarens reaksjoner automatisk</label><label><input type="checkbox" id="child-quiz-effects"> Lydeffekter</label><small>Ord leses opp på forespørsel. Automatiske reaksjoner er valgfrie. Lyd spilles lokalt på enheten.</small></div></details>
+   <span id="child-quiz-audio-anchor" hidden></span><details class="child-quiz-audio-settings"><summary class="sk-action sk-action--disclosure">Lydinnstillinger</summary><div><label><input type="checkbox" id="child-quiz-speech-enabled" checked> Opplesing av ord</label><label for="child-quiz-speed">Hastighet</label><select id="child-quiz-speed"><option value="normal">Normal</option><option value="slow">Sakte</option></select><label><input type="checkbox" id="child-quiz-avatar-auto"> Les opp avatarens reaksjoner automatisk</label><label><input type="checkbox" id="child-quiz-effects"> Lydeffekter</label><small>Ord leses opp på forespørsel. Automatiske reaksjoner er valgfrie. Lyd spilles lokalt på enheten.</small></div></details>
    <div id="child-quiz-game" hidden>
     <div class="child-quiz-stats" aria-label="Fremdrift"><div><strong id="child-quiz-stat-correct">0</strong><small>Riktige svar</small></div><div><strong id="child-quiz-stat-progress">0 / 0</strong><small>Gjennomgått</small></div><div><strong id="child-quiz-stat-weak">0</strong><small>Øv litt mer</small></div></div>
     <p id="child-quiz-progress" class="child-check-progress" aria-live="polite"></p>
