@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="/barn/content-categories.css">
 <link rel="stylesheet" href="/brand/skoleuka-brand.css">
 <link rel="stylesheet" href="/barn/child-quiz-studio.css">
+<link rel="stylesheet" href="/barn/child-app-v4.css">
 <link rel="stylesheet" href="/action-system.css">
 <title>Min Skoleuka – ukeplanen min</title>
 </head>
@@ -39,26 +40,27 @@
   <p class="child-small">Du trenger ingen e-postadresse eller passord. QR-koden fungerer bare én gang og utløper etter 10 minutter.</p>
  </section>
  <section id="child-ready" hidden>
-  <div class="child-hero">
-   <div><p class="eyebrow">UKEPLANEN MIN <span id="child-grade"></span></p>
+  <div class="child-app-layout"><nav id="child-app-nav" class="child-app-nav" aria-label="Hovedmeny"><button type="button" data-child-route="home" class="sk-action sk-action--choice" aria-current="page"><span class="child-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></svg></span><span>Hjem</span></button><button type="button" data-child-route="week" class="sk-action sk-action--choice" ><span class="child-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span>Ukeplan</span></button><button type="button" data-child-route="learn" class="sk-action sk-action--choice" ><span class="child-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l4-1L20 6l-4-4L4 14zM14 4l4 4M4 19l-1 3 3-1"/></svg></span><span>Lekser</span></button><button type="button" data-child-route="quiz" class="sk-action sk-action--choice" ><span class="child-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="4"/><path d="M8 10v6M5 13h6M16 12h.01M19 15h.01"/></svg></span><span>Øving</span></button><button type="button" data-child-route="buddy" class="sk-action sk-action--choice" ><span class="child-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5z"/></svg></span><span>Kompis</span></button></nav><div class="child-app-main"><div class="child-hero">
+   <div class="child-hero-copy"><p class="eyebrow">UKEPLANEN MIN <span id="child-grade"></span></p>
     <h1 id="child-greeting">Hei!</h1><p id="child-week-info"></p></div>
-   <span class="child-sun" aria-hidden="true">☀️</span>
+   <div class="child-header-companion"><button id="companion-launcher" class="companion-launcher sk-action sk-action--modal" type="button" aria-label="Åpne Skolekompisen" aria-haspopup="dialog" aria-controls="companion-dialog" aria-expanded="false" hidden></button><span id="child-home-companion-label"></span></div>
   </div>
+  <div class="child-settings-entry"><button type="button" data-child-route="settings" class="child-outline sk-action sk-action--utility" aria-label="Innstillinger">⚙ Innstillinger</button></div>
   <div class="child-install" id="child-install-box" hidden>
    <div><strong>📱 Ha ukeplanen på hjemskjermen</strong>
     <p id="child-install-help">Du kan åpne Skoleuka som en vanlig app neste gang.</p></div>
    <button id="child-install-button" type="button" class="child-outline sk-action sk-action--modal">Legg til på hjemskjermen</button>
    <button id="child-install-dismiss" type="button" class="child-close sk-action sk-action--close" aria-label="Skjul installasjonsinfo">✕</button>
   </div>
-  <div id="child-school-weather" hidden></div>
-  <button id="companion-launcher" class="companion-launcher sk-action sk-action--modal" type="button" aria-label="Åpne Skolekompisen" aria-haspopup="dialog" aria-controls="companion-dialog" aria-expanded="false" hidden></button>
+  <section id="child-view-home" data-child-view="home" aria-labelledby="child-home-heading"><div id="child-home-dashboard"></div><div id="child-school-weather" hidden></div></section>
+  
   <span id="companion-feedback-live" class="companion-feedback-live" role="status" aria-live="polite" aria-atomic="true"></span>
-  <dialog id="companion-dialog" class="companion-dialog" aria-labelledby="companion-dialog-title">
-   <header class="companion-dialog-bar"><h2 id="companion-dialog-title">Skolekompisen</h2><button id="companion-motion-toggle" class="sk-action sk-action--utility" type="button" aria-label="Animasjon på sticky-avataren" aria-pressed="true" hidden>Animasjon: på</button><button id="companion-dialog-close" type="button" class="companion-dialog-close sk-action sk-action--close" aria-label="Lukk Skolekompisen" autofocus>✕</button></header>
+  <section id="child-view-buddy" data-child-view="buddy" hidden aria-label="Skolekompisen"><h2 class="child-view-title" tabindex="-1">Min skolekompis</h2></section><dialog id="companion-dialog" class="companion-dialog" aria-labelledby="companion-dialog-title">
+   <header class="companion-dialog-bar"><h2 id="companion-dialog-title">Skolekompisen</h2><button id="companion-motion-toggle" class="sk-action sk-action--utility" type="button" aria-label="Animasjon på Skolekompisen" aria-pressed="true" hidden>Animasjon: på</button><button id="companion-dialog-close" type="button" class="companion-dialog-close sk-action sk-action--close" aria-label="Lukk Skolekompisen" autofocus>✕</button></header>
    <p id="companion-feedback-dialog" class="companion-feedback-dialog" role="status" aria-live="polite" hidden></p>
    <section id="child-adventure" aria-label="Skolekompisen og Lekseeventyret"></section>
   </dialog>
-  <nav id="child-days" class="child-days" aria-label="Velg skoledag"></nav>
+  <section id="child-view-week" data-child-view="week" hidden aria-label="Ukeplan"><h2 class="child-view-title" tabindex="-1">Min uke</h2><nav id="child-days" class="child-days" aria-label="Velg skoledag"></nav>
   <div class="child-type-key" aria-label="Typer innlegg i ukeplanen">
    <span class="content-type-label content-kind-homework">📚 Lekse</span>
    <span class="content-type-label content-kind-practical">📌 Praktisk fra ukeplanen</span>
@@ -80,17 +82,19 @@
   <section class="child-panel" aria-labelledby="child-bag-heading"><div class="child-panel-heading"><span aria-hidden="true">🎒</span><h2 id="child-bag-heading">Husk i sekken</h2></div>
    <div id="child-bag"></div><p id="child-bag-progress" class="child-check-progress" aria-live="polite"></p>
    <p class="child-local-note">✓ Pakkestatus deles med foresatte når synkroniseringen er tilgjengelig.</p></section>
-  <section class="child-panel child-planned-homework" id="child-planned-homework" aria-labelledby="child-planned-homework-title" hidden><div class="child-panel-heading"><span aria-hidden="true">🗓️</span><h2 id="child-planned-homework-title">Planlagt leksetid</h2></div><p id="child-planned-homework-caption"></p><div id="child-planned-homework-items"></div></section>
+  <p class="child-source" id="child-source"></p></section>
+  <section id="child-view-learn" data-child-view="learn" hidden aria-label="Lekser"><h2 class="child-view-title" tabindex="-1">Mine lekser</h2><div class="child-homework-filter" role="group" aria-label="Vis lekser"><button type="button" class="sk-action sk-action--choice" data-homework-filter="all" aria-pressed="true">Hele uka</button><button type="button" class="sk-action sk-action--choice" data-homework-filter="today" aria-pressed="false" id="child-homework-today-filter">I dag</button></div><section class="child-panel child-planned-homework" id="child-planned-homework" aria-labelledby="child-planned-homework-title" hidden><div class="child-panel-heading"><span aria-hidden="true">🗓️</span><h2 id="child-planned-homework-title">Planlagt leksetid</h2></div><p id="child-planned-homework-caption"></p><div id="child-planned-homework-items"></div></section>
   <section class="child-panel" aria-labelledby="child-homework-heading"><div class="child-panel-heading"><span aria-hidden="true">✏️</span><h2 id="child-homework-heading">Lekser denne uka</h2></div>
    <p class="child-check-progress" id="child-homework-progress" aria-live="polite"></p>
    <div id="child-homework"></div>
    <p class="child-sync-note" id="child-homework-sync" role="status" aria-live="polite">Henter felles lekseprogresjon …</p>
    <button type="button" id="child-import-homework" class="child-outline sk-action sk-action--utility" hidden>Overfør tidligere avkrysninger</button>
    <p class="child-local-note">Lekser og pakkeliste synkroniseres med familiekontoen. Quizfremdriften lagres bare på denne enheten.</p></section>
-  <section class="child-panel child-quiz-panel" id="child-quiz-section" hidden aria-labelledby="child-quiz-title">
+  </section>
+  <section id="child-view-quiz" data-child-view="quiz" hidden aria-label="Øvestudio"><h2 class="child-view-title" tabindex="-1">Øvestudio</h2><p id="child-quiz-no-words" class="child-empty" hidden>Ingen øveord registrert i ukeplanen akkurat nå.</p><section class="child-panel child-quiz-panel" id="child-quiz-section" hidden aria-labelledby="child-quiz-title">
    <div class="child-quiz-hero"><div><p class="child-quiz-kicker">DITT ØVESTUDIO</p><h2 id="child-quiz-title">Ordøving og quiz</h2><p class="child-quiz-intro">Små steg, store ord. Øv på ukas gloser og norske ord i ditt eget tempo.</p></div><span class="child-quiz-hero-art" aria-hidden="true"><span>Aa</span><i>✦</i><b>★</b></span></div>
    <div id="child-quiz-choose" class="child-quiz-choose"></div>
-   <details class="child-quiz-audio-settings"><summary class="sk-action sk-action--disclosure">Lydinnstillinger</summary><div><label><input type="checkbox" id="child-quiz-speech-enabled" checked> Opplesing av ord</label><label for="child-quiz-speed">Hastighet</label><select id="child-quiz-speed"><option value="normal">Normal</option><option value="slow">Sakte</option></select><label><input type="checkbox" id="child-quiz-avatar-auto"> Les opp avatarens reaksjoner automatisk</label><label><input type="checkbox" id="child-quiz-effects"> Lydeffekter</label><small>Ord leses opp på forespørsel. Automatiske reaksjoner er valgfrie. Lyd spilles lokalt på enheten.</small></div></details>
+   <span id="child-quiz-audio-anchor" hidden></span><details class="child-quiz-audio-settings"><summary class="sk-action sk-action--disclosure">Lydinnstillinger</summary><div><label><input type="checkbox" id="child-quiz-speech-enabled" checked> Opplesing av ord</label><label for="child-quiz-speed">Hastighet</label><select id="child-quiz-speed"><option value="normal">Normal</option><option value="slow">Sakte</option></select><label><input type="checkbox" id="child-quiz-avatar-auto"> Les opp avatarens reaksjoner automatisk</label><label><input type="checkbox" id="child-quiz-effects"> Lydeffekter</label><small>Ord leses opp på forespørsel. Automatiske reaksjoner er valgfrie. Lyd spilles lokalt på enheten.</small></div></details>
    <div id="child-quiz-game" hidden>
     <div class="child-quiz-stats" aria-label="Fremdrift"><div><strong id="child-quiz-stat-correct">0</strong><small>Riktige svar</small></div><div><strong id="child-quiz-stat-progress">0 / 0</strong><small>Gjennomgått</small></div><div><strong id="child-quiz-stat-weak">0</strong><small>Øv litt mer</small></div></div>
     <p id="child-quiz-progress" class="child-check-progress" aria-live="polite"></p>
@@ -112,7 +116,7 @@
     <button id="child-quiz-pause" type="button" class="child-link sk-action sk-action--utility">Tilbake til ordøving</button>
    </div>
    <p class="child-local-note">Vanlig ordøving lagres på denne enheten. Quizoppdrag gir XP når belønningen er hentet.</p>
-  </section>
+  </section></section>
   <dialog id="child-helper" class="child-helper" aria-labelledby="child-helper-title">
    <div class="child-helper-top"><h2 id="child-helper-title">✨ Leksehjelper</h2>
     <button id="child-helper-close" type="button" class="child-close sk-action sk-action--close" aria-label="Lukk leksehjelper">✕</button></div>
@@ -142,11 +146,10 @@
    <p id="child-helper-limit" hidden>Ta en pause fra AI-hjelpen og prøv selv, eller spør en voksen.</p>
    <p class="child-local-note">AI kan ta feil. Samtalen lagres ikke i Skoleuka og forsvinner når du lukker vinduet. Ikke oppgi private opplysninger. Hjelpen er frivillig.</p>
   </dialog>
-  <p class="child-source" id="child-source"></p>
-  <div class="child-footer-actions">
+  <section id="child-view-settings" data-child-view="settings" hidden aria-label="Innstillinger"><h2 class="child-view-title" tabindex="-1">Innstillinger</h2><section class="child-panel"><h2>Lyd og stemmer</h2><div id="child-settings-audio"></div><h2>Skolekompisen</h2><button id="child-settings-motion" type="button" class="child-outline sk-action sk-action--utility" aria-pressed="true">Animasjoner</button><p class="child-local-note">Animasjonsinnstillingen gjelder denne enheten. Utseende: standard (Junior og Explorer kommer senere).</p></section><section class="child-panel"><h2>Ukeplan og enhet</h2><div class="child-footer-actions">
    <button id="child-refresh" type="button" class="child-outline sk-action sk-action--utility">↻ Oppdater ukeplan</button>
    <button id="child-remove" type="button" class="child-link sk-action sk-action--danger">Fjern denne enhetens tilgang</button>
-  </div>
+  </div></section></section></div></div>
  </section>
  <p class="child-status" id="child-status" role="status" aria-live="polite"></p>
 </main>
@@ -154,7 +157,7 @@
 <script type="module">
  const demo=new URL(location.href).searchParams.get('demo')==='1';
  // Preview modules must not fall back to an older cached child app.
- import(demo?'/barn/child.mjs?guardian-preview=v18':'/barn/child.mjs').catch(()=>{
+ import(demo?'/barn/child.mjs?guardian-preview=v19':'/barn/child.mjs').catch(()=>{
   document.getElementById('child-status').textContent=demo?'Demoen kunne ikke lastes. Avslutt og prøv igjen.':'Appen kunne ikke lastes. Oppdater siden og prøv igjen.';
  });
 </script>

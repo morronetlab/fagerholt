@@ -63,6 +63,11 @@ function playChime(kind){const generation=audioGeneration;if(audioSettings.effec
 const storage=()=>quizStorage??localStorage;
 const store=()=>{try{if(state.key&&state.session&&!state.mission)storage().setItem(state.key,JSON.stringify(state.session));}catch{}};
 const byRound=id=>state.rounds.find(round=>practiceRoundId(round)===id);
+export function leaveQuizView(){
+ stopQuizAudio();
+ if(peekTimer){hidePeek();if(state.session?.phase==='question')$('child-quiz-answer').disabled=true;}
+ quizVisible=false;quizInView=false;syncQuizMotion();
+}
 function hidePeek(){if(peekTimer)clearTimeout(peekTimer);peekTimer=null;$('child-quiz-preview').hidden=true;$('child-quiz-peek').disabled=false;$('child-quiz-answer').disabled=false;}
 function getRound(){return state.session?byRound(state.session.queue[state.session.index]):null;}
 function questionFor(round){
