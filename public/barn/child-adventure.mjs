@@ -70,6 +70,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
  function render(input){
+  roomDrag=null;
   const previousRoom=last?.room;
   const previousScroll=host.querySelector('.room-inventory-grid')?.scrollTop;
   if(previousScroll!=null)roomCollectionScroll=previousScroll;
@@ -175,9 +176,9 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   host.innerHTML='<div data-companion-theme="'+character.id+'" data-companion-busy="'+Boolean(input.companionBusy)+'" class="adventure-card'+(gained||changedAccessory||newUnlock?' companion-celebrate':'')+(levelUp?' companion-evolution':'')+'">'+'<div class="adventure-tabs"><button type="button" class="child-outline" data-adventure-action="map" aria-pressed="'+(view==='map')+'"><span aria-hidden="true">🗺️ </span>Ukekart</button><button type="button" class="child-outline" data-adventure-action="room" aria-pressed="'+(view==='room')+'"><span aria-hidden="true">🏡 </span>Rommet mitt</button></div>'+'<div class="adventure-header"><div class="companion-hero-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Hei, jeg er '+displayName+'!</h2><p>'+message+'</p>'+'</div><div class="companion-portrait">'+portrait()+(feedback?'<span class="companion-feedback" role="status">'+feedback+'</span>':'')+'</div></div>'+level+demoControls+
    (model?'<div class="adventure-meter"><div class="companion-week-line"><strong>🗺️ Ukens eventyr</strong><span>'+model.done+' av '+model.total+' oppdrag</span></div><progress max="100" value="'+percent+'" aria-label="Ukens fullførte oppdrag"></progress></div>':'')+
    (view==='room'?room:plannedPanel+map+quizCards+finale)+'</div>';
-  host.querySelectorAll('.room-free-decor').forEach(paintRoomObject);
+  host.querySelectorAll('.room-free-decor').forEach(el=>paintRoomObject(el));
   const inventory=host.querySelector('.room-inventory-grid');if(inventory)inventory.scrollTop=roomCollectionScroll;
-  if(!demo&&previousRoom&&input.room&&!input.roomBusy&&previousRoom.items.some(i=>!i.equipped&&input.room.items.some(n=>n.item_id===i.item_id&&n.equipped))&&motionAllowed&&!motionQuery.matches)host.querySelector('[data-room-avatar]')?.classList.add('room-avatar-wave');
+  if(!demo&&previousRoom&&input.room&&!input.roomBusy&&((previousRoom.layouts&&layout&&roomLayoutFor(previousRoom,character.id).objects.length<layout.objects.length)||previousRoom.items.some(i=>!i.equipped&&input.room.items.some(n=>n.item_id===i.item_id&&n.equipped)))&&motionAllowed&&!motionQuery.matches)host.querySelector('[data-room-avatar]')?.classList.add('room-avatar-wave');
   updateMotion();
 
   if(input.companionError)host.insertAdjacentHTML('beforeend','<p role="status" class="adventure-note">'+esc(input.companionError)+'</p>');
@@ -198,7 +199,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   if(!layout||!objects||last.roomBusy)return;
   if(!undo)roomUndo=structuredClone(layout.objects);else roomUndo=null;
   layoutMessage='';if(!objects.some(o=>o.id===roomSelected))roomSelected='';
-  if(demo){roomDemo={...room,layouts:{...room.layouts,[prefs.figure]:{revision:layout.revision+1,objects}}};render(last);}
+  if(demo){roomDemo={...room,layouts:{...room.layouts,[prefs.figure]:{revision:layout.revision+1,objects}}};render(last);if(objects.length>layout.objects.length&&motionAllowed&&!motionQuery.matches)host.querySelector('[data-room-avatar]')?.classList.add('room-avatar-wave');}
   else onRoomAction({action:'room-layout',theme:prefs.figure,revision:layout.revision,objects});
  }
  function positionInScene(e,scene){
