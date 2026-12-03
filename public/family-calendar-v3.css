@@ -73,3 +73,10 @@ dialog.calendar-v3-detail::backdrop{background:#142d2266}
  #family-view #family-agenda-days .calendar-v3-day:not(.family-mobile-day-hidden) h3{display:flex;justify-content:flex-start;gap:8px;padding:8px 10px}
  #family-view #family-agenda-days .calendar-v3-day h3 strong{font-size:15px}
 }
+
+#family-view .calendar-v3-category-key{display:flex;gap:6px 12px;flex-wrap:wrap;margin:0 0 9px;font-size:11px;color:#567261}
+#family-view .calendar-v3-category-key span{display:inline-block;background:transparent;border:0;padding:0;box-shadow:none}
+#family-view .calendar-v3-category-key span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;background:var(--type-practical-border,#6e9480)}
+#family-view .calendar-v3-category-key .content-kind-homework::before{background:var(--type-homework-border,#bf9a49)}
+#family-view .calendar-v3-category-key .content-kind-activity::before{background:var(--type-activity-border,#328973)}
+#family-view .calendar-v3-category-key .content-kind-municipal::before{background:var(--type-municipal-border,#ac6a62)}
