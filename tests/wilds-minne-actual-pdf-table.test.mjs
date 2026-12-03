@@ -79,11 +79,11 @@ test('Already saved AI homework version 2 reparses PDF on next fetch without a n
   homework:[{subject:'Norsk',text:'Les i bok i sekken 10-15.min.',dueDay:null,repeatDays:[]},
    {subject:'Matte',text:'Tell til hundre – hva skjer med tallet når det består av to siffer?',dueDay:null,repeatDays:[]}]
  };
- assert.equal(HOMEWORK_SOURCE_VERSION,3);
+ assert.equal(HOMEWORK_SOURCE_VERSION,4);
  assert.equal(needsCachedEvidenceRefresh(previous),true);
  const refreshed=refreshCachedEvidence(previous,officialLayout());
  assert.equal(refreshed.changed,true);
- assert.equal(refreshed.plan.homeworkSourceVersion,3);
+ assert.equal(refreshed.plan.homeworkSourceVersion,4);
  assert.deepEqual(refreshed.plan.homework.find(x=>x.subject==='Norsk')?.repeatDays,
   ['Mandag','Tirsdag','Onsdag','Torsdag']);
  assert.equal(previous.homework[0].dueDay,null);
