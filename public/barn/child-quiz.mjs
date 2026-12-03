@@ -2,12 +2,38 @@
  * Reuses the ordinary Skoleuka quiz and practice engines, with no external AI.
  */
 import {quizItems,buildQuizRounds,isQuizAnswerCorrect,quizExpected} from '../shared/word-quiz-core.mjs';
+import {quizReaction,quizMessage} from './quiz-companion-core.mjs';
+import {characterArt} from './companion-art.mjs';
+import {figureFor,validFigure} from './companion-characters.mjs';
+import {companionLevel} from './child-adventure-core.mjs';
+import {syncFrameMotion} from './companion-frame-motion.mjs';
 import {quizMission} from './companion-bonus-core.mjs';
 import {practiceKey,practiceRoundId,newPractice,restorePractice,practiceAnswer,practiceNext,practiceSummary} from '../shared/word-practice-core.mjs';
 
 const $=id=>document.getElementById(id);
 let state={items:[],rounds:[],session:null,language:'',key:''},peekTimer=null;
 let quizStorage=null,demoMode=false,onMissionComplete=async()=>false;
+let quizCompanion=null,quizMotion=false,quizVisible=false,avatarKey='',reactionKey='';
+function syncQuizMotion(){
+ const card=$('child-quiz-companion');if(!card)return;
+ const active=Boolean(state.session&&quizVisible&&quizMotion&&!document.hidden&&!card.hidden);
+ card.dataset.motion=String(active);syncFrameMotion(card,active);
+}
+export function setQuizMotion(enabled){quizMotion=Boolean(enabled);syncQuizMotion();}
+export function refreshQuizCompanion(companion){quizCompanion=companion;paintCompanion();}
+function paintCompanion(){
+ const card=$('child-quiz-companion');if(!card)return;
+ const chosen=quizCompanion?.enabled&&validFigure(quizCompanion.figure)?figureFor(quizCompanion.figure):null;
+ card.hidden=!chosen||!state.session;
+ if(card.hidden){syncQuizMotion();return;}
+ const level=companionLevel(quizCompanion.xp),key=chosen.id+':'+level;
+ if(avatarKey!==key){$('child-quiz-avatar').innerHTML=characterArt(chosen.id,'scarf',level,'room-motion');avatarKey=key;}
+ card.dataset.figure=chosen.id;
+ $('child-quiz-companion-name').textContent=quizCompanion.name||chosen.name;
+ const kind=quizReaction(state.session,state.mission),nextKey=kind+':'+state.session.index+':'+state.session.answers.length;
+ if(reactionKey!==nextKey){card.dataset.reaction=kind;$('child-quiz-companion-message').textContent=quizMessage(kind,state.session.index);reactionKey=nextKey;const avatar=$('child-quiz-avatar');avatar.classList.remove('quiz-reaction');void avatar.offsetWidth;avatar.classList.add('quiz-reaction');}
+ syncQuizMotion();
+}
 const storage=()=>quizStorage??localStorage;
 const store=()=>{try{if(state.key&&state.session&&!state.mission)storage().setItem(state.key,JSON.stringify(state.session));}catch{}};
 const byRound=id=>state.rounds.find(round=>practiceRoundId(round)===id);
@@ -24,6 +50,7 @@ function paint(){
  const s=state.session,round=getRound(),game=$('child-quiz-game');
  game.hidden=!s;
  $('child-quiz-choose').hidden=Boolean(s);
+ paintCompanion();
  if(!s)return;
  const count=s.queue.length;
  const summary=practiceSummary(s,state.rounds),completed=s.answers.length,ended=s.phase==='done',answered=s.phase==='answered';
@@ -69,10 +96,13 @@ function saveAnswer(value){
 export function initChildQuiz({storage:provided,demo=false,onComplete}={}){
  onMissionComplete=onComplete??(async()=>false);
  quizStorage=provided??null;demoMode=demo;
+ const card=$('child-quiz-companion');if(card&&typeof IntersectionObserver==='function'){new IntersectionObserver(entries=>{quizVisible=entries[0]?.isIntersecting===true;syncQuizMotion();}).observe(card);}else quizVisible=true;
+ document.addEventListener('visibilitychange',syncQuizMotion);
+ window.addEventListener('pagehide',()=>{quizVisible=false;syncQuizMotion();});
  $('child-quiz-choose').addEventListener('click',event=>{
   const button=event.target.closest('[data-child-quiz-language]');
   if(!button)return;
-  const lang=button.dataset.childQuizLanguage;state.mission=null;
+  const lang=button.dataset.childQuizLanguage;state.mission=null;reactionKey='';
   state.language=lang;
   state.rounds=buildQuizRounds(state.items,lang);
   const context=state.context;
@@ -104,7 +134,7 @@ export function initChildQuiz({storage:provided,demo=false,onComplete}={}){
   store();paint();
  });
  $('child-quiz-pause').addEventListener('click',()=>{
-  hidePeek();state.mission=null;state.session=null;$('child-quiz-section').dataset.quizLanguage='';$('child-quiz-section').dataset.quizPhase='';$('child-quiz-game').hidden=true;
+  hidePeek();state.mission=null;state.session=null;paintCompanion();$('child-quiz-section').dataset.quizLanguage='';$('child-quiz-section').dataset.quizPhase='';$('child-quiz-game').hidden=true;
   $('child-quiz-choose').hidden=false;
  });
  $('child-quiz-peek').addEventListener('click',()=>{
@@ -123,8 +153,10 @@ export function renderChildQuiz(vocabulary,{child,school,grade,year,week}){
  const key=JSON.stringify([child?.id,school,grade,year,week,items]);
  if(state.scopeKey===key)return;
  hidePeek();$('child-quiz-peek').disabled=false;
+ reactionKey='';
  state={items,vocabulary,rounds:[],session:null,language:'',key:'',scopeKey:key,
   context:{childId:child?.id,school,grade,year,week}};
+ paintCompanion();
  const choices=['en','nb'].filter(lang=>items.some(item=>item.language===lang));
  $('child-quiz-section').hidden=!choices.length;
  $('child-quiz-game').hidden=true;
@@ -142,7 +174,7 @@ export function renderChildQuiz(vocabulary,{child,school,grade,year,week}){
 export function startAdventureQuiz(language){
  const quiz=quizMission(state.vocabulary,language);if(!quiz)return false;
  hidePeek();$('child-quiz-peek').disabled=false;
- state.language=language;state.rounds=quiz.rounds;state.key='';
+ reactionKey='';state.language=language;state.rounds=quiz.rounds;state.key='';
  state.session=newPractice(quiz.rounds);state.mission={revision:quiz.revision,answers:[],claimed:false,busy:false,error:''};
  paint();$('child-quiz-section').scrollIntoView({block:'start'});
  $('child-quiz-title').setAttribute('tabindex','-1');$('child-quiz-title').focus({preventScroll:true});
