@@ -17,7 +17,7 @@ const welcomeLauncher='<svg class="companion-welcome-art" viewBox="0 0 70 70" ar
 const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
-export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{},onQuiz=()=>{},onFinale=()=>{},onRoomAction=()=>{},onHelperCompanion=()=>{},onQuizMotion=()=>{},onInlineClose=()=>{},onMotionChange=()=>{}}){
+export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{},onQuiz=()=>{},onFinale=()=>{},onRoomAction=()=>{},onHelperCompanion=()=>{},onQuizMotion=()=>{},onMotionChange=()=>{}}){
  if(!host)return {render(){},close(){},celebrate(){}}; // Older cached app shells must continue to work.
  let last=null,prefs=null,view='map',demoXP=0,demoSeen=new Set(),lastXP=null,lastAccessory=null,lastUnlocked=null,undatedOpen=false;
  const launcher=document.getElementById('companion-launcher'),dialog=document.getElementById('companion-dialog');
@@ -68,18 +68,17 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  function celebrate(kind){if(prefs?.enabled&&last?.child)stickyFeedback.show(kind);}
  const previewVoice=createHelperVoice({onState:status=>{const node=host.querySelector('[data-companion-voice-status]');if(node)node.textContent=status==='speaking'?'Spiller stemmeprøve …':status==='unavailable'||status==='error'?'Ingen lokal norsk stemme tilgjengelig på denne enheten.':'';}});
  const voiceSamples=()=>'<section class="companion-voice-samples"><h3>Hør stemmene</h3><p>Prøv en stemme før du velger skolekompis.</p><div>'+characters.map(c=>'<button type="button" class="child-outline sk-action sk-action--utility" data-companion-voice="'+c.id+'">🔊 '+c.name+'<small>'+VOICE_PROFILES[c.id].label+'</small></button>').join('')+'</div><p data-companion-voice-status role="status" aria-live="polite"></p></section>';
- function close(){previewVoice.stop();if(dialog?.open)dialog.close();if(dialog)delete dialog.dataset.inline;}
- function openSection(section=null,{inline=false}={}){
+ function close(){previewVoice.stop();if(dialog?.open)dialog.close();}
+ function openSection(section=null){
   if(!dialog||!last?.child)return;
-  if(dialog.open&&Boolean(dialog.dataset.inline)!==inline)close();
   if(section==='map'||section==='room'){view=section;roomEditing=false;roomSelected='';render(last);}
-  if(!dialog.open){if(inline){dialog.dataset.inline='true';dialog.show();}else dialog.showModal();}
+  if(!dialog.open)dialog.showModal();
   launcher?.setAttribute('aria-expanded','true');updateMotion();
  }
  window.addEventListener('pagehide',()=>previewVoice.stop());document.addEventListener('visibilitychange',()=>{if(document.hidden)previewVoice.stop();});
  launcher?.addEventListener('click',()=>openSection());
- document.getElementById('companion-dialog-close')?.addEventListener('click',()=>{const inline=dialog?.dataset.inline==='true';close();if(inline)onInlineClose();});
- dialog?.addEventListener('click',e=>{if(e.target===dialog&&!dialog.dataset.inline){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
+ document.getElementById('companion-dialog-close')?.addEventListener('click',close);
+ dialog?.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
  dialog?.addEventListener('close',()=>{previewVoice.stop();updateMotion();launcher?.setAttribute('aria-expanded','false');if(document.activeElement===document.body&&launcher&&!launcher.hidden&&!document.querySelector('dialog[open]'))launcher.focus({preventScroll:true});});
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
@@ -297,7 +296,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    return;
   }
   if(validFigure(button.dataset.adventureOnboard)){if(last.companionBusy)return;const name=normalizeCompanionName(nameDraft);if(name===null){host.querySelector('#companion-name')?.focus();return;}if(remote){onPrefs({figure:button.dataset.adventureOnboard,onboard:true,name});return;}prefs={...prefs,figure:button.dataset.adventureOnboard,enabled:true,chosen:true,name};persist();render(last);}
-  else if(action==='enable'||action==='disable'){if(last.companionBusy)return;if(action==='disable'&&!dialog?.dataset.inline)close();if(remote){onPrefs({enabled:action==='enable'});return;}prefs={...prefs,enabled:action==='enable',chosen:true};persist();render(last);}
+  else if(action==='enable'||action==='disable'){if(last.companionBusy)return;if(action==='disable')close();if(remote){onPrefs({enabled:action==='enable'});return;}prefs={...prefs,enabled:action==='enable',chosen:true};persist();render(last);}
   else if(action==='map'||action==='room'){view=action;roomEditing=false;roomSelected='';render(last);host.scrollTop=0;}
   else if(validFigure(button.dataset.adventureFigure)){if(last.companionBusy)return;if(remote){onPrefs({figure:button.dataset.adventureFigure});return;}prefs={...prefs,figure:button.dataset.adventureFigure};persist();render(last);}
   else if(action==='quiz-en'||action==='quiz-nb'){close();onQuiz(action.slice(5));}

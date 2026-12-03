@@ -23,7 +23,7 @@ const demo=new URL(location.href).searchParams.get('demo')==='1';
 const [{renderChildQuiz,initChildQuiz,startAdventureQuiz,refreshQuizCompanion,setQuizMotion,leaveQuizView},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v3':'./child-quiz.mjs'),
  import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
- import(demo?'./child-adventure.mjs?guardian-preview=v25':'./child-adventure.mjs')
+ import(demo?'./child-adventure.mjs?guardian-preview=v26':'./child-adventure.mjs')
 ]);
 const demoData=new Map();
 const demoStorage={getItem:key=>demoData.get(key)??null,setItem:(key,value)=>demoData.set(key,String(value)),
@@ -39,22 +39,22 @@ const safeURL=raw=>{try{const u=new URL(raw);return u.protocol==='https:'?u.href
 const state={child:null,plan:null,planError:null,activities:[],municipal:null,day:0,calendar:null,session:null,installer:null,
  homework:[],homeworkSchedule:null,bag:[],progress:null,progressBusy:false,progressError:'',
  packing:null,packingBusy:false,packingError:'',companion:null,companionBusy:false,companionError:'',bonus:null,demoBonusXP:0,room:null,roomBusy:false,roomError:''};
-let activeRoute=routeFromHash(location.hash),homeworkFilter='all',lastRoutedChild=null;
+let activeRoute=routeFromHash(location.hash),lastRoutedChild=null;
 function applyMotionSettings(value){
  const b=$('child-settings-motion');if(!b)return;
  b.disabled=!value.chosen||value.reduced;b.setAttribute('aria-pressed',String(value.allowed));b.textContent=value.reduced?'Redusert bevegelse er aktivert':value.allowed?'Animasjoner: på':'Animasjoner: av';
 }
 function showRoute(route,{push=false,focus=false,section=null}={}){
  if(!CHILD_ROUTES.includes(route)||!state.child)return;
+ const legacyBuddy=route==='buddy';if(legacyBuddy)route='home';
  const previous=activeRoute;
  if(previous==='quiz'&&route!=='quiz')leaveQuizView();
  activeRoute=route;
- const dialog=$('companion-dialog');
- if(route!=='buddy'||dialog.open&&!dialog.dataset.inline)adventure.close();
+ adventure.close();
  $('child-ready').dataset.route=route;
- const dock=$('child-companion-dock'),slot=route==='home'?$('child-home-avatar-slot'):$('child-dock-avatar-slot');
+ const floating=$('child-floating-avatar-slot'),slot=route==='home'?$('child-home-avatar-slot'):floating;
  const launcher=$('companion-launcher');if(launcher.parentElement!==slot)slot.prepend(launcher);
- dock.hidden=!['week','learn'].includes(route);
+ floating.hidden=!['week','learn'].includes(route);
  if(route==='settings')$('child-settings-button').setAttribute('aria-current','page');else $('child-settings-button').removeAttribute('aria-current');
  for(const view of document.querySelectorAll('[data-child-view]'))view.hidden=view.dataset.childView!==route;
  for(const b of $('child-app-nav').querySelectorAll('[data-child-route]')){
@@ -62,7 +62,7 @@ function showRoute(route,{push=false,focus=false,section=null}={}){
  }
  const audio=document.querySelector('.child-quiz-audio-settings');
  if(audio){if(route==='settings'){$('child-settings-audio').append(audio);audio.open=true;}else if(audio.parentElement===$('child-settings-audio')){$('child-quiz-audio-anchor').after(audio);audio.open=false;}}
- if(route==='buddy')adventure.openSection(section,{inline:true});
+ if(legacyBuddy){history.replaceState(null,'',location.pathname+location.search+'#home');adventure.openSection(section);}
  adventure.refreshMotion();
  if(push&&location.hash!=='#'+route){const url=new URL(location.href);url.hash=route;history.pushState(null,'',url);}
  if(focus){window.scrollTo({top:0,behavior:'instant'});const h=$('child-view-'+route).querySelector('[tabindex="-1"]')||(route==='home'?$('child-home-heading'):null);h?.focus({preventScroll:true});}
@@ -71,8 +71,7 @@ function go(route,options={}){showRoute(route,{push:true,focus:true,...options})
 function selectHomeDay(day){if(Number.isInteger(day)&&day>=0&&day<5){state.day=day;render();}}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-child-route]');if(!b||!state.child)return;
- if(b.dataset.homeworkToday!==undefined){homeworkFilter='today';render();}
- else if(b.dataset.childRoute==='learn'){homeworkFilter='all';render();}
+ if(b.dataset.buddySection){adventure.openSection(b.dataset.buddySection);return;}
  if(b.dataset.homeDay!==undefined)selectHomeDay(Number(b.dataset.homeDay));
  go(b.dataset.childRoute,{section:b.dataset.buddySection||null});
  if(b.dataset.homeBag!==undefined)$('child-bag-heading').scrollIntoView({block:'start'});
@@ -81,11 +80,10 @@ window.addEventListener('popstate',()=>showRoute(routeFromHash(location.hash),{f
 window.addEventListener('hashchange',()=>{const route=routeFromHash(location.hash);if(route!==activeRoute)showRoute(route,{focus:true});});
 document.querySelector('.child-brand')?.addEventListener('click',e=>{if(state.child){e.preventDefault();go('home');}});
 $('child-settings-motion').addEventListener('click',()=>{$('companion-motion-toggle').click();});
-$('child-homework-today-filter').parentElement.addEventListener('click',e=>{const b=e.target.closest('[data-homework-filter]');if(b){homeworkFilter=b.dataset.homeworkFilter;render();b.focus({preventScroll:true});}});
-const adventure=initChildAdventure({host:$('child-adventure'),storage:demo?demoStorage:undefined,demo,onHelperCompanion:paintHomeworkHelpEntries,onQuizMotion:setQuizMotion,onInlineClose:()=>go('home'),onMotionChange:applyMotionSettings,onPrefs:patch=>void syncCompanion(patch),
+const adventure=initChildAdventure({host:$('child-adventure'),storage:demo?demoStorage:undefined,demo,onHelperCompanion:paintHomeworkHelpEntries,onQuizMotion:setQuizMotion,onMotionChange:applyMotionSettings,onPrefs:patch=>void syncCompanion(patch),
  onRoomAction:patch=>void updateRoom(patch),onToggleMission:toggleAdventureMission,onQuiz:language=>{go('quiz');startAdventureQuiz(language);},onFinale:()=>void claimBonus({bonus:'finale'}),
  onSelectDay:day=>{if(Number.isInteger(day)&&day>=0&&day<5){state.day=day;render();}},
- onOpenChecklist:kind=>{if(kind==='homework'){homeworkFilter='all';render();}go(kind==='homework'?'learn':'week');const target=$(kind==='homework'?'child-homework-heading':'child-bag-heading');target?.scrollIntoView({block:'start'});target?.setAttribute('tabindex','-1');target?.focus({preventScroll:true});}});
+ onOpenChecklist:kind=>{go(kind==='homework'?'learn':'week');const target=$(kind==='homework'?'child-homework-heading':'child-bag-heading');target?.scrollIntoView({block:'start'});target?.setAttribute('tabindex','-1');target?.focus({preventScroll:true});}});
 // The task-level entry uses the actual selected figure and confirmed evolution.
 function paintHomeworkHelpEntries(companion){
  refreshQuizCompanion(companion);
@@ -261,7 +259,7 @@ function paintDashboard({ok,homeContext,todayHomework,isDone}){
  const weekendRows=ctx.upcoming?activityOccurrences(state.activities,ctx.actualCalendar.year,ctx.actualCalendar.week).filter(x=>x.date===ctx.date&&(!x.child_id||x.child_id===child.id)):[];
  const weekendMarkup=weekendRows.length?'<section class="child-panel child-home-schedule"><h2>Aktiviteter i dag</h2><ul>'+weekendRows.map(row=>'<li><time>'+esc(activityTimeLabel(row))+'</time><strong>'+esc(row.title)+'</strong></li>').join('')+'</ul></section>':'';
  const shortDate=new Intl.DateTimeFormat('nb-NO',{timeZone:'UTC',day:'numeric',month:'long',weekday:'long'}).format(new Date(ctx.schoolDate+'T12:00:00Z'));
- const card=(route,icon,title,sub,extra='',complete=false)=>'<button type="button" class="child-dashboard-card sk-action sk-action--card" data-child-route="'+route+'" '+extra+'><span class="child-dashboard-icon" aria-hidden="true">'+icon+'</span>'+(complete?'<span class="child-dashboard-complete" aria-label="Fullført">✓</span>':'')+'<span class="child-dashboard-copy"><strong>'+esc(title)+'</strong><small>'+esc(sub)+'</small></span><span aria-hidden="true" class="child-dashboard-arrow">›</span></button>';
+ const card=(route,icon,title,sub,extra='',complete=false)=>'<button type="button" class="child-dashboard-card sk-action sk-action--card" data-child-route="'+route+'" '+(route==='buddy'?'aria-haspopup="dialog" aria-controls="companion-dialog" ':'')+extra+'><span class="child-dashboard-icon" aria-hidden="true">'+icon+'</span>'+(complete?'<span class="child-dashboard-complete" aria-label="Fullført">✓</span>':'')+'<span class="child-dashboard-copy"><strong>'+esc(title)+'</strong><small>'+esc(sub)+'</small></span><span aria-hidden="true" class="child-dashboard-arrow">›</span></button>';
  const completed=Boolean(daily?.total&&daily.done===daily.total);
  const progress=daily&&daily.done!==null&&daily.total?'<div class="child-home-progress"><div><strong>'+esc(ctx.upcoming?'Mandagens oppdrag':'Dagens oppdrag')+'</strong><span>'+daily.done+' av '+daily.total+' fullført</span></div><progress max="'+Math.max(1,daily.total)+'" value="'+daily.done+'" aria-label="Dagens oppdrag fullført"></progress></div>':daily&&daily.done!==null?'<p class="child-home-note">Ingen oppdrag registrert for denne dagen.</p>':'<p class="child-home-note">Fremdrift er ikke tilgjengelig akkurat nå.</p>';
  const homeworkSub=!homework?'Ukeplan ikke tilgjengelig':homework.done===null?'Se ukas lekser':homeworkComplete?(ctx.upcoming?'Mandagens lekser er ferdige!':'Dagens lekser er ferdige!'):homework.total?(homework.total-homework.done)+' av '+homework.total+' gjenstår '+(ctx.upcoming?'mandag':'i dag'):'Ingen lekser med frist '+(ctx.upcoming?'mandag':'i dag');
@@ -271,7 +269,7 @@ function paintDashboard({ok,homeContext,todayHomework,isDone}){
  $('child-home-heading').textContent=completed?(ctx.upcoming?'Mandagens oppdrag er ferdige!':'Alt er ferdig for i dag!'):ctx.title;
  $('child-home-encouragement').textContent=completed?'Flott jobbet!':chosen?'Vi tar ett oppdrag om gangen!':'Her finner du det du trenger til skoleuka.';
  $('child-home-progress-slot').innerHTML=progress;
- $('child-home-dashboard').innerHTML=weekendMarkup+'<div class="child-home-grid"><section class="child-panel child-home-schedule"><div class="child-home-section-heading"><h2>'+esc(heading)+'</h2><button type="button" class="child-link sk-action sk-action--utility" data-child-route="week" data-home-day="'+planDay+'">Se uka →</button></div><p class="child-home-note">'+esc(dayLabel)+'</p>'+(closed?'<p class="child-empty">Skolefri</p>':'')+(rows.length?'<ul>'+rows.slice(0,4).map(row=>'<li><time>'+esc(row.time||'')+'</time><strong>'+esc(row.title)+'</strong></li>').join('')+'</ul>':empty(ok?'Ingen hendelser registrert.':'Skolens ukeplan er ikke tilgjengelig.'))+(details.notes.length?'<p class="child-note">'+esc(details.notes[0].text)+'</p>':'')+'</section><section class="child-home-shortcuts"><h2>Mine oppgaver</h2><div class="child-home-cards">'+card('learn','📚','Mine lekser',homeworkSub,'data-homework-today',homeworkComplete)+card('week','🎒',ctx.tomorrow!==null?'Pakk til i morgen':'Pakk sekken',bagSub,'data-home-day="'+planDay+'" data-home-bag',bagComplete)+card('quiz','🎮','Øvestudio',vocab.length?'Øv på ukas ord':'Ingen øveord akkurat nå')+card('buddy','🗺️','Lekseeventyret','Se ukas oppdrag','data-buddy-section="map"')+'</div></section></div><div class="child-home-room">'+card('buddy','🏡','Mitt magiske hjem',chosen?'Besøk rommet ditt':'Velg en skolekompis','data-buddy-section="room"')+'</div>';
+ $('child-home-dashboard').innerHTML=weekendMarkup+'<h2 class="child-home-grid-title">Mine oppgaver</h2><div class="child-home-grid"><section class="child-panel child-home-schedule"><div class="child-home-section-heading"><h2>'+esc(heading)+'</h2><button type="button" class="child-link sk-action sk-action--utility" data-child-route="week" data-home-day="'+planDay+'">Se uka →</button></div><p class="child-home-note">'+esc(dayLabel)+'</p>'+(closed?'<p class="child-empty">Skolefri</p>':'')+(rows.length?'<ul>'+rows.slice(0,4).map(row=>'<li><time>'+esc(row.time||'')+'</time><strong>'+esc(row.title)+'</strong></li>').join('')+'</ul>':empty(ok?'Ingen hendelser registrert.':'Skolens ukeplan er ikke tilgjengelig.'))+(details.notes.length?'<p class="child-note">'+esc(details.notes[0].text)+'</p>':'')+'</section><section class="child-home-shortcuts" aria-label="Mine oppgaver"><div class="child-home-cards">'+card('learn','📚','Mine lekser',homeworkSub,'data-homework-entry',homeworkComplete)+card('week','🎒',ctx.tomorrow!==null?'Pakk til i morgen':'Pakk sekken',bagSub,'data-home-day="'+planDay+'" data-home-bag',bagComplete)+card('quiz','🎮','Øvestudio',vocab.length?'Øv på ukas ord':'Ingen øveord akkurat nå')+card('buddy','🗺️','Lekseeventyret','Se ukas oppdrag','data-buddy-section="map"')+'</div></section></div><div class="child-home-room">'+card('buddy','🏡','Mitt magiske hjem',chosen?'Besøk rommet ditt':'Velg en skolekompis','data-buddy-section="room"')+'</div>';
 }
 function render(){
  const {child,plan,calendar}=state;if(!child||!calendar)return;
@@ -359,11 +357,7 @@ function render(){
  }
  const homePlanned=homeworkDayPlan;
  const todayHomework=homeworkForDay(state.homework,homeContext.dayName,homePlanned);
- const todayIndices=new Set(todayHomework.map(t=>t.index));
- const displayGroups=homeworkDisplayGroups(state.homework).filter(group=>homeworkFilter==='all'||(group.kind==='daily'?group.entries.some(entry=>todayIndices.has(state.homework[entry.index].index)):todayIndices.has(group.item.index)));
- for(const b of document.querySelectorAll('[data-homework-filter]'))b.setAttribute('aria-pressed',String(b.dataset.homeworkFilter===homeworkFilter));
- $('child-homework-today-filter').textContent=homeContext.upcoming?'Mandag':'I dag';
- $('child-homework-heading').textContent=homeworkFilter==='today'?(homeContext.upcoming?'Mandagens lekser':'Dagens lekser'):'Alle ukas lekser';
+ const displayGroups=homeworkDisplayGroups(state.homework);
  const imports=importCandidates(state.homework,child,calendar,state.progress,oldChecks);
  $('child-import-homework').hidden=demo||!shared||!imports.length||state.progressBusy;
  $('child-import-homework').textContent='Overfør '+imports.length+
@@ -373,7 +367,7 @@ function render(){
   shared?'☁️ Lekseprogresjon deles med foresatte og andre enheter.':
    '⚠️ Kun tidligere lokale avkrysninger vises. Felles lekseprogresjon kan ikke hentes akkurat nå.';
 
- const displayedTasks=homeworkFilter==='today'?todayHomework:state.homework;
+ const displayedTasks=state.homework;
  $('child-homework-progress').textContent=displayedTasks.length?'⭐ '+displayedTasks.filter(isDone).length+' av '+displayedTasks.length+' lekser fullført':'';
  $('child-homework').innerHTML=displayGroups.length?'<div class="child-check-list">'+
   displayGroups.map(group=>{
@@ -405,7 +399,7 @@ function render(){
     '<strong>'+esc(item.text||'')+'</strong></span></label>'+
     (needsHomeworkHelp(item)?'<button class="child-outline child-help-button sk-action sk-action--modal" data-child-help-task="'+item.index+
      '" type="button" aria-haspopup="dialog" aria-controls="child-helper">✨ Få leksehjelp</button>':'')+'</article>';
-  }).join('')+'</div>':empty(homeworkFilter==='today'?'Ingen lekser med frist eller planlagt leksetid denne dagen. Se hele uka for andre lekser.':'Ingen lekser registrert for denne uka.');
+  }).join('')+'</div>':empty('Ingen lekser registrert for denne uka.');
  adventure.render({child,calendar,plan:ok?plan:null,progress:state.progress,packing:state.packing,
   day:state.day,plannedHomework:planned,busy:state.progressBusy||state.packingBusy,missionError:state.progressError||state.packingError,companion:state.companion,
   companionBusy:state.companionBusy,companionError:state.companionError,bonus:state.bonus,demoBonusXP:state.demoBonusXP,room:state.room,roomBusy:state.roomBusy,roomError:state.roomError,
