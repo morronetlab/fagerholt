@@ -2,7 +2,7 @@
 .child-app-layout{min-width:0}
 .child-app-main{min-width:0}
 #child-app #child-ready[data-route]{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
-#child-app .child-app-nav{position:fixed;inset:auto 0 0;z-index:35;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #d6e5d9;box-shadow:0 -3px 14px #204b4015}
+#child-app .child-app-nav{position:fixed;inset:auto 0 0;z-index:35;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #d6e5d9;box-shadow:0 -3px 14px #204b4015}
 #child-app .child-app-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:52px;padding:5px 2px;border:1px solid transparent;border-radius:11px;background:transparent;color:#3b6552;font-size:11px;line-height:1.2;white-space:normal}
 #child-app .child-app-nav button[aria-current=page]{background:#e0eee0;border-color:#b8d5bd;color:#215c44;font-weight:850}
 .child-nav-icon{font-size:22px;line-height:1}
@@ -80,6 +80,81 @@
 
 .child-home-greeting .eyebrow{text-transform:uppercase}
 #child-view-home[data-period=afternoon] .child-home-shortcuts{order:-1}
-@media(max-width:849px){#child-view-home[data-period=morning]{display:flex;flex-direction:column}#child-view-home[data-period=morning] #child-school-weather{order:-1}}
+@media(max-width:849px){#child-view-home[data-period=morning]{display:flex;flex-direction:column}#child-view-home[data-period=morning] #child-school-weather{order:0}}
 
 .child-home-greeting+.child-home-schedule{margin:0 0 12px}
+
+/* B2: one compact welcome, no separate settings row, four primary destinations. */
+.child-top{gap:8px;padding-top:10px;padding-bottom:10px}
+.child-top-tools{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+#child-settings-button.sk-action.sk-action--utility{display:grid;place-items:center;width:44px;height:44px;min-height:44px;flex:0 0 44px;padding:0;border-radius:12px;--sk-intent-bg:transparent;--sk-intent-border:#d6e4d7;--sk-intent-color:#34634e}
+#child-settings-button[aria-current=page]{--sk-intent-bg:#dcebdd;--sk-intent-border:#a9cdb1}
+#child-settings-button[hidden]{display:none!important}
+#child-app #child-ready .child-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;padding:15px 17px;margin:0 0 10px;background:linear-gradient(120deg,#e0eedc,#f8efd8);border:1px solid #d5e4d0;border-radius:20px}
+#child-app .child-hero h1{font-size:clamp(24px,4vw,32px);line-height:1.15;margin:3px 0 4px}
+#child-home-heading{font-size:17px;color:#315e48;margin-top:10px;line-height:1.3}
+#child-app #child-home-encouragement{margin:3px 0 0;font-size:12px}
+#child-app #child-home-date{font-size:10px;letter-spacing:.7px;text-transform:uppercase}
+#child-app #child-grade.child-home-school{font-size:11px;color:#57715d}
+#child-home-progress-slot{grid-column:1/-1;min-width:0}
+#child-home-progress-slot .child-home-progress{margin:0}
+#child-home-progress-slot .child-home-progress progress{appearance:none;-webkit-appearance:none;overflow:hidden;border-radius:99px;background:#cbdcc7;height:8px}
+#child-home-progress-slot progress::-webkit-progress-bar{background:#cbdcc7;border-radius:99px}
+#child-home-progress-slot progress::-webkit-progress-value{background:#286b53;border-radius:99px}
+#child-home-progress-slot progress::-moz-progress-bar{background:#286b53;border-radius:99px}
+#child-app #child-home-avatar-slot #companion-launcher[data-launcher-mode=avatar]{width:112px;height:112px}
+#child-app #child-home-avatar-slot #companion-launcher[data-launcher-mode=welcome]{width:145px;min-height:70px}
+#child-school-weather{margin:0 0 13px}
+#child-school-weather .school-weather-card{background:#fff;border-color:#dce8dc}
+#child-school-weather .school-weather-open{min-height:60px}
+#child-app .child-dashboard-card{position:relative;min-height:108px;gap:7px;padding:13px}
+.child-dashboard-card .child-dashboard-icon{font-size:30px;line-height:1.1}
+.child-dashboard-card .child-dashboard-copy{flex:1 1 100%;min-width:0}
+.child-dashboard-complete{position:absolute;right:11px;top:11px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#dceedd;color:#286b53;font-size:14px;font-weight:900}
+#child-app .child-home-room .child-dashboard-copy{flex:1 1 auto}
+#child-app .child-home-room .child-dashboard-card{background:#fff5e7;border-color:#ecdcc5}
+#child-app .child-homework-filter{background:#e7efe6;border:1px solid #d9e6d7;border-radius:13px;padding:4px;gap:4px;margin:0 0 10px}
+#child-app .child-homework-filter button.sk-action--choice{appearance:none;-webkit-appearance:none;min-height:44px;flex:1;border:1px solid transparent;box-shadow:none;background:transparent;color:#416850;border-radius:9px;font-size:13px;font-weight:750;padding:7px 10px}
+#child-app .child-homework-filter button.sk-action--choice[aria-pressed=true]{background:#fff;color:#245e49;border-color:#c8dfcb;box-shadow:0 1px 3px #315e4812}
+#child-view-learn .child-panel:has(#child-homework){padding:14px;border-top-width:1px}
+.child-homework-list-title{font-size:14px;font-weight:800;color:#36624d;margin:0 0 6px}
+#child-view-learn .child-check-progress{margin-bottom:10px}
+#child-view-learn .child-daily-homework{padding:11px;gap:7px}
+#child-view-learn .child-daily-heading .content-type-label{margin:0}
+#child-view-learn .child-daily-day{min-height:52px;gap:3px}
+#child-view-learn .child-daily-copy{gap:3px}
+#child-view-learn .child-daily-progress{height:6px}
+#child-view-learn .child-daily-complete{font-size:11px}
+#child-view-learn .child-check-row{padding:11px;gap:10px}
+#child-view-learn .child-homework-due{margin-bottom:4px}
+/* A dock is separate app chrome, not a floating button over actionable cards.
+   Scroll padding gives native focus/scrollIntoView a clear target area. */
+#child-companion-dock{position:fixed;z-index:36;right:0;bottom:calc(65px + env(safe-area-inset-bottom,0px));left:0;display:flex;justify-content:flex-end;align-items:center;padding:0 12px;height:60px;background:#f5faf3;border-top:1px solid #dbe7d8;box-shadow:0 -2px 10px #204b400a}
+#child-companion-dock[hidden]{display:none!important}
+#child-dock-avatar-slot{display:flex;align-items:center}
+#child-app #child-companion-dock #companion-launcher.companion-launcher{position:relative;inset:auto;z-index:auto;width:58px;height:58px;max-width:none}
+#child-app #child-companion-dock #companion-launcher[data-launcher-mode=welcome]{width:148px;min-height:48px;height:48px;padding:4px}
+#child-app #child-companion-dock #companion-launcher .companion-launcher-feedback{top:auto;bottom:8px;right:calc(100% + 7px);max-width:min(190px,calc(100vw - 170px));width:max-content}
+#child-app #child-ready:is([data-route=week],[data-route=learn]){padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))}
+html:has(#child-ready:is([data-route=week],[data-route=learn])){scroll-padding-bottom:calc(145px + env(safe-area-inset-bottom,0px))}
+body:has(dialog:modal) #child-companion-dock,body:has(input:not([type=checkbox]):focus) #child-companion-dock{visibility:hidden;pointer-events:none}
+@media(min-width:850px){
+ #child-companion-dock{left:auto;right:max(8px,calc((100vw - 1180px)/2 + 8px));bottom:14px;width:88px;height:90px;padding:0;border:0;box-shadow:none;background:transparent;justify-content:center}
+ #child-app #child-companion-dock #companion-launcher.companion-launcher{width:82px;height:82px}
+ #child-app #child-companion-dock #companion-launcher[data-launcher-mode=welcome]{width:82px;height:82px;flex-direction:column;justify-content:center;gap:0}
+ #child-app #child-companion-dock .companion-welcome-art{flex-basis:37px;width:37px;height:37px}
+ #child-app #child-companion-dock .companion-welcome-copy{font-size:9px;line-height:1.15}
+ #child-app #child-ready:is([data-route=week],[data-route=learn]) .child-app-main{padding-right:94px}
+ #child-app #child-ready:is([data-route=week],[data-route=learn]){padding-bottom:20px}
+ html:has(#child-ready:is([data-route=week],[data-route=learn])){scroll-padding-bottom:18px}
+ #child-app #child-companion-dock #companion-launcher .companion-launcher-feedback{bottom:100%;right:0;max-width:180px}
+}
+@media(max-width:360px){
+ .child-top{padding-left:12px;padding-right:12px}.child-brand{font-size:16px;gap:6px}.child-brand .child-brand-icon{width:32px;height:32px;flex-basis:32px}
+ .child-top-tools .child-badge{padding:5px 7px;font-size:10px}
+ #child-app #child-ready .child-hero{padding:11px;gap:6px}
+ #child-app #child-home-avatar-slot #companion-launcher[data-launcher-mode=avatar]{width:100px;height:100px}
+ #child-app #child-home-avatar-slot #companion-launcher[data-launcher-mode=welcome]{width:112px}
+ #child-app .child-dashboard-card{padding:10px}
+ #child-view-learn .child-panel:has(#child-homework){padding:9px}
+}
