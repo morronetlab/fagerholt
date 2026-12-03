@@ -259,6 +259,27 @@ test('Child may ask for a hint without exposing child identity or device bearer 
  assert.equal(await page.locator('#child-helper').isVisible(),false);
  assert.deepEqual(errors,[]);
 });
+test('Quiz entry with a single language fills available width and audio disclosure has one frame',async t=>{
+ const {page,errors}=await open(t,'?pair='+pair,{planResponse:{...plan,vocabulary:[plan.vocabulary[0]]}});
+ const choose=page.locator('#child-quiz-choose'),card=choose.locator('[data-child-quiz-language="en"]');
+ await card.waitFor({state:'visible'});
+ assert.equal(await choose.locator('button').count(),1);
+ assert.equal(await card.locator('.child-quiz-language-icon svg').count(),1);
+ for(const width of [320,390,768,1064]){
+  await page.setViewportSize({width,height:790});
+  const layout=await choose.evaluate(el=>{const css=getComputedStyle(el);const child=el.querySelector('button');return {available:el.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight),actual:child.getBoundingClientRect().width,overflow:child.scrollWidth>child.clientWidth+1};});
+  assert.ok(Math.abs(layout.available-layout.actual)<=2,'Single language card fills the grid at '+width);
+  assert.equal(layout.overflow,false);
+ }
+ const audio=page.locator('.child-quiz-audio-settings');
+ assert.equal(await audio.evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');
+ assert.equal(await audio.locator('summary').evaluate(el=>getComputedStyle(el).borderTopWidth),'1px');
+ await audio.locator('summary').click();
+ assert.equal(await page.locator('#child-quiz-speed').isVisible(),true);
+ await audio.locator('summary').click();
+ assert.equal(await page.locator('#child-quiz-speed').isVisible(),false);
+ assert.deepEqual(errors,[]);
+});
 test('Child can complete the actual PDF-grounded English quiz and Norwegian word exercise',async t=>{
  const {page,errors}=await open(t,'?pair='+pair);
  await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
@@ -285,7 +306,16 @@ test('Child can complete the actual PDF-grounded English quiz and Norwegian word
  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('skoleuka.child.quiz-audio.v1'))),{speech:false,effects:false,speed:'slow'});
  await page.locator('.child-quiz-audio-settings summary').click();
  await page.locator('#child-quiz-answer').fill('eple');
- await page.locator('#child-quiz-form button[type=submit]').click();
+ const submit=page.locator('#child-quiz-form button[type=submit]');
+ await submit.scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>document.querySelector('#child-quiz-section')?.dataset.quizInView==='true');
+ // The fixed launcher must remain non-interactive even after the text input blurs.
+ await page.locator('#child-quiz-answer').blur();
+ assert.equal(await page.locator('#companion-launcher').evaluate(el=>getComputedStyle(el).visibility),'hidden');
+ assert.equal(await page.locator('#companion-launcher').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+ await page.locator('#child-quiz-answer').focus();
+ await submit.click();
+ await page.locator('#child-quiz-feedback').getByText(/Riktig/).waitFor();
  assert.match(await page.locator('#child-quiz-feedback').innerText(),/Riktig/);
  assert.equal(await page.locator('#child-quiz-stat-correct').textContent(),'1');
  assert.ok(await page.locator('#child-quiz-track').evaluate(el=>el.value>0));
