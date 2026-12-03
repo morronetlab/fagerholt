@@ -133,7 +133,7 @@ async function updateRoom(patch){
  try{
   const response=await get('/api/child-access',{method:'POST',token:session,body:patch});
   if(!current())return;
-  const next=roomSnapshot({year:response.year??state.room.year,week:response.week??state.room.week,items:response.items,return_item:response.return_item});
+  const next=roomSnapshot({year:response.year??state.room.year,week:response.week??state.room.week,items:response.items,layouts:response.layouts??state.room.layouts,return_item:response.return_item});
   if(!next)throw Error('Samlingen kunne ikke oppdateres.');
   const newItems=next.items.length>state.room.items.length;
   state.room=next;if(newItems)adventure.celebrate('reward');

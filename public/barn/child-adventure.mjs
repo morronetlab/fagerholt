@@ -1,4 +1,5 @@
 import {roomCollectionMarkup,roomDecorLayers,demoRoomClaim,demoRoomEquip,roomSnapshot,ROOM_CATEGORIES} from './room-collection.mjs';
+import {roomLayoutFor,toggleRoomObject,changeRoomObject,normalizeRoomObject,MAX_ROOM_OBJECTS} from './room-layout.mjs';
 import {ROOM_CATALOG,roomWeek} from './room-rewards-core.mjs';
 import {dayDate} from '../shared/calendar.mjs';
 import {adventureProgress,readAdventurePrefs,saveAdventurePrefs,unlockAdventureDecor,companionLevel,companionLevelProgress,EVOLUTION_XP,missionXP,normalizeCompanionName,allAdventureMissions,dayAdventureMissions,finaleReady} from './child-adventure-core.mjs';
@@ -58,7 +59,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  document.addEventListener('focusout',e=>{if(isTypingTarget(e.target)||isTypingTarget(e.relatedTarget))queueMicrotask(updateMotion);});
  if(motionQuery.addEventListener)motionQuery.addEventListener('change',updateMotion);else motionQuery.addListener?.(updateMotion);
  let launcherKey='',nameDraft='',demoTestXP=0,roomDemo=null,collectionOpen=false,roomFilter='all',roomPreview='';
- let roomCollectionScroll=0;
+ let roomCollectionScroll=0,roomEditing=false,roomSelected='',roomUndo=null,roomDrag=null,layoutMessage='',lastRoomFigure='';
  const stickyFeedback=createCompanionFeedback({launcher,live:document.getElementById('companion-feedback-live'),dialogStatus:document.getElementById('companion-feedback-dialog'),onChange:updateMotion});
  function celebrate(kind){if(prefs?.enabled&&last?.child)stickyFeedback.show(kind);}
  function close(){if(dialog?.open)dialog.close();}
@@ -69,17 +70,18 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  const store=()=>{try{return storage??window.localStorage;}catch{return null;}};
  const persist=()=>saveAdventurePrefs(store(),last.child.id,prefs);
  function render(input){
+  roomDrag=null;
   const previousRoom=last?.room;
   const previousScroll=host.querySelector('.room-inventory-grid')?.scrollTop;
   if(previousScroll!=null)roomCollectionScroll=previousScroll;
-  if(!input?.child){stickyFeedback.clear();close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';roomPreview='';roomCollectionScroll=0;host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;updateMotion();return;}
-  if(last?.child?.id!==input.child.id){stickyFeedback.clear();close();launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';roomPreview='';roomCollectionScroll=0;
+  if(!input?.child){stickyFeedback.clear();close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';roomPreview='';roomCollectionScroll=0;roomEditing=false;roomSelected='';roomUndo=null;roomDrag=null;layoutMessage='';lastRoomFigure='';host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;updateMotion();return;}
+  if(last?.child?.id!==input.child.id){stickyFeedback.clear();close();launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';roomPreview='';roomCollectionScroll=0;roomEditing=false;roomSelected='';roomUndo=null;roomDrag=null;layoutMessage='';lastRoomFigure='';
    prefs=readAdventurePrefs(store(),input.child.id);view='map';demoSeen=new Set();demoXP=0;lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;
    if(demo&&input.companion?.exists){prefs={...input.companion};demoXP=input.companion.xp;
     const initial=adventureProgress(input);for(const m of [...(initial?.days.flatMap(d=>d.missions)||[]),...(initial?.undated||[])])if(m.done)demoSeen.add(m.key);}
   }
   last=input;
-  if(demo&&input.room&&!roomDemo)roomDemo=roomSnapshot(input.room);
+  if(demo&&input.room&&!roomDemo)roomDemo=roomSnapshot({...input.room,layouts:input.room.layouts||{}});
   const activeRoom=demo?roomDemo:input.room;
   const model=adventureProgress(input),remote=!demo&&Boolean(input.companion);
   if(remote&&input.companion.exists)prefs={...input.companion};
@@ -94,6 +96,9 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const stage=companionLevel(xp),levelState=companionLevelProgress(xp);
   onHelperCompanion(prefs.enabled?{enabled:true,figure:prefs.figure,name:prefs.name,xp:hasXP?xp:0}:null);
   const character=figureFor(prefs.figure),displayName=esc(prefs.name||character.name);
+  if(lastRoomFigure!==character.id){roomEditing=false;roomSelected='';roomUndo=null;roomDrag=null;layoutMessage='';lastRoomFigure=character.id;}
+  const layout=activeRoom?.layouts?roomLayoutFor(activeRoom,character.id):null;
+  if(!layout?.objects.some(o=>o.id===roomSelected))roomSelected='';
   const chosen=Boolean(input.companion?.exists||prefs.chosen||prefs.enabled);
   if(launcher){launcher.hidden=false;const key=chosen?character.id+':'+prefs.accessory+':'+stage:'unselected';if(key!==launcherKey){stickyFeedback.clear();launcher.dataset.idleEnabled='false';launcher.innerHTML=chosen?characterArt(character.id,prefs.accessory,stage,'sticky'):welcomeLauncher;if(chosen)fitStickyCharacter(launcher.querySelector('svg'));launcherKey=key;}launcher.dataset.launcherMode=chosen?'avatar':'welcome';launcher.dataset.figure=chosen?character.id:'';launcher.dataset.level=String(chosen?stage:1);launcher.setAttribute('aria-label',chosen?'Åpne Skolekompisen '+(prefs.name||character.name):'Start eventyret! Velg skolekompisen din');launcher.hidden=false;}
   updateMotion();
@@ -151,9 +156,13 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    (next?'<div class="companion-next-reward"><span class="companion-next-art">'+accessoryArt(next.id)+'</span><div><strong>Neste belønning: '+next.label+'</strong><p>'+next.description+'. Låses opp ved '+next.threshold+' belønnede oppdrag i samme uke.</p></div></div>':'<p class="companion-next-reward">Du har samlet alt tilbehøret som er tilgjengelig nå!</p>')+
    '<p class="adventure-note">'+(demo?'Tilbehør og oppdrag gjelder bare denne demoen.':remote?'Tilbehør og XP synkroniseres mellom enhetene.':'Tilbehør lagres lokalt inntil felles progresjon er tilgjengelig.')+'</p></div>';
 
-  const room=activeRoom?'<div class="adventure-room"><div class="companion-room-heading"><div><p class="companion-kicker">MITT MAGISKE HJEM</p><h3>'+character.home+'</h3></div><span class="companion-owned">'+activeRoom.items.length+' samlet</span></div><div class="adventure-room-scene" data-room-theme="'+character.id+'">'+characterRoom(character.id)+'<button type="button" class="room-avatar-touch" data-room-avatar aria-label="Hils på '+displayName+'">'+characterArt(character.id,prefs.accessory,stage,'room-motion')+'</button>'+roomDecorLayers(character.id,activeRoom.items)+'</div>'+roomCollectionMarkup({room:activeRoom,figure:character.id,open:collectionOpen,filter:roomFilter,previewId:roomPreview,busy:Boolean(input.roomBusy),error:input.roomError,demo})+'</div>':legacyRoom;
+  const layoutControls=layout?'<div class="room-layout-toolbar"><button type="button" class="child-outline room-layout-toggle" data-room-layout-action="edit" aria-pressed="'+roomEditing+'">'+(roomEditing?'✓ Ferdig':'✋ Innred rommet')+'</button><small>'+layout.objects.length+' av '+MAX_ROOM_OBJECTS+' plasser</small></div>'+
+   (roomEditing?'<p class="adventure-note">Dra en skatt med fingeren eller musen. Du kan også velge en skatt og trykke der den skal stå.</p><div class="room-layout-tools" role="group" aria-label="Innredningsverktøy">'+
+   [['smaller','− Mindre'],['larger','+ Større'],['back','Bakover'],['front','Fremover'],['remove','Ta bort'],['undo','↶ Angre']].map(([action,label])=>'<button type="button" class="child-outline" data-room-layout-action="'+action+'" '+(input.roomBusy|| (action==='undo'?!roomUndo:!roomSelected)?'disabled':'')+'>'+label+'</button>').join('')+'</div>':'')+
+   '<p class="adventure-note room-layout-status" role="status">'+esc(input.roomError||layoutMessage||(input.roomBusy?'Lagrer rommet …':''))+'</p>':'';
+  const room=activeRoom?'<div class="adventure-room"><div class="companion-room-heading"><div><p class="companion-kicker">MITT MAGISKE HJEM</p><h3>'+character.home+'</h3></div><span class="companion-owned">'+activeRoom.items.length+' samlet</span></div><div class="adventure-room-scene" data-room-theme="'+character.id+'" data-room-editing="'+Boolean(roomEditing&&layout)+'">'+characterRoom(character.id)+'<button type="button" class="room-avatar-touch" data-room-avatar aria-label="Hils på '+displayName+'">'+characterArt(character.id,prefs.accessory,stage,'room-motion')+'</button>'+roomDecorLayers(character.id,activeRoom.items,layout,roomEditing,roomSelected)+'</div>'+layoutControls+roomCollectionMarkup({room:activeRoom,figure:character.id,open:collectionOpen,filter:roomFilter,previewId:roomPreview,busy:Boolean(input.roomBusy),error:input.roomError,demo})+'</div>':legacyRoom;
   const focus=document.activeElement?.closest('#child-adventure')?document.activeElement:null;
-  const selector=focus?.hasAttribute('data-room-collection')?'[data-room-collection]':focus?.dataset.roomPreview?'[data-room-preview="'+CSS.escape(focus.dataset.roomPreview)+'"]':focus?.dataset.roomEquip?'[data-room-equip="'+CSS.escape(focus.dataset.roomEquip)+'"]':focus?.dataset.roomFilter?'[data-room-filter="'+CSS.escape(focus.dataset.roomFilter)+'"]':focus?.dataset.demoXp?'[data-demo-xp="'+focus.dataset.demoXp+'"]':focus?.dataset.adventureFigure?'[data-adventure-figure="'+focus.dataset.adventureFigure+'"]':focus?.dataset.adventureMission?'[data-adventure-mission="'+CSS.escape(focus.dataset.adventureMission)+'"]':focus?.matches('summary')?'.adventure-undated summary':focus?.dataset.adventureDay!==undefined?'[data-adventure-day="'+focus.dataset.adventureDay+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
+  const selector=focus?.dataset.roomDecor?'[data-room-decor="'+CSS.escape(focus.dataset.roomDecor)+'"]':focus?.dataset.roomLayoutAction?'[data-room-layout-action="'+CSS.escape(focus.dataset.roomLayoutAction)+'"]':focus?.hasAttribute('data-room-collection')?'[data-room-collection]':focus?.dataset.roomPreview?'[data-room-preview="'+CSS.escape(focus.dataset.roomPreview)+'"]':focus?.dataset.roomEquip?'[data-room-equip="'+CSS.escape(focus.dataset.roomEquip)+'"]':focus?.dataset.roomFilter?'[data-room-filter="'+CSS.escape(focus.dataset.roomFilter)+'"]':focus?.dataset.demoXp?'[data-demo-xp="'+focus.dataset.demoXp+'"]':focus?.dataset.adventureFigure?'[data-adventure-figure="'+focus.dataset.adventureFigure+'"]':focus?.dataset.adventureMission?'[data-adventure-mission="'+CSS.escape(focus.dataset.adventureMission)+'"]':focus?.matches('summary')?'.adventure-undated summary':focus?.dataset.adventureDay!==undefined?'[data-adventure-day="'+focus.dataset.adventureDay+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
 
   const gained=settled&&hasXP&&lastXP!==null&&xp>lastXP;
   const levelUp=gained&&companionLevel(xp)>companionLevel(lastXP);
@@ -167,28 +176,90 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   host.innerHTML='<div data-companion-theme="'+character.id+'" data-companion-busy="'+Boolean(input.companionBusy)+'" class="adventure-card'+(gained||changedAccessory||newUnlock?' companion-celebrate':'')+(levelUp?' companion-evolution':'')+'">'+'<div class="adventure-tabs"><button type="button" class="child-outline" data-adventure-action="map" aria-pressed="'+(view==='map')+'"><span aria-hidden="true">🗺️ </span>Ukekart</button><button type="button" class="child-outline" data-adventure-action="room" aria-pressed="'+(view==='room')+'"><span aria-hidden="true">🏡 </span>Rommet mitt</button></div>'+'<div class="adventure-header"><div class="companion-hero-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Hei, jeg er '+displayName+'!</h2><p>'+message+'</p>'+'</div><div class="companion-portrait">'+portrait()+(feedback?'<span class="companion-feedback" role="status">'+feedback+'</span>':'')+'</div></div>'+level+demoControls+
    (model?'<div class="adventure-meter"><div class="companion-week-line"><strong>🗺️ Ukens eventyr</strong><span>'+model.done+' av '+model.total+' oppdrag</span></div><progress max="100" value="'+percent+'" aria-label="Ukens fullførte oppdrag"></progress></div>':'')+
    (view==='room'?room:plannedPanel+map+quizCards+finale)+'</div>';
+  host.querySelectorAll('.room-free-decor').forEach(el=>paintRoomObject(el));
   const inventory=host.querySelector('.room-inventory-grid');if(inventory)inventory.scrollTop=roomCollectionScroll;
-  if(!demo&&previousRoom&&input.room&&!input.roomBusy&&previousRoom.items.some(i=>!i.equipped&&input.room.items.some(n=>n.item_id===i.item_id&&n.equipped))&&motionAllowed&&!motionQuery.matches)host.querySelector('[data-room-avatar]')?.classList.add('room-avatar-wave');
+  if(!demo&&previousRoom&&input.room&&!input.roomBusy&&((previousRoom.layouts&&layout&&roomLayoutFor(previousRoom,character.id).objects.length<layout.objects.length)||previousRoom.items.some(i=>!i.equipped&&input.room.items.some(n=>n.item_id===i.item_id&&n.equipped)))&&motionAllowed&&!motionQuery.matches)host.querySelector('[data-room-avatar]')?.classList.add('room-avatar-wave');
   updateMotion();
 
   if(input.companionError)host.insertAdjacentHTML('beforeend','<p role="status" class="adventure-note">'+esc(input.companionError)+'</p>');
   if(input.companionBusy)host.querySelectorAll('[data-adventure-accessory],[data-adventure-action="enable"],[data-adventure-action="disable"]').forEach(b=>b.disabled=true);
   if(selector)host.querySelector(selector)?.focus({preventScroll:true});
  }
+ function paintRoomObject(el,object=null){
+  const o=object||{x:Number(el.dataset.roomX),y:Number(el.dataset.roomY),size:Number(el.dataset.roomSize),z:Number(el.dataset.roomZ)};
+  el.style.setProperty('--room-x',o.x+'%');el.style.setProperty('--room-y',o.y+'%');
+  el.style.setProperty('--room-size',String(o.size/100));el.style.zIndex=String(o.z+3);
+ }
+ function currentLayout(){
+  const room=demo?roomDemo:last?.room;
+  return room?.layouts?roomLayoutFor(room,prefs.figure):null;
+ }
+ function saveLayout(objects,{undo=false}={}){
+  const room=demo?roomDemo:last?.room,layout=currentLayout();
+  if(!layout||!objects||last.roomBusy)return;
+  if(!undo)roomUndo=structuredClone(layout.objects);else roomUndo=null;
+  layoutMessage='';if(!objects.some(o=>o.id===roomSelected))roomSelected='';
+  if(demo){roomDemo={...room,layouts:{...room.layouts,[prefs.figure]:{revision:layout.revision+1,objects}}};render(last);if(objects.length>layout.objects.length&&motionAllowed&&!motionQuery.matches)host.querySelector('[data-room-avatar]')?.classList.add('room-avatar-wave');}
+  else onRoomAction({action:'room-layout',theme:prefs.figure,revision:layout.revision,objects});
+ }
+ function positionInScene(e,scene){
+  const b=scene.getBoundingClientRect();
+  return {x:(e.clientX-b.left)/b.width*100,y:(e.clientY-b.top)/b.height*100};
+ }
+ host.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.room-free-decor'),scene=el?.closest('.adventure-room-scene');
+  if(!el||!scene||!roomEditing||last?.roomBusy||e.button!==0)return;
+  const obj=currentLayout()?.objects.find(o=>o.id===el.dataset.roomDecor);if(!obj)return;
+  e.preventDefault();roomSelected=obj.id;
+  const p=positionInScene(e,scene);roomDrag={el,scene,id:e.pointerId,object:obj,start:p,next:obj,moved:false};
+  el.setPointerCapture(e.pointerId);host.querySelectorAll('.room-free-decor').forEach(n=>{n.classList.toggle('room-decor-selected',n===el);n.setAttribute('aria-pressed',String(n===el));});
+ });
+ host.addEventListener('pointermove',e=>{
+  const drag=roomDrag;if(!drag||drag.id!==e.pointerId)return;
+  const p=positionInScene(e,drag.scene);
+  if(Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<1&&!drag.moved)return;
+  drag.moved=true;drag.next=normalizeRoomObject({...drag.object,x:drag.object.x+p.x-drag.start.x,y:drag.object.y+p.y-drag.start.y});
+  paintRoomObject(drag.el,drag.next);
+ });
+ host.addEventListener('pointerup',e=>{
+  const drag=roomDrag;if(!drag||drag.id!==e.pointerId)return;
+  roomDrag=null;
+  if(drag.moved)saveLayout(changeRoomObject(currentLayout().objects,drag.object.id,drag.next));
+  else render(last);
+ });
+ host.addEventListener('pointercancel',()=>{if(roomDrag){roomDrag=null;render(last);}});
+ host.addEventListener('keydown',e=>{
+  const el=e.target.closest('.room-free-decor');if(!el||!roomEditing||last?.roomBusy)return;
+  const obj=currentLayout()?.objects.find(o=>o.id===el.dataset.roomDecor);if(!obj)return;
+  const directions={ArrowLeft:[-3,0],ArrowRight:[3,0],ArrowUp:[0,-3],ArrowDown:[0,3]};
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();roomSelected=obj.id;render(last);host.querySelector('[data-room-decor="'+CSS.escape(obj.id)+'"]')?.focus({preventScroll:true});}
+  else if(directions[e.key]){e.preventDefault();roomSelected=obj.id;const [dx,dy]=directions[e.key];saveLayout(changeRoomObject(currentLayout().objects,obj.id,{x:obj.x+dx,y:obj.y+dy}));}
+ });
  host.addEventListener('input',e=>{if(e.target.id==='companion-name')nameDraft=e.target.value;});
  host.addEventListener('toggle',e=>{if(e.target.matches?.('.adventure-undated'))undatedOpen=e.target.open;},true);
  host.addEventListener('click',e=>{
   const button=e.target.closest('button');
-  if(!button||!last?.child||!prefs)return;
+  if(!last?.child||!prefs)return;
+  if(!button){const scene=e.target.closest('.adventure-room-scene');if(scene&&roomEditing&&roomSelected&&!e.target.closest('.room-free-decor')&&!last.roomBusy){const layout=currentLayout();if(layout)saveLayout(changeRoomObject(layout.objects,roomSelected,positionInScene(e,scene)));}return;}
   const remote=!demo&&Boolean(last.companion);
   const action=button.dataset.adventureAction;
   const activeRoom=demo?roomDemo:last.room;
+  if(activeRoom&&button.dataset.roomLayoutAction){
+   const action=button.dataset.roomLayoutAction,layout=currentLayout();if(!layout||last.roomBusy)return;
+   if(action==='edit'){roomEditing=!roomEditing;roomSelected='';render(last);return;}
+   if(action==='undo'&&roomUndo){saveLayout(roomUndo,{undo:true});return;}
+   const obj=layout.objects.find(o=>o.id===roomSelected);if(!obj)return;
+   if(action==='remove'){saveLayout(layout.objects.filter(o=>o.id!==obj.id));return;}
+   const patch=action==='smaller'?{size:obj.size-10}:action==='larger'?{size:obj.size+10}:action==='front'?{z:Math.min(MAX_ROOM_OBJECTS,obj.z+1)}:action==='back'?{z:Math.max(1,obj.z-1)}:null;
+   if(patch)saveLayout(changeRoomObject(layout.objects,obj.id,patch));return;
+  }
   if(activeRoom&&button.hasAttribute('data-room-avatar')){if(!motionAllowed||motionQuery.matches)return;button.classList.remove('room-avatar-wave');void button.offsetWidth;button.classList.add('room-avatar-wave');return;}
   if(activeRoom&&button.hasAttribute('data-room-collection')){collectionOpen=!collectionOpen;roomPreview='';render(last);return;}
   if(activeRoom&&button.dataset.roomFilter){const filter=button.dataset.roomFilter;if(['all','equipped','weekly','new'].includes(filter)||Object.hasOwn(ROOM_CATEGORIES,filter)){roomFilter=filter;roomPreview='';render(last);}return;}
   if(activeRoom&&button.dataset.roomPreview){if(activeRoom.items.some(i=>i.item_id===button.dataset.roomPreview)){roomPreview=button.dataset.roomPreview;render(last);}return;}
   if(activeRoom&&button.hasAttribute('data-room-preview-close')){const previous=roomPreview;roomPreview='';render(last);host.querySelector('[data-room-preview="'+CSS.escape(previous)+'"]')?.focus({preventScroll:true});return;}
   if(activeRoom&&button.dataset.roomEquip){const item=activeRoom.items.find(i=>i.item_id===button.dataset.roomEquip);if(!item||last.roomBusy||button.disabled)return;
+   const layout=currentLayout();if(layout){const objects=toggleRoomObject(layout.objects,item.item_id,prefs.figure,item.slot);if(!objects){layoutMessage='Rommet er fullt. Ta bort en skatt først.';render(last);return;}roomSelected=objects.some(o=>o.id===item.item_id)?item.item_id:'';saveLayout(objects);return;}
    if(demo){roomDemo=demoRoomEquip(roomDemo,item.item_id,!item.equipped);render(last);if(!item.equipped&&motionAllowed&&!motionQuery.matches)host.querySelector('[data-room-avatar]')?.classList.add('room-avatar-wave');}else onRoomAction({action:'room-equip',item:item.item_id,equipped:!item.equipped});return;
   }
   if(activeRoom&&button.hasAttribute('data-room-claim')){if(last.roomBusy||button.disabled)return;
@@ -211,7 +282,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   }
   if(validFigure(button.dataset.adventureOnboard)){if(last.companionBusy)return;const name=normalizeCompanionName(nameDraft);if(name===null){host.querySelector('#companion-name')?.focus();return;}if(remote){onPrefs({figure:button.dataset.adventureOnboard,onboard:true,name});return;}prefs={...prefs,figure:button.dataset.adventureOnboard,enabled:true,chosen:true,name};persist();render(last);}
   else if(action==='enable'||action==='disable'){if(last.companionBusy)return;if(action==='disable')close();if(remote){onPrefs({enabled:action==='enable'});return;}prefs={...prefs,enabled:action==='enable',chosen:true};persist();render(last);}
-  else if(action==='map'||action==='room'){view=action;render(last);host.scrollTop=0;}
+  else if(action==='map'||action==='room'){view=action;roomEditing=false;roomSelected='';render(last);host.scrollTop=0;}
   else if(validFigure(button.dataset.adventureFigure)){if(last.companionBusy)return;if(remote){onPrefs({figure:button.dataset.adventureFigure});return;}prefs={...prefs,figure:button.dataset.adventureFigure};persist();render(last);}
   else if(action==='quiz-en'||action==='quiz-nb'){close();onQuiz(action.slice(5));}
   else if(action==='finale'&&!button.disabled)onFinale();

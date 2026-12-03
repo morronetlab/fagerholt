@@ -412,3 +412,17 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 @media(max-width:350px){.room-inventory .room-inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* The room itself is the hero in room view; XP remains visible above it. */
 #child-adventure .adventure-card:has(.room-inventory)>.adventure-header,#child-adventure .adventure-card:has(.room-inventory)>.adventure-meter{display:none}
+
+/* H3: normalized coordinates, free placement, accessible edit targets. */
+.adventure-room-scene .room-free-decor{width:calc(17% * var(--room-size,1));max-width:none;transform:translate(-50%,-50%);left:var(--room-x,50%);top:var(--room-y,50%);z-index:4}
+.adventure-room-scene[data-room-editing=true] .room-free-decor{pointer-events:auto;touch-action:none;cursor:grab;outline:1px dashed #fff8;outline-offset:3px;border-radius:8px}
+.adventure-room-scene[data-room-editing=true] .room-free-decor:active{cursor:grabbing}
+.adventure-room-scene[data-room-editing=true] .room-decor-selected,.adventure-room-scene[data-room-editing=true] .room-free-decor:focus-visible{outline:3px solid #ffdb6c}
+.adventure-room-scene[data-room-editing=true] .room-avatar-touch{pointer-events:none}
+.room-layout-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.room-layout-toolbar .room-layout-toggle{min-height:44px;flex:1;font-weight:800}
+.room-layout-toolbar small{font-size:12px;white-space:nowrap}
+.room-layout-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+.room-layout-tools button{min-height:44px;font-size:12px;padding:5px;white-space:normal}
+.room-layout-toggle[aria-pressed=true]{background:var(--companion-accent,#286b53);color:#fff}
+.room-layout-status:empty{display:none}
