@@ -37,7 +37,10 @@ test('UI supports English-to-Norwegian input and a grounded Norwegian meaning ch
  assert.ok(html.includes('id="word-quiz-options"'));
  assert.match(js,/Hva betyr «.*» på norsk/);
  assert.match(js,/Finn riktig betydning/);
- assert.match(js,/speechSynthesis/);
+ const audio=readFileSync(new URL('../public/shared/word-quiz-audio.mjs',import.meta.url),'utf8');
+ assert.match(js,/createWordSpeech/);
+ assert.match(audio,/speechSynthesis/);
+ assert.match(audio,/localService===true/);
  assert.match(js,/buildQuizRounds/);
 });
 
