@@ -4,11 +4,13 @@ const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'
 const safeLink=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}};
 const dateLabel=date=>date?new Intl.DateTimeFormat('nb-NO',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z')):'Uten bestemt dag';
 const kindLabel=item=>contentCategoryLabel(item.kind);
-export function calendarV3Markup(model,{today='',profiles=[]}={}){
+export function calendarV3Markup(model,{today='',profiles=[],selectedChildId=''}={}){
  const entries=new Map();let id=0;
+ const colors=new Map(profiles.map(p=>p.id).sort().map((id,i)=>[id,1+i%8]));
+ const colorOf=id=>colors.get(id)??calendarColor(id);
  function card(item){
   const key=String(++id);entries.set(key,item);
-  const color=calendarColor(item.childId);
+  const color=colorOf(item.childId);
   const kind=item.kind;
   return '<article class="family-agenda-item calendar-v3-card kind-'+esc(kind)+' cal-color-'+color+'">'+
    '<button type="button" class="calendar-v3-open sk-action sk-action--card" data-calendar-entry="'+key+'" aria-haspopup="dialog" aria-controls="family-calendar-detail" aria-label="'+esc(item.title+' · '+(item.scope||kindLabel(item)))+'">'+
@@ -35,7 +37,7 @@ export function calendarV3Markup(model,{today='',profiles=[]}={}){
  }).join('');
  const undated=model.undated.map(card).join('');
  const upcoming=(model.upcoming||[]).map(item=>'<div class="calendar-v3-upcoming-item"><small>'+esc(dateLabel(item.date))+'</small>'+card(item)+'</div>').join('');
- const legend=profiles.map(p=>'<span class="calendar-v3-person cal-color-'+calendarColor(p.id)+'"><span class="calendar-v3-dot" aria-hidden="true"></span>'+esc(p.name)+'</span>').join('');
+ const legend=profiles.filter(p=>!selectedChildId||p.id===selectedChildId).map(p=>'<span class="calendar-v3-person cal-color-'+colorOf(p.id)+'"><span class="calendar-v3-dot" aria-hidden="true"></span>'+esc(p.name)+'</span>').join('');
  return {days,undated,upcoming,legend,entries};
 }
 function itemDetail(item){
