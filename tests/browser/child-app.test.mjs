@@ -594,6 +594,8 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await page.setViewportSize({width:390,height:790});
  const demo=page.frameLocator('iframe');
  await demo.locator('#child-greeting').getByText('Hei, Barn A!').waitFor();
+ await navigate(demo,'week');await navigate(demo,'learn');await navigate(demo,'home');
+ assert.equal(await demo.locator('#child-ready').getAttribute('data-route'),'home');
  assert.equal(await demo.locator('[data-demo-xp]').count(),0);
  await demo.locator('#companion-launcher').click();
  await demo.locator('[data-adventure-onboard="birk"]').click();
@@ -1168,5 +1170,54 @@ test('Repeated child homework is grouped while original weekday keys and group f
  await page.reload({waitUntil:'domcontentloaded'});
  await first.waitFor();
  assert.equal(await first.locator('input:checked').count(),4);
+ assert.deepEqual(errors,[]);
+});
+
+test('B1 dashboard navigation preserves quiz, shows actual tasks and keeps settings shared',async t=>{
+ const {page,errors,calls}=await open(t,'?pair='+pair);
+ await page.locator('#child-home-heading').waitFor();
+ assert.equal(await page.locator('#child-ready').getAttribute('data-route'),'home');
+ assert.match(await page.locator('#child-home-dashboard').innerText(),/Tur for rød/);
+ assert.match(await page.locator('#child-home-dashboard').innerText(),/Korpsøvelse/);
+ assert.doesNotMatch(await page.locator('#child-home-dashboard').innerText(),/Svømming for blå|Søskenaktivitet/);
+ assert.equal(await page.locator('#child-view-learn').isVisible(),false);
+ assert.equal(await page.locator('#child-view-quiz').isVisible(),false);
+ for(const width of [320,390,768,1064]){
+  await page.setViewportSize({width,height:790});
+  const nav=page.locator('#child-app-nav');
+  assert.equal(await nav.evaluate(el=>getComputedStyle(el).position),width>=850?'sticky':'fixed');
+  assert.ok(await nav.evaluate(el=>[...el.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44)));
+  assert.ok(await page.locator('#child-home-dashboard').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ }
+ await page.setViewportSize({width:390,height:790});
+ await page.locator('#child-home-dashboard [data-homework-today]').click();
+ assert.equal(await page.locator('#child-ready').getAttribute('data-route'),'learn');
+ assert.equal(await page.locator('#child-homework-today-filter').getAttribute('aria-pressed'),'true');
+ await page.locator('[data-homework-filter="all"]').click();
+ assert.equal(await page.locator('#child-homework [data-child-homework]').count(),2);
+ await navigate(page,'quiz');
+ await page.locator('[data-child-quiz-language="en"]').click();
+ await page.locator('#child-quiz-answer').fill('eple');
+ await page.locator('#child-quiz-answer').blur();
+ await navigate(page,'week');
+ await page.goBack();
+ await page.locator('#child-view-quiz').waitFor({state:'visible'});
+ assert.equal(await page.locator('#child-quiz-answer').inputValue(),'eple');
+ await page.locator('#child-quiz-form button[type=submit]').click();
+ await page.locator('#child-quiz-feedback').getByText(/Riktig/).waitFor();
+ await navigate(page,'settings');
+ assert.equal(await page.locator('#child-settings-audio #child-quiz-speed').isVisible(),true);
+ await page.locator('#child-quiz-speed').selectOption('slow');
+ await navigate(page,'quiz');
+ assert.equal(await page.locator('#child-quiz-feedback').getAttribute('data-result'),'correct');
+ assert.equal(await page.locator('#child-quiz-speed').inputValue(),'slow');
+ await navigate(page,'buddy');
+ assert.equal(await page.locator('#companion-dialog').getAttribute('data-inline'),'true');
+ assert.equal(await page.locator('#companion-dialog').isVisible(),true);
+ assert.equal(await page.locator('#companion-dialog').evaluate(el=>el.matches(':modal')),false);
+ await navigate(page,'home');
+ assert.equal(await page.locator('#companion-dialog').isVisible(),false);
+ assert.equal(await page.locator('#child-app-nav [aria-current=page]').getAttribute('data-child-route'),'home');
+ assert.equal(calls.filter(c=>['set-progress','set-packing','companion-bonus'].includes(c.body?.action)).length,0);
  assert.deepEqual(errors,[]);
 });
