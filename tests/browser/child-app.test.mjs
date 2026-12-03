@@ -563,13 +563,21 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  assert.match(await demo.locator('#child-homework-progress').innerText(),/2 av 2/);
  assert.match(await demo.locator('#child-adventure').innerText(),/12 XP/);
  await demo.locator('[data-adventure-action="quiz-en"]').click();
+ const quizPartner=demo.locator('#child-quiz-companion');
+ await quizPartner.waitFor({state:'visible'});
+ assert.equal(await quizPartner.getAttribute('data-figure'),'birk');
+ assert.equal(await quizPartner.locator('svg').getAttribute('data-companion-level'),'1');
+ assert.equal(await quizPartner.getAttribute('data-reaction'),'ready');
  for(const answer of ['eple','hund']){
   await demo.locator('#child-quiz-answer').fill(answer);
   await demo.locator('#child-quiz-form button[type="submit"]').click();
+  assert.equal(await quizPartner.getAttribute('data-reaction'),'correct');
   await demo.locator('#child-quiz-next').click();
  }
+ assert.equal(await quizPartner.getAttribute('data-reaction'),'done');
  await demo.getByRole('button',{name:'Hent quizbelønning'}).click();
  await demo.getByText('Quizoppdrag fullført!',{exact:true}).waitFor();
+ assert.equal(await quizPartner.getAttribute('data-reaction'),'reward');
  assert.equal(await demo.locator('#companion-launcher').getAttribute('data-feedback'),'quiz');
  assert.match(await demo.locator('#child-adventure').innerText(),/22 XP/);
  await demo.locator('#companion-launcher').click();
@@ -579,6 +587,8 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  assert.equal(await demo.locator('[data-adventure-action="finale"]').isDisabled(),true);
  await demo.locator('#companion-dialog-close').click();
  await demo.locator('#child-quiz-pause').click();
+ assert.equal(await quizPartner.isVisible(),false);
+ assert.equal(await quizPartner.locator('img.companion-frame-image').getAttribute('src'),null);
  await demo.locator('#companion-launcher').click();
  await demo.locator('#child-adventure').getByRole('button',{name:'Rommet mitt'}).click();
  assert.equal(await demo.locator('[data-adventure-accessory="leaf"]').isDisabled(),false);
