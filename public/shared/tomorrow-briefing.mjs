@@ -36,7 +36,7 @@ export function selectBriefingDay(now=new Date(),zone='Europe/Oslo',schoolEndsAt
  return {actualToday,date:isToday?actualToday:nextSchoolIsoDate(actualToday),isToday};
 }
 export function buildTomorrowBriefing({
- actualToday,targetDate,calendar,agenda,profiles=[],summaries=new Map(),activities=[]
+ actualToday,targetDate,calendar,agenda,profiles=[],summaries=new Map(),activities=[],includeTodayHomework=false
 }={}){
  const date=targetDate===undefined?nextIsoDate(actualToday):targetDate;
  const isToday=date===actualToday;
@@ -54,8 +54,8 @@ export function buildTomorrowBriefing({
   const day=agenda?.days?.find(d=>d.date===date);
   // Today is a practical day overview. Homework stays in the child's
   // week plan and in tomorrow's preparation briefing, not in today's list.
-  items=(day?.items||[]).filter(item=>!isToday||item.kind!=='homework').map(item=>({
-   key:item.key,kind:item.kind,title:item.title,scope:item.scope||'',
+  items=(day?.items||[]).filter(item=>!isToday||includeTodayHomework||item.kind!=='homework').map(item=>({
+   key:item.key,kind:item.kind,title:item.displayTitle||item.title,fullTitle:item.fullTitle||null,scope:item.scope||'',
    checked:item.checked===true,time:item.time||null,
    childId:item.childId||null,source:item.source||null
   }));
@@ -69,7 +69,7 @@ export function buildTomorrowBriefing({
      if(!item?.label)continue;
      items.push({key:'packing|'+profile.id+'|'+date+'|'+i,
       kind:'packing',title:'Pakk: '+item.label,scope:profile.name,
-      checked:item.checked===true,time:null,childId:profile.id,source:null});
+      checked:item.checked===true,time:null,childId:profile.id,source:null,prepareBy:item.prepareBy||null,note:item.note||''});
     }
    }
   }
