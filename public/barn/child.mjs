@@ -18,7 +18,7 @@ import {activityOccurrences,activityTimeLabel} from '../shared/family-activities
 import {contentCategoryLabel} from '../shared/content-categories.mjs';
 import {adventureProgress,companionSnapshot,readAdventurePrefs,finaleReady} from './child-adventure-core.mjs';
 const demo=new URL(location.href).searchParams.get('demo')==='1';
-const [{renderChildQuiz,initChildQuiz,startAdventureQuiz},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
+const [{renderChildQuiz,initChildQuiz,startAdventureQuiz,refreshQuizCompanion,setQuizMotion},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v2':'./child-quiz.mjs'),
  import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
  import(demo?'./child-adventure.mjs?guardian-preview=v23':'./child-adventure.mjs')
@@ -37,12 +37,13 @@ const safeURL=raw=>{try{const u=new URL(raw);return u.protocol==='https:'?u.href
 const state={child:null,plan:null,planError:null,activities:[],municipal:null,day:0,calendar:null,session:null,installer:null,
  homework:[],homeworkSchedule:null,bag:[],progress:null,progressBusy:false,progressError:'',
  packing:null,packingBusy:false,packingError:'',companion:null,companionBusy:false,companionError:'',bonus:null,demoBonusXP:0,room:null,roomBusy:false,roomError:''};
-const adventure=initChildAdventure({host:$('child-adventure'),storage:demo?demoStorage:undefined,demo,onHelperCompanion:paintHomeworkHelpEntries,onPrefs:patch=>void syncCompanion(patch),
+const adventure=initChildAdventure({host:$('child-adventure'),storage:demo?demoStorage:undefined,demo,onHelperCompanion:paintHomeworkHelpEntries,onQuizMotion:setQuizMotion,onPrefs:patch=>void syncCompanion(patch),
  onRoomAction:patch=>void updateRoom(patch),onToggleMission:toggleAdventureMission,onQuiz:language=>startAdventureQuiz(language),onFinale:()=>void claimBonus({bonus:'finale'}),
  onSelectDay:day=>{if(Number.isInteger(day)&&day>=0&&day<5){state.day=day;render();}},
  onOpenChecklist:kind=>{const target=$(kind==='homework'?'child-homework-heading':'child-bag-heading');target?.scrollIntoView({block:'start'});target?.setAttribute('tabindex','-1');target?.focus({preventScroll:true});}});
 // The task-level entry uses the actual selected figure and confirmed evolution.
 function paintHomeworkHelpEntries(companion){
+ refreshQuizCompanion(companion);
  const chosen=companion?.enabled&&validFigure(companion.figure)?figureFor(companion.figure):null;
  const name=chosen?(companion.name||chosen.name):'';
  const stage=chosen?companionLevel(companion.xp):1;

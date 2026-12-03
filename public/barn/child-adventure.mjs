@@ -16,7 +16,7 @@ const welcomeLauncher='<svg class="companion-welcome-art" viewBox="0 0 70 70" ar
 const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
-export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{},onQuiz=()=>{},onFinale=()=>{},onRoomAction=()=>{},onHelperCompanion=()=>{}}){
+export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{},onQuiz=()=>{},onFinale=()=>{},onRoomAction=()=>{},onHelperCompanion=()=>{},onQuizMotion=()=>{}}){
  if(!host)return {render(){},close(){},celebrate(){}}; // Older cached app shells must continue to work.
  let last=null,prefs=null,view='map',demoXP=0,demoSeen=new Set(),lastXP=null,lastAccessory=null,lastUnlocked=null,undatedOpen=false;
  const launcher=document.getElementById('companion-launcher'),dialog=document.getElementById('companion-dialog');
@@ -28,6 +28,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  function updateMotion(){
   const chosen=Boolean(prefs?.enabled&&launcher?.dataset.figure);
   const enabled=Boolean(chosen&&motionAllowed&&!motionQuery.matches&&!document.hidden);
+  onQuizMotion(enabled&&!dialog?.open);
   host.dataset.demoIdleEnabled=String(demo&&enabled&&Boolean(dialog?.open));
   if(launcher)launcher.dataset.idleEnabled=String(enabled);
   const typing=Boolean(document.activeElement?.matches?.('input:not([type=checkbox])'));

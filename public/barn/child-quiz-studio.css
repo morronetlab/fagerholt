@@ -45,3 +45,17 @@
 #child-quiz-section>.child-local-note{padding:0 16px 14px;margin:0;font-size:11px;line-height:1.4}
 @media(max-width:440px){#child-quiz-choose:not([hidden]){grid-template-columns:1fr}#child-quiz-section .child-quiz-hero{padding:16px}#child-quiz-game{padding:12px}.child-quiz-task{padding:12px}.child-quiz-stats>div{padding:9px 6px}.child-quiz-hero-art{flex-basis:48px;height:64px}.child-quiz-hero-art>span{width:43px;height:51px;font-size:21px}}
 #child-quiz-section [hidden]{display:none!important}
+
+/* Q2: compact companion, expressive but never punitive feedback. */
+.child-quiz-companion{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:0 0 12px;border:1px solid #dce9dc;border-radius:16px;background:#eef7eb;min-width:0}
+.child-quiz-companion[data-figure=flamme]{background:#fff0df;border-color:#efdbc3}
+.child-quiz-companion[data-figure=luna]{background:#f3edfc;border-color:#e4d9f4}
+.child-quiz-companion[data-figure=pixel]{background:#e9f6fa;border-color:#d6e9ef}
+.child-quiz-avatar{flex:0 0 92px;width:92px;height:86px;display:grid;place-items:center}
+#child-quiz-avatar .adventure-mascot{display:block;position:static;width:100%;height:100%;max-width:none}
+.child-quiz-bubble{flex:1;min-width:0;border-radius:13px;background:#fff;padding:10px 12px;color:#345447;overflow-wrap:anywhere}
+.child-quiz-bubble strong{font-size:12px}.child-quiz-bubble p{font-size:14px;line-height:1.4;margin:3px 0 0;font-weight:700}
+.child-quiz-companion[data-motion=true]:is([data-reaction=correct],[data-reaction=done],[data-reaction=reward]) .quiz-reaction{animation:quiz-cheer .55s ease-out}
+@keyframes quiz-cheer{0%,100%{transform:translateY(0)}45%{transform:translateY(-7px) rotate(-4deg)}}
+@media(max-width:350px){.child-quiz-avatar{flex-basis:68px;width:68px;height:68px}.child-quiz-bubble{padding:8px}}
+@media(prefers-reduced-motion:reduce){.child-quiz-companion .quiz-reaction{animation:none!important}}
