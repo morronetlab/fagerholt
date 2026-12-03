@@ -65,3 +65,11 @@ dialog.calendar-v3-detail::backdrop{background:#142d2266}
  #family-view #family-mobile-days[data-weekend="true"] button{min-width:0;padding-inline:1px;font-size:10px}
  dialog.calendar-v3-detail{inset:auto 0 0;margin:0;width:100%;height:auto;max-height:85dvh;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0}
 }
+
+@media(max-width:700px){
+ #family-view[data-family-mobile-view=calendar] #family-mobile-kind-filter{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #family-view .calendar-v3-lane:has(.calendar-v3-empty):not(:has(.family-agenda-item)){display:none}
+ #family-view .calendar-v3-day:not(:has(.family-agenda-item))::after{content:"Ingen registrerte hendelser";display:block;padding:12px;color:#607d6d;font-size:13px}
+ #family-view #family-agenda-days .calendar-v3-day:not(.family-mobile-day-hidden) h3{display:flex;justify-content:flex-start;gap:8px;padding:8px 10px}
+ #family-view #family-agenda-days .calendar-v3-day h3 strong{font-size:15px}
+}
