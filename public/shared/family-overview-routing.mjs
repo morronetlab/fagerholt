@@ -54,7 +54,7 @@ function compactSchool(item,gear=[]){
  // by the same child's checklist. Full original remains accessible.
  const m=original.match(/^(.+?)\s*[-–:]\s*(?:husk|ta med)\s+(.+)$/iu);
  const covered=m&&gear.some(g=>matchingGear(item,g));
- const display=covered?m[1]:shorten(original);
+ const display=critical(item)?original:covered?m[1]:shorten(original);
  return {...item,fullTitle:original,displayTitle:display};
 }
 export function routeFamilyOverview({agenda,calendar,actualToday,briefingDate,summaries=new Map()}){
