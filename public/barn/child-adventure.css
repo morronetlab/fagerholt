@@ -397,7 +397,7 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 .adventure-room-scene .room-avatar-touch{position:absolute;left:31.5%;bottom:12%;width:37%;aspect-ratio:180/165;z-index:2;border:0;background:transparent;padding:0;cursor:pointer}
 .adventure-room-scene[data-room-theme=luna] .room-avatar-touch{bottom:19%}
 .adventure-room-scene[data-room-theme=flamme] .room-avatar-touch,.adventure-room-scene[data-room-theme=pixel] .room-avatar-touch{bottom:13%}
-.adventure-room-scene .room-avatar-touch .adventure-mascot{position:static;width:100%;max-width:100%;height:100%;display:block}
+.adventure-room-scene[data-room-theme] .room-avatar-touch .adventure-mascot{position:static;width:100%;max-width:100%;height:100%;display:block}
 .room-avatar-touch:focus-visible{outline:3px solid #ffe29a;outline-offset:2px;border-radius:12px}
 .room-avatar-wave{animation:room-avatar-wave .55s ease-out}
 @keyframes room-avatar-wave{0%,100%{transform:translateY(0)}45%{transform:translateY(-8%) rotate(-4deg)}}
