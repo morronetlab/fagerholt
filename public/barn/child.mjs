@@ -56,7 +56,6 @@ function showRoute(route,{push=false,focus=false,section=null}={}){
  const launcher=$('companion-launcher');if(launcher.parentElement!==slot)slot.prepend(launcher);
  dock.hidden=!['week','learn'].includes(route);
  if(route==='settings')$('child-settings-button').setAttribute('aria-current','page');else $('child-settings-button').removeAttribute('aria-current');
- adventure.refreshMotion();
  for(const view of document.querySelectorAll('[data-child-view]'))view.hidden=view.dataset.childView!==route;
  for(const b of $('child-app-nav').querySelectorAll('[data-child-route]')){
   if(b.dataset.childRoute===route)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
@@ -64,6 +63,7 @@ function showRoute(route,{push=false,focus=false,section=null}={}){
  const audio=document.querySelector('.child-quiz-audio-settings');
  if(audio){if(route==='settings'){$('child-settings-audio').append(audio);audio.open=true;}else if(audio.parentElement===$('child-settings-audio')){$('child-quiz-audio-anchor').after(audio);audio.open=false;}}
  if(route==='buddy')adventure.openSection(section,{inline:true});
+ adventure.refreshMotion();
  if(push&&location.hash!=='#'+route){const url=new URL(location.href);url.hash=route;history.pushState(null,'',url);}
  if(focus){window.scrollTo({top:0,behavior:'instant'});const h=$('child-view-'+route).querySelector('[tabindex="-1"]')||(route==='home'?$('child-home-heading'):null);h?.focus({preventScroll:true});}
 }
@@ -357,7 +357,6 @@ function render(){
   $('child-planned-homework-caption').textContent=homeContext.dayName+' · '+homeworkDayPlan.filter(t=>t.done).length+' av '+homeworkDayPlan.length+' ferdig. Avtalt med foresatte – skolens frist gjelder fortsatt.';
   $('child-planned-homework-items').innerHTML=homeworkDayPlan.map(t=>'<button type="button" class="child-planned-task sk-action sk-action--card" data-child-plan-open="'+t.index+'"><span aria-hidden="true">'+(t.done?'✓':'📖')+'</span><span><strong>'+esc([t.subject,t.text].filter(Boolean).join(' – '))+'</strong><small>'+esc(t.deadline?'Skolens frist: '+t.deadline:'Ingen oppgitt skolefrist')+'</small></span><span aria-hidden="true">›</span></button>').join('');
  }
- const homeworkDone=state.homework.filter(isDone).length;
  const homePlanned=homeworkDayPlan;
  const todayHomework=homeworkForDay(state.homework,homeContext.dayName,homePlanned);
  const todayIndices=new Set(todayHomework.map(t=>t.index));
