@@ -516,7 +516,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     '<article class="family-important-summary"><strong>'+escape(item.displayTitle||item.title)+'</strong>'+
     '<small>'+escape(item.scope||'')+'</small>'+
     (item.preparation?'<small class="overview-preparation-status">'+escape(item.preparation.checked?'✓ Pakkeoppgave fullført':'Husk '+item.preparation.label)+'</small>':'')+
-    '<details class="overview-source-details"><summary class="sk-action sk-action--disclosure">Les hele beskjeden</summary><p>'+escape(item.fullTitle||item.title)+'</p>'+
+    '<details class="overview-source-details"><summary class="sk-action sk-action--disclosure">'+(item.displayTitle&&item.displayTitle!==(item.fullTitle||item.title)?'Les hele beskjeden':'Se kilde')+'</summary>'+
+    (item.displayTitle&&item.displayTitle!==(item.fullTitle||item.title)?'<p>'+escape(item.fullTitle||item.title)+'</p>':'')+
     (item.source?.url&&/^https:\/\//i.test(item.source.url)?'<a class="sk-action sk-action--link" target="_blank" rel="noopener noreferrer" href="'+escape(item.source.url)+'">Kilde: '+escape(item.source.name||'Skolens PDF')+' ↗</a>':'')+
     '</details></article></div>';
   }).join('');
