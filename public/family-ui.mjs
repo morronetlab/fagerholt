@@ -512,8 +512,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     '<article class="family-important-summary"><strong>'+escape(item.displayTitle||item.title)+'</strong>'+
     '<small>'+escape(item.scope||'')+'</small>'+
     (item.preparation?'<small class="overview-preparation-status">'+escape(item.preparation.checked?'✓ Pakkeoppgave fullført':'Husk '+item.preparation.label)+'</small>':'')+
-    '<details class="overview-source-details"><summary>Les hele beskjeden</summary><p>'+escape(item.fullTitle||item.title)+'</p>'+
-    (item.source?.url&&/^https:\/\//i.test(item.source.url)?'<a target="_blank" rel="noopener noreferrer" href="'+escape(item.source.url)+'">Kilde: '+escape(item.source.name||'Skolens PDF')+' ↗</a>':'')+
+    '<details class="overview-source-details"><summary class="sk-action sk-action--disclosure">Les hele beskjeden</summary><p>'+escape(item.fullTitle||item.title)+'</p>'+
+    (item.source?.url&&/^https:\/\//i.test(item.source.url)?'<a class="sk-action sk-action--link" target="_blank" rel="noopener noreferrer" href="'+escape(item.source.url)+'">Kilde: '+escape(item.source.name||'Skolens PDF')+' ↗</a>':'')+
     '</details></article></div>';
   }).join('');
   const message=!profiles.length?'Legg til barn for å se viktige skolebeskjeder.':
@@ -593,8 +593,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     '<span class="tomorrow-item-body"><strong>'+escape(item.title)+'</strong>'+
     '<small'+(item.checked?' class="is-done"':'')+'>'+escape(meta||'Skoleinformasjon')+'</small></span>'+
     '</'+tag+'>'+
-    (item.kind==='school'&&item.fullTitle&&item.fullTitle!==item.title?'<details class="overview-source-details"><summary>Les hele beskjeden</summary><p>'+escape(item.fullTitle)+'</p>'+
-     (item.source?.url&&/^https:\/\//i.test(item.source.url)?'<a target="_blank" rel="noopener noreferrer" href="'+escape(item.source.url)+'">Kilde: '+escape(item.source.name||'Skolens PDF')+' ↗</a>':'')+'</details>':'')+'</li>';
+    (item.kind==='school'&&item.fullTitle&&item.fullTitle!==item.title?'<details class="overview-source-details"><summary class="sk-action sk-action--disclosure">Les hele beskjeden</summary><p>'+escape(item.fullTitle)+'</p>'+
+     (item.source?.url&&/^https:\/\//i.test(item.source.url)?'<a class="sk-action sk-action--link" target="_blank" rel="noopener noreferrer" href="'+escape(item.source.url)+'">Kilde: '+escape(item.source.name||'Skolens PDF')+' ↗</a>':'')+'</details>':'')+'</li>';
   }).join(''));
   const more=el('family-tomorrow-brief-more');
   more.hidden=count<=previewLimit;
