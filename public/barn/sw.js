@@ -1,5 +1,5 @@
 /** Cache ONLY public app shell files. Never cache sessions, school APIs or private responses. */
-const CACHE='skoleuka-child-shell-v49';
+const CACHE='skoleuka-child-shell-v50';
 const FILES=['/barn/','/barn/index.html','/barn/child.css','/barn/child-quiz-studio.css','/barn/child.mjs',
  '/barn/child-adventure.css','/barn/companion-idle.css','/barn/companion-idle-motion.mjs','/barn/companion-frame-motion.mjs','/barn/child-adventure.mjs','/barn/child-adventure-core.mjs','/barn/companion-art.mjs','/barn/room-scene-art.mjs','/barn/room-rewards-core.mjs','/barn/room-collection.mjs','/barn/room-layout.mjs','/barn/room-treasure-art.mjs','/barn/companion-evolution-art.mjs','/barn/adventure-art.mjs','/barn/companion-bonus-core.mjs','/barn/companion-characters.mjs','/barn/companion-feedback.mjs',
  '/barn/content-categories.css','/shared/content-categories.mjs',
@@ -9,7 +9,7 @@ const FILES=['/barn/','/barn/index.html','/barn/child.css','/barn/child-quiz-stu
  '/brand/skoleuka-brand.css','/brand/skoleuka-192.png','/brand/skoleuka-512.png',
  '/site-config.mjs','/shared/calendar.mjs','/shared/family-core.mjs',
  '/shared/selection.mjs','/shared/homework-view.mjs','/shared/family-activities.mjs',
- '/barn/child-learning.mjs','/barn/child-quiz.mjs','/barn/child-helper.mjs','/barn/child-helper-voice.mjs',
+ '/barn/child-learning.mjs','/barn/child-quiz.mjs','/barn/quiz-companion-core.mjs','/barn/child-helper.mjs','/barn/child-helper-voice.mjs',
  '/shared/word-quiz-core.mjs','/shared/word-practice-core.mjs',
  '/shared/homework-help-eligibility.mjs','/shared/plan-display.mjs',
  '/shared/day-view.mjs','/shared/group-scope.mjs',
