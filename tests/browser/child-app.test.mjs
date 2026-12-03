@@ -1110,3 +1110,47 @@ test('Avatar voice samples are explicit and the chosen voice follows the quiz',a
  assert.deepEqual((await page.evaluate(()=>window.__voiceEvents)).at(-1),['cancel']);
  assert.deepEqual(errors,[]);
 });
+
+test('Repeated child homework is grouped while original weekday keys and group filtering stay intact',async t=>{
+ const days=['Mandag','Tirsdag','Onsdag','Torsdag','Fredag'];
+ const repeated={text:'Les ti minutter hver dag.',subject:'Norsk',group:'Rød',repeatDays:days};
+ const partial={text:'Øv på gangetabellen.',subject:'Matematikk',group:'Rød',repeatDays:['Tirsdag','Torsdag']};
+ const planResponse={...plan,homework:[{text:'Blå gruppe',group:'Blå'},repeated,{text:'Vanlig lekse',subject:'Norsk',group:'Rød'},partial,{...repeated,group:'Blå'}]};
+ const {page,calls,progress,errors}=await open(t,'?pair='+pair,{planResponse});
+ const cards=page.locator('#child-homework .child-homework-item'),daily=cards.filter({has:page.locator('.child-daily-days')});
+ await daily.first().waitFor();
+ assert.equal(await cards.count(),3);assert.equal(await daily.count(),2);
+ const first=daily.first(),second=daily.last();
+ assert.equal(await first.locator('input').count(),5);
+ assert.equal(await second.locator('input').count(),2);
+ assert.deepEqual(await first.locator('input').evaluateAll(nodes=>nodes.map(n=>n.dataset.childHomework)),['1','2','3','4','5']);
+ assert.deepEqual(await second.locator('input').evaluateAll(nodes=>nodes.map(n=>n.dataset.childHomework)),['7','8']);
+ assert.equal(await first.locator('strong').count(),1);
+ assert.match(await first.locator('.child-daily-count').innerText(),/0 av 5/);
+ for(const width of [320,390,768,1064]){
+  await page.setViewportSize({width,height:790});
+  assert.ok(await first.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.ok(await first.locator('.child-daily-day').first().evaluate(el=>el.getBoundingClientRect().height>=44));
+ }
+ await page.setViewportSize({width:390,height:790});
+ for(const [i,day] of days.entries()){
+  const input=first.locator('input').nth(i);
+  await input.click();
+  await page.locator('#child-homework-sync').getByText(/deles med foresatte/).waitFor();
+  const key=taskFingerprint({school:'fagerholt',grade:'3',year:2026,week:44,task:{...repeated,repeatDay:day}});
+  assert.equal(progress.get(key),true);
+  assert.equal(await first.locator('.child-daily-progress').evaluate(el=>el.value),i+1);
+ }
+ assert.match(await first.locator('.child-daily-complete').innerText(),/Ferdig/);
+ assert.equal(await second.locator('input:checked').count(),0);
+ assert.equal(await page.locator('#child-homework input:checked').count(),5);
+ assert.equal(calls.filter(c=>c.body?.action==='set-progress').length,5);
+ await first.locator('input').nth(2).click();
+ await page.locator('#child-homework-sync').getByText(/deles med foresatte/).waitFor();
+ assert.equal(progress.get(taskFingerprint({school:'fagerholt',grade:'3',year:2026,week:44,task:{...repeated,repeatDay:'Onsdag'}})),false);
+ assert.equal(await first.locator('.child-daily-complete').count(),0);
+ await page.reload({waitUntil:'domcontentloaded'});
+ await first.waitFor();
+ assert.equal(await first.locator('input:checked').count(),4);
+ assert.deepEqual(errors,[]);
+});
