@@ -1,5 +1,5 @@
 import {calendarColor,calendarDayLanes,calendarShortTitle} from './family-calendar-v3.mjs';
-import {contentCategoryLabel} from './content-categories.mjs';
+import {contentCategory,contentCategoryLabel} from './content-categories.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeLink=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}};
 const dateLabel=date=>date?new Intl.DateTimeFormat('nb-NO',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z')):'Uten bestemt dag';
@@ -12,7 +12,7 @@ export function calendarV3Markup(model,{today='',profiles=[],selectedChildId=''}
   const key=String(++id);entries.set(key,item);
   const color=colorOf(item.childId);
   const kind=item.kind;
-  return '<article class="family-agenda-item calendar-v3-card kind-'+esc(kind)+' cal-color-'+color+'">'+
+  return '<article class="family-agenda-item calendar-v3-card kind-'+esc(kind)+' content-kind-'+contentCategory(kind)+' cal-color-'+color+'">'+
    '<button type="button" class="calendar-v3-open sk-action sk-action--card" data-calendar-entry="'+key+'" aria-haspopup="dialog" aria-controls="family-calendar-detail" aria-label="'+esc(item.title+' · '+(item.scope||kindLabel(item)))+'">'+
    (item.timeLabel||item.time?'<span class="calendar-v3-time">'+esc(item.timeLabel||item.time)+'</span>':'')+
    '<strong>'+esc(calendarShortTitle(item))+'</strong>'+
@@ -22,7 +22,7 @@ export function calendarV3Markup(model,{today='',profiles=[],selectedChildId=''}
  function completed(items,date,total){
   if(!items.length)return '';
   const key=String(++id);entries.set(key,{kind:'homework-group',date,title:'Fullførte lekser',items});
-  return '<article class="family-agenda-item kind-homework calendar-v3-completed" data-calendar-count="'+items.length+'">'+
+  return '<article class="family-agenda-item kind-homework content-kind-homework calendar-v3-completed" data-calendar-count="'+items.length+'">'+
    '<button type="button" class="calendar-v3-open sk-action sk-action--card" data-calendar-entry="'+key+'" aria-haspopup="dialog" aria-controls="family-calendar-detail">'+
    '<strong>✓ '+items.length+' av '+total+' ferdig</strong><span class="calendar-v3-person">Se fullførte lekser</span></button></article>';
  }
