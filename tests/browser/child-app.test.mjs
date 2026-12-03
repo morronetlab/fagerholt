@@ -306,7 +306,16 @@ test('Child can complete the actual PDF-grounded English quiz and Norwegian word
  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('skoleuka.child.quiz-audio.v1'))),{speech:false,effects:false,speed:'slow'});
  await page.locator('.child-quiz-audio-settings summary').click();
  await page.locator('#child-quiz-answer').fill('eple');
- await page.locator('#child-quiz-form button[type=submit]').click();
+ const submit=page.locator('#child-quiz-form button[type=submit]');
+ await submit.scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>document.querySelector('#child-quiz-section')?.dataset.quizInView==='true');
+ // The fixed launcher must remain non-interactive even after the text input blurs.
+ await page.locator('#child-quiz-answer').blur();
+ assert.equal(await page.locator('#companion-launcher').evaluate(el=>getComputedStyle(el).visibility),'hidden');
+ assert.equal(await page.locator('#companion-launcher').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+ await page.locator('#child-quiz-answer').focus();
+ await submit.click();
+ await page.locator('#child-quiz-feedback').getByText(/Riktig/).waitFor();
  assert.match(await page.locator('#child-quiz-feedback').innerText(),/Riktig/);
  assert.equal(await page.locator('#child-quiz-stat-correct').textContent(),'1');
  assert.ok(await page.locator('#child-quiz-track').evaluate(el=>el.value>0));
