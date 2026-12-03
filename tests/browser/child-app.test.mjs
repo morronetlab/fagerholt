@@ -277,6 +277,13 @@ test('Child can complete the actual PDF-grounded English quiz and Norwegian word
  assert.equal(await page.locator('#child-quiz-track').evaluate(el=>el.value),0);
  assert.equal(await page.locator('#child-quiz-stat-correct').textContent(),'0');
  assert.equal(await page.locator('#child-quiz-mission').isVisible(),false);
+ await page.locator('.child-quiz-audio-settings summary').click();
+ assert.equal(await page.locator('#child-quiz-effects').isChecked(),false);
+ await page.locator('#child-quiz-speed').selectOption('slow');
+ await page.locator('#child-quiz-speech-enabled').uncheck();
+ assert.equal(await page.locator('#child-quiz-speak').isVisible(),false);
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('skoleuka.child.quiz-audio.v1'))),{speech:false,effects:false,speed:'slow'});
+ await page.locator('.child-quiz-audio-settings summary').click();
  await page.locator('#child-quiz-answer').fill('eple');
  await page.locator('#child-quiz-form button[type=submit]').click();
  assert.match(await page.locator('#child-quiz-feedback').innerText(),/Riktig/);
@@ -289,8 +296,14 @@ test('Child can complete the actual PDF-grounded English quiz and Norwegian word
  assert.equal(await quiz.getAttribute('data-quiz-language'),'nb');
  assert.equal(await page.locator('#child-quiz-track').evaluate(el=>el.value),0);
  assert.ok(await quiz.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ assert.equal(await page.locator('#child-quiz-answer').isDisabled(),true);
  await page.locator('#child-quiz-peek').click();
  assert.equal(await page.locator('#child-quiz-preview').isVisible(),true);
+ assert.equal(await page.locator('#child-quiz-answer').isDisabled(),true);
+ await page.locator('#child-quiz-preview').waitFor({state:'hidden',timeout:10000});
+ assert.equal(await page.locator('#child-quiz-answer').isEnabled(),true);
+ await page.locator('#child-quiz-pause').click();
+ assert.equal(await page.locator('#child-quiz-game').isVisible(),false);
  assert.deepEqual(errors,[]);
 });
 
