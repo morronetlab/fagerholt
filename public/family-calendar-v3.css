@@ -102,3 +102,14 @@ dialog.calendar-v3-detail::backdrop{background:#142d2266}
  #family-view .calendar-v3-navigation button:nth-child(n+4){grid-column:span 2}
  #family-view .calendar-v3-month{gap:3px}
 }
+
+/* Undated calendar notices: the shared summary is the only framed control.
+   Remove the legacy details container's second frame and horizontal inset. */
+#family-view #family-agenda-undated.family-agenda-undated{
+ padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;min-width:0;
+}
+#family-view #family-agenda-undated-summary.sk-action--disclosure{
+ box-sizing:border-box;width:100%;min-width:0;min-height:44px;
+ text-align:left;white-space:normal;overflow-wrap:anywhere;
+}
+#family-view #family-agenda-undated-list{padding:8px 0 0}
