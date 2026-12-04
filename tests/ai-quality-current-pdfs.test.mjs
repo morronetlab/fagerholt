@@ -56,3 +56,13 @@ test('Closed day cannot keep events and homework must use real weekdays',()=>{
  assert.ok(errors.includes('Closed day contains school events or packing'));
  assert.ok(errors.includes('Closure differs from current-week PDF evidence'));
 });
+
+// Reproduces the ordering on Nygård's public grade-4 document list in week 49:
+ // a separate reading exercise was listed before the actual weekly plan.
+test('Current PDF discovery prefers explicit weekly plan over an earlier reading attachment',async()=>{
+ const attachment='https://www.minskole.no/DynamicContent/Documents/Reading-uke-48.pdf';
+ const {calls,options}=setup({links:'<a href="'+attachment+'">Leselekse uke 48</a><a href="'+current+'">Ukeplan uke 48</a>'});
+ const r=await evaluateCurrentPdfs(options);
+ assert.equal(r.passed,true);
+ assert.deepEqual(calls,[section,current]);
+});
