@@ -57,11 +57,12 @@ export function initAccountUI({familyUI,onGoFamily=()=>familyUI.enter(),onCloudR
   $('account-panel').scrollTop=0;
  };
  const button=$('account-button');
+ const setAccountLabel=label=>{$('account-button-label').textContent=label;button.setAttribute('aria-label',label);button.title=label;};
  const unconfigured=()=>{
-  show('missing');button.textContent='Konto';accountReady=false;
+  show('missing');setAccountLabel('Konto');accountReady=false;
  };
  function displaySignedIn(){
-  button.textContent='Min konto';
+  setAccountLabel('Min konto');
   $('account-user-email').textContent=client.session?.user?.email||requestedEmail||'Innlogget forelder';
   $('account-current-family').textContent=familyId&&families.find(f=>f.id===familyId)?.name||'Ingen familie valgt';
   $('account-selected-family-row').hidden=!familyId;
@@ -376,7 +377,7 @@ export function initAccountUI({familyUI,onGoFamily=()=>familyUI.enter(),onCloudR
   catch{client.signOutLocal();}
   digestRequest++;$('account-digest-settings').hidden=true;
   familyUI.clearCloud();familyId=null;families=[];children=[];requestedEmail='';show('login');
-  button.textContent='Logg inn';status('Du er logget ut. Lokale data er fortsatt tilgjengelige.');
+  setAccountLabel('Logg inn');status('Du er logget ut. Lokale data er fortsatt tilgjengelige.');
  });
  document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&client?.isSignedIn()&&familyUI.isActive())

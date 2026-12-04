@@ -895,9 +895,16 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   el('family-homework-meter-fill').style.width=(total?Math.round(done/total*100):0)+'%';
   el('family-homework-mobile-count').textContent=initialProgressPending?'Synkroniserer …':ready.length?(total-done)+' gjenstår':'Se lekser';
   renderHomeworkModal(now,summaries);
-  el('family-week-context').textContent=now.upcoming?
-   'Skoleuka er over for denne uken. Viser kun uke '+now.week+'.':
-   'Lekser, pakkeliste og beskjeder for barna i uke '+now.week+'.';
+  const allReady=profiles.length>0&&ready.length===profiles.length&&!initialProgressPending;
+  const allDone=allReady&&total>0&&done===total;
+  const dateLabel=new Intl.DateTimeFormat('nb-NO',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Oslo'}).format(new Date(now.today+'T12:00:00Z'));
+  el('family-hero-date').textContent=(now.upcoming?'Neste skoleuke · ':'')+dateLabel;
+  el('family-title').textContent=now.upcoming?'Klar for neste skoleuke?':
+   allDone&&now.weekday===4?'Alt klart for helga!':allDone?'Alle ukens lekser er ferdige!':
+   now.weekday===0?'Klar for en ny skoleuke?':'Familieoversikt';
+  el('family-week-context').textContent='Uke '+now.week+' · '+profiles.length+' barn';
+  el('family-homework-open').dataset.complete=String(allDone);
+  el('family-homework-open').dataset.pending=String(initialProgressPending||!allReady);
   // Preserve errors and loading messages while allowing success text to stay
   // unobtrusive on mobile (the account panel still exposes sync details).
   el('family-sync-status').dataset.syncState=cloud?
@@ -905,6 +912,9 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   el('family-sync-status').textContent=cloud?
     (syncError|| (initialProgressPending?'Henter synkronisert progresjon …':lastSynced?'Sist synkronisert kl. '+lastSynced.toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'}):'Henter synkronisert progresjon …')) :
     'Avkrysninger lagres lokalt i nettleseren';
+  const accountSync=el('account-family-sync');
+  accountSync.hidden=!cloud;
+  accountSync.textContent=cloud?'Synkronisering: '+el('family-sync-status').textContent:'';
   el('family-form-tip').textContent=cloud?
    'Bruk gjerne kallenavn. Profilene synkroniseres mellom foresatte i familien.':
    'Bruk gjerne kallenavn. Profilene lagres bare i denne nettleseren.';

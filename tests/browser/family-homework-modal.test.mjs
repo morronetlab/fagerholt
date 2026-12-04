@@ -46,7 +46,7 @@ for(const width of [390,1280]){
    await compact.locator('.family-mobile-next-task').waitFor();
    assert.match(await compact.locator('.family-mobile-next-task').innerText(),/Les 15 minutter/);
   }
-  await page.locator(width<700?'#family-homework-open-mobile':'#family-homework-open').click();
+  await page.locator('#family-homework-open').click();
   const dialog=page.locator('#family-homework-dialog');
   assert.equal(await dialog.evaluate(x=>x.open),true);
   assert.equal(await dialog.locator('.family-homework-task').count(),2);
