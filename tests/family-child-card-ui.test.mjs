@@ -8,16 +8,18 @@ const visual=read('public/family-v3.css');
 const setup=read('public/child-app-setup.css');
 
 test('Child identity precedes QR onboarding; no long explanatory copy in card',()=>{
- const markup=family.slice(family.indexOf("return '<article class=\"family-child\""),family.indexOf("function dismissFirstRunGuide"));
+ const markup=family.slice(family.indexOf("return '<article class=\"family-child nordic-child-card"),family.indexOf("function dismissFirstRunGuide"));
  assert.ok(markup.indexOf('family-child-heading')<markup.indexOf('childSetupMarkup(p)'), 'QR must follow identity');
  assert.match(family,/Barneapp ikke aktivert/);
- assert.match(family,/>Hjelp<\/button>/);
+ assert.match(family,/>Hjelp med barneappen<\/button>/);
  assert.doesNotMatch(family,/Se lekser, pakkeliste og ordøving|Se og kryss av utstyr alle dager|Ingen ordøving i denne ukeplanen|Neste uke er ikke hentet ennå/);
- assert.match(family,/family-child-setup-actions/);
+ assert.match(family,/nordic-child-app-options/);
+ assert.ok(markup.indexOf('family-child-heading')<markup.indexOf('childAppMenu(p)'));
+ assert.match(family,/<details class="nordic-child-app-menu"/);
  assert.match(setup,/grid-template-columns:minmax\(0,1fr\)/);
 });
 test('Homework progress copy is compact and zero homework remains explicit',()=>{
- assert.match(family,/<span>Lekser<\/span><b>/);
+ assert.match(family,/<span class="family-mobile-progress-label">Ukens lekser<\/span><b>/);
  assert.match(family,/s\.done\+' av '\+s\.total\+' fullført<\/b>/);
  assert.match(family,/Ingen lekser i dag/);
  assert.match(family,/nearbyDay&&nearbyBag\?\.length/);

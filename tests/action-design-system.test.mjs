@@ -63,8 +63,7 @@ test('Expandable controls have one semantic disclosure role and keep live aria-e
   assert.match(button,/aria-expanded/);
  }
 
- const admin=controls(html).find(c=>c.includes('id="family-mobile-admin-toggle"'));
- assert.ok(admin.includes('data-sk-chevron="off"'),'Icon-only settings action keeps its own gear, never a second arrow');
+ assert.match(source('public/family-ui.mjs'),/data-sk-chevron="off" data-family-more=/,'Ellipsis disclosure does not get a duplicate chevron');
  assert.match(source('public/shared/family-week-agenda-html.mjs'),/sk-action--disclosure[^>]*data-family-agenda-details/);
  const weather=source('public/shared/school-weather-ui.mjs');
  assert.match(weather,/school-weather-open sk-action sk-action--card/);

@@ -288,6 +288,7 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  await second.locator('#family-view').waitFor({state:'visible'});
  assert.equal(backend.state.members.size,2);
  // Parent invites the first child. The second child's QR must remain untouched.
+ await parent.locator('#family-cards .nordic-child-app-menu > summary').first().click();
  await parent.locator('#family-cards .family-child-qr').first().click();
  await parent.locator('#child-pair-link').waitFor({state:'visible'});
  await parent.locator('#child-pair-stage-label').getByText('QR-kode klar').waitFor();
@@ -322,6 +323,8 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
   'Do not claim that QR was never scanned before its status has been verified');
  assert.equal(await parent.locator('#family-cards [data-setup-status="installed"]').count(),0,
   'Do not claim installation before verification');
+ assert.equal(await parent.locator('#family-cards [data-family-pair]').count(),0,
+  'Do not offer QR actions until device status has been checked');
  releaseStatus();
  await parent.locator('#family-cards [data-setup-status="activated"]').first().waitFor();
  await parent.locator('#family-cards .family-child').nth(1).waitFor();
@@ -330,6 +333,7 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  assert.match(await parent.locator('#family-cards [data-setup-status="activated"]').innerText(),/QR-kode skannet/);
  // 'Trenger hjelp?' opens troubleshooting without silently creating another
  // invitation or revealing a one-use QR that has already been redeemed.
+ await parent.locator('#family-cards .nordic-child-app-menu > summary').first().click();
  await parent.locator('#family-cards [data-family-help]').first().click();
  await parent.locator('#child-pair-stage-label').getByText('QR-kode skannet').waitFor();
  assert.equal(await parent.locator('#child-pair-help').evaluate(el=>el.open),true);
@@ -350,7 +354,7 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  await childPage.locator('#child-app-nav [data-child-route="learn"]').click();
  await childPage.locator('#child-homework input[type="checkbox"]').first().check();
  await parent.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
- await parent.locator('#family-cards .family-child').first().getByText(/1 av 1 ferdig/).waitFor();
+ await parent.locator('#family-cards .family-child').first().locator('.family-child-progress b').getByText('1 av 1 fullført').waitFor();
  await second.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
  await second.locator('#family-cards .family-child').first()
   .locator('.family-child-progress b').getByText('1 av 1 fullført').waitFor();
@@ -370,12 +374,10 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  };
  await until(()=>[...backend.state.homework.values()].some(x=>x.completed===false));
  await parent.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
- await parent.locator('#family-cards .family-child').first().getByText(/0 av 1 ferdig/).waitFor();
+ await parent.locator('#family-cards .family-child').first().locator('.family-child-progress b').getByText('0 av 1 fullført').waitFor();
 
  // Guardian 1 marks the homework done again; guardian 2 reads the same key.
- await parent.locator('#family-mobile-admin-toggle').click();
  const parentCard=parent.locator('#family-cards .family-child').first();
- await parentCard.locator('[data-family-more]').click();
  await parentCard.locator('.family-child-extra > summary').click();
  await parentCard.locator('input[data-family-check]').first().check();
  await until(()=>[...backend.state.homework.values()].some(x=>x.completed===true));
@@ -397,12 +399,10 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  await parent.waitForFunction(()=>document.querySelector('#family-cards .family-child input[data-family-bag-day="Onsdag"]')?.checked===false);
  // Restore the child action disclosure and mobile admin state so the
  // original device-revocation journey begins from a predictable UI state.
- await parentCard.locator('[data-family-more]').click();
- await parent.locator('#family-mobile-admin-toggle').click();
 
  // Revocation is authoritative. The child's old token no longer reads data.
- await parent.locator('#family-mobile-admin-toggle').click();
- await parent.locator('#family-cards .family-child').first().locator('[data-family-more]').click();
+ const appMenu=parentCard.locator('.nordic-child-app-menu');
+ if(!await appMenu.evaluate(el=>el.open))await appMenu.locator('summary').click();
  await parent.locator('#family-cards .family-child').first().locator('[data-family-pair]').click();
  await parent.locator('#child-pair-dialog').waitFor({state:'visible'});
  // Device management is intentionally in a collapsed details block.

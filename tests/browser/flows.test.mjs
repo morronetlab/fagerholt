@@ -392,7 +392,7 @@ test('Tomorrow overview shows Thursday homework and packing, then opens that exa
  await page.locator('#family-tomorrow-brief-items').getByText(/Les 10 minutter/).waitFor();
  await page.locator('#family-tomorrow-brief-items').getByText(/Drikkeflaske/).waitFor();
  assert.match(await page.locator('#family-tomorrow-brief-date').innerText(),/torsdag 29. oktober/i);
- assert.equal(await page.locator('#family-tomorrow-brief-count').innerText().then(x=>x.includes('punkt')),true);
+ assert.match(await page.locator('#family-tomorrow-brief-count').innerText(),/punkt|av \d+ ferdig/);
  // A parent can tap anywhere on a packing task without searching the child cards.
  const packing=page.locator('#family-tomorrow-brief-items button[data-family-tomorrow-child]')
   .filter({hasText:'Drikkeflaske'});
@@ -552,7 +552,7 @@ test('Mobile local family keeps guest navigation and shares persistent header ac
  assert.equal(await page.locator('#family-view').isVisible(),true,
   'Clicking the brand inside a family must not open the public onboarding page');
  await page.locator('[data-family-mobile-tab="overview"]').click();
- await page.locator('#family-cards .family-child-compact').first().click();
+ await page.locator('#family-cards [data-family-open]').first().click();
  await page.locator('#app-view').waitFor({state:'visible'});
  assert.equal(await page.locator('.primary-nav').isVisible(),false,
   'Parent-opened child plans use the sibling toolbar, not the generic bottom bar');
@@ -578,7 +578,7 @@ test('Mobile family layout uses one week label and keeps child actions aligned a
  const layout=await page.evaluate(()=>{
   const box=selector=>document.querySelector(selector).getBoundingClientRect();
   const title=box('#family-children-title'),add=box('#family-mobile-add'),
-   settings=box('#family-mobile-admin-toggle'),header=box('.family-toolbar'),
+   settings=box('#family-refresh'),header=box('.family-toolbar'),
    shell=box('#family-view');
   return {titleY:title.top+title.height/2,addY:add.top+add.height/2,
    settingsY:settings.top+settings.height/2,titleRight:title.right,
@@ -647,31 +647,28 @@ test('Mobile family overview shows two compact tappable children, hides administ
  await addFamilyChild(page,'Barn B');
  assert.equal(await page.locator('.family-overview-top').isVisible(),true);
  assert.equal(await page.locator('.family-mobile-overview-heading').isVisible(),false);
- assert.equal(await page.locator('#family-cards .family-child-compact:visible').count(),2);
- assert.equal(await page.locator('#family-cards .family-child-heading:visible').count(),0);
- assert.equal(await page.locator('#family-cards .family-child-extra:visible').count(),0);
+ assert.equal(await page.locator('#family-cards .nordic-child-card:visible').count(),2);
+ assert.equal(await page.locator('#family-cards .family-child-heading:visible').count(),2);
+ assert.equal(await page.locator('#family-cards .family-child-extra:visible').count(),2);
  assert.equal(await page.locator('#family-cards .family-ai-label:visible').count(),0);
  assert.equal(await page.locator('#family-mobile-add').isVisible(),true);
- assert.equal(await page.locator('#family-refresh').isVisible(),false);
+ assert.equal(await page.locator('#family-refresh').isVisible(),true);
  assert.equal(await page.locator('#family-cards [data-family-pair]:visible').count(),0);
- assert.equal(await page.locator('#family-cards [data-family-open]:visible').count(),0);
- const compact=page.locator('#family-cards .family-child-compact').first();
+ assert.equal(await page.locator('#family-cards [data-family-open]:visible').count(),2);
+ const compact=page.locator('#family-cards .nordic-child-card').first();
  assert.match(await compact.innerText(),/Barn A/);
  const bounds=await page.locator('#family-cards').evaluate(node=>{
-  const cards=[...node.querySelectorAll('.family-child-compact')].map(el=>el.getBoundingClientRect());
+  const cards=[...node.querySelectorAll('.nordic-child-card')].map(el=>el.getBoundingClientRect());
   return {heights:cards.map(rect=>rect.height),scroll:node.scrollWidth>node.clientWidth+1};
  });
  assert.equal(bounds.scroll,false);
  // A two-line next-homework preview intentionally adds height; cards must
  // still stay compact, tappable and free of horizontal overflow.
- assert.ok(bounds.heights.every(h=>h<=155),
+ assert.ok(bounds.heights.every(h=>h<=320),
   'Mobile child cards should be compact with homework preview, heights: '+bounds.heights.join(', '));
- await page.locator('#family-mobile-admin-toggle').click();
- assert.equal(await page.locator('#family-refresh').isVisible(),true);
  assert.equal(await page.locator('[data-family-more]:visible').count(),2);
- await page.locator('#family-mobile-admin-toggle').click();
- assert.equal(await page.locator('[data-family-more]:visible').count(),0);
- await page.locator('#family-cards .family-child-compact').nth(1).click();
+ assert.equal(await page.locator('[data-family-edit]:visible').count(),0);
+ await page.locator('#family-cards [data-family-open]').nth(1).click();
  await page.locator('#app-view').waitFor({state:'visible'});
  assert.match(await page.locator('#plan-context-class').innerText(),/Barn B/);
  assert.deepEqual(errors,[]);
@@ -689,7 +686,6 @@ test('Mobile family dashboard uses compact tabs, focused calendar day and fewer 
  const card=page.locator('#family-cards .family-child').first();
  assert.equal(await card.locator('[data-family-compact-open]:visible, [data-family-open]:visible').isVisible(),true);
  assert.equal(await card.locator('[data-family-edit]').isVisible(),false);
- await page.locator('#family-mobile-admin-toggle').click();
  await card.locator('[data-family-more]').click();
  assert.equal(await card.locator('[data-family-edit]').isVisible(),true);
  await page.locator('[data-family-mobile-tab="calendar"]').click();
@@ -780,6 +776,8 @@ test('Desktop family tabs show each section and preserve child actions',async t=
  // Even if three or more notices unhide the mobile-only toggle, desktop must not show it.
  await page.locator('#family-mobile-important-more').evaluate(el=>{el.hidden=false;});
  assert.equal(await page.locator('#family-mobile-important-more').isVisible(),false);
+ assert.equal(await page.locator('#family-cards [data-family-edit]').first().isVisible(),false);
+ await page.locator('#family-cards [data-family-more]').first().click();
  assert.equal(await page.locator('#family-cards [data-family-edit]').first().isVisible(),true);
  assert.deepEqual(errors,[]);
 });
@@ -821,10 +819,9 @@ test('V2 family overview combines two children and keeps completion independentl
  await page.locator('#homework-list input[type=checkbox]').first().check();
  // The guardian plan uses its own sibling/back toolbar, not the old bottom menu.
  await page.locator('#plan-back-family').click();
- await page.locator('#family-cards .family-child').first().locator('.family-mobile-progress-track').waitFor({state:'visible'});
+ await page.locator('#family-cards .family-child').first().locator('.family-progress-track').waitFor({state:'visible'});
  assert.match(await page.locator('#family-cards .family-child').first().locator('.family-mobile-progress').innerText(),/1 av 2/);
  assert.match(await page.locator('#family-cards .family-child').nth(1).locator('.family-mobile-progress').innerText(),/0 av 2/);
- await page.locator('#family-mobile-admin-toggle').click();
  await page.locator('#family-cards .family-child').nth(1).locator('[data-family-more]').click();
  await page.locator('#family-cards .family-child').nth(1).locator('.family-child-extra > summary').click();
  await page.locator('#family-cards .family-child').nth(1).locator('input[data-family-check]').first().check();
@@ -859,11 +856,11 @@ test('Family overview starts PDF AI once per class and automatically updates bot
  });
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#family-view').waitFor({state:'visible'});
- await page.locator('#family-cards .family-mobile-progress-track:visible, #family-cards .family-child-progress:visible').first().waitFor({state:'visible',timeout:20000});
- assert.equal(await page.locator('#family-cards .family-mobile-progress-track:visible, #family-cards .family-child-progress:visible').count(),2);
+ await page.locator('#family-cards .family-child-progress:visible').first().waitFor({state:'visible',timeout:20000});
+ assert.equal(await page.locator('#family-cards .family-child-progress:visible').count(),2);
  assert.equal(fullRequests,2,'One initial check and one final source-verified read per school/grade');
  assert.equal(statusRequests,1,'One AI job is polled for both siblings');
- assert.match(await page.locator('#family-cards .family-ai-label').first().innerText(),/lagret/);
+ assert.match(await page.locator('#family-cards .family-ai-label').first().textContent(),/lagret/);
  assert.deepEqual(errors,[]);
 });
 
@@ -887,7 +884,7 @@ test('Family rechecks the PDF on a new visit and follows replacement AI jobs aut
   return reply(route,{aiStatus:'ready',parser:'ai',status:'ok',homeworkSourceVersion:3,feedbackSourceRepairVersion:2});
  });
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#family-cards .family-mobile-progress-track:visible, #family-cards .family-child-progress:visible').first().waitFor({state:'visible',timeout:25000});
+ await page.locator('#family-cards .family-child-progress:visible').first().waitFor({state:'visible',timeout:25000});
  assert.equal(fullRequests,3,'A replaced PDF triggers another background job before the canonical ready result');
  assert.equal(statusRequests,2);
  assert.deepEqual(errors,[]);
@@ -914,12 +911,13 @@ test('Friday after school shows only next-week PDF status for each child, never 
    pdf:null,homework:[],aiStatus:'disabled'});
  });
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#family-cards .family-mobile-progress-label:visible, #family-cards .family-not-ready:visible').first().waitFor({state:'visible'});
+ await page.locator('#family-cards .family-not-ready:visible').first().waitFor({state:'visible'});
  assert.match(await page.locator('#family-week').innerText(),new RegExp('Uke '+shown.week));
- assert.equal(await page.locator('.family-child-week').count(),2);
- assert.match(await page.locator('.family-child-week').first().innerText(),new RegExp('UKE '+shown.week));
+ assert.equal(await page.locator('.family-child-week').count(),0,'Week is shown once in the family section, not repeated per card');
+ assert.match(await page.locator('#family-children-context').innerText(),new RegExp('2 barn · Uke '+shown.week+' · neste uke'));
+ assert.equal(await page.locator('#family-cards .family-child').count(),2);
  assert.match(await page.locator('#family-cards').innerText(),/Ukeplan ikke funnet på trinnsiden/);
- assert.equal(await page.locator('#family-cards .family-mobile-progress-track:visible').count(),0);
+ assert.equal(await page.locator('#family-cards .family-child-progress:visible').count(),0);
  assert.equal(await page.locator('.family-focus-tabs').isVisible(),false);
  assert.match(await page.locator('#family-week-progress').innerText(),/Avventer ukeplan/);
  assert.doesNotMatch(await page.locator('#family-view').innerText(),/GAMMEL UKE/);
@@ -949,9 +947,8 @@ test('Next-week family dashboard shows new weekly tasks with the correct week on
   return reply(route,plan);
  });
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#family-cards .family-mobile-progress-track:visible, #family-cards .family-child-progress:visible').waitFor({state:'visible'});
+ await page.locator('#family-cards .family-child-progress:visible').waitFor({state:'visible'});
  assert.match(await page.locator('#family-cards').innerText(),/Lekser/);
- await page.locator('#family-mobile-admin-toggle').click();
  await page.locator('#family-cards [data-family-more]').first().click();
  await page.locator('#family-cards .family-child-extra > summary').click();
  assert.match(await page.locator('#family-cards').innerText(),/Les til mandag NESTE UKE/);
@@ -977,7 +974,7 @@ test('Before Friday 14:00 Oslo the family overview still uses the current week',
   return reply(route,plan);
  });
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#family-cards .family-mobile-progress-track:visible, #family-cards .family-child-progress:visible').waitFor({state:'visible'});
+ await page.locator('#family-cards .family-child-progress:visible').waitFor({state:'visible'});
  await ensurePracticalOpen(page);
  assert.equal(await page.locator('.family-focus-tabs').isVisible(),true);
  assert.equal(requested.every(x=>x===null),true);
@@ -1042,7 +1039,7 @@ test('Family AI ranks advance preparations first, visually highlights them, and 
   return reply(route,{status:'ready',scores});
  });
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#family-cards .family-mobile-progress-track:visible, #family-cards .family-child-progress:visible').waitFor({state:'visible'});
+ await page.locator('#family-cards .family-child-progress:visible').waitFor({state:'visible'});
  await ensurePracticalOpen(page);
  await page.locator('#family-focus-filter').selectOption('week');
  await page.locator('.family-reminder-priority').filter({hasText:important})
@@ -1093,7 +1090,7 @@ test('Family workday changes and vaccinations outrank homework and even conflict
   }});
  });
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#family-cards .family-mobile-progress-track:visible, #family-cards .family-child-progress:visible').waitFor({state:'visible'});
+ await page.locator('#family-cards .family-child-progress:visible').waitFor({state:'visible'});
  // The default "Neste skoledag" tab must not hide an upcoming Friday SFO closure.
  await ensurePracticalOpen(page);
  await page.locator('.family-reminder-workday').first().waitFor({state:'visible'});
@@ -1141,7 +1138,7 @@ test('Family notices have a short source-extractive headline, verified date, ful
   }});
  });
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#family-cards .family-mobile-progress-track:visible, #family-cards .family-child-progress:visible').waitFor({state:'visible'});
+ await page.locator('#family-cards .family-child-progress:visible').waitFor({state:'visible'});
  await ensurePracticalOpen(page);
  await page.locator('#family-focus-filter').selectOption('week');
  const card=page.locator('.family-reminder').filter({hasText:'planleggingsdag'});
@@ -1382,7 +1379,7 @@ test('Opening a ready AI family plan is instant and browser Back and Forward res
   return reply(route,p);
  });
  await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('#family-cards .family-mobile-progress-track:visible, #family-cards .family-child-progress:visible').waitFor({state:'visible'});
+ await page.locator('#family-cards .family-child-progress:visible').waitFor({state:'visible'});
  const initialRequests=requests;
  await page.locator('#family-cards [data-family-compact-open]:visible, #family-cards [data-family-open]:visible').first().click();
  assert.equal(await page.locator('#app-view').isVisible(),true);
@@ -1420,7 +1417,6 @@ test('Family grade selection, edited profiles and single-class navigation surviv
  const {page,errors}=await openPage(t,{width:390,height:844});
  await enterFamily(page);
  await addFamilyChild(page,'Min profil','5A');
- await page.locator('#family-mobile-admin-toggle').click();
  await page.locator('[data-family-more]').first().click();
  await page.locator('[data-family-edit]').click();
  await page.locator('#family-name').fill('Oppdatert profil');
@@ -1790,15 +1786,16 @@ test('2.1 parent email OTP, create family and cloud-mode dashboard work with moc
   'No Forside / Min familie / Ukeplan fixed bar for a signed-in family');
  assert.equal(await page.locator('#family-cards .family-child').count(),2);
  await page.locator('#family-cards .family-child-setup[data-setup-status="not_invited"]').first().waitFor();
- assert.equal(await page.locator('#family-cards .family-child-qr:visible').count(),2,
-  'Both uninstalled children must show a prominent QR invitation');
+ assert.equal(await page.locator('#family-cards .family-child-qr').count(),2,
+  'Both uninstalled children retain QR invitation in their Barneapp menu');
+ await page.locator('#family-cards .nordic-child-app-menu > summary').first().click();
  await page.locator('#family-cards .family-child-qr').first().click();
  await page.locator('#child-pair-dialog').waitFor({state:'visible'});
  await page.locator('#child-pair-qr').waitFor({state:'visible'});
  assert.match(await page.locator('#child-pair-intro').innerText(),/Hjem-skjerm|hjemskjermen/i);
  await page.locator('#child-pair-close').click();
  await page.locator('#family-cards .family-child-setup[data-setup-status="invited"]').first().waitFor();
- await page.locator('#family-cards .family-child-compact').first().click();
+ await page.locator('#family-cards [data-family-open]').first().click();
  await page.locator('#app-view').waitFor({state:'visible'});
  assert.equal(await page.locator('body').evaluate(x=>x.classList.contains('family-child-plan-active')),true);
  assert.equal(await page.locator('.primary-nav').isVisible(),false,
@@ -1816,9 +1813,9 @@ test('2.1 parent email OTP, create family and cloud-mode dashboard work with moc
  setup.set('child-1','installed');
  await page.locator('#plan-back-family').click();
  await page.locator('#family-cards .family-child-setup.is-complete').first().waitFor();
- assert.equal(await page.locator('#family-cards .family-child-qr:visible').count(),1,
+ assert.equal(await page.locator('#family-cards .family-child-qr').count(),1,
   'The setup call to action remains for the second child');
- await page.locator('#family-cards .family-child-compact').first().click();
+ await page.locator('#family-cards [data-family-open]').first().click();
  await page.locator('#app-view').waitFor({state:'visible'});
  assert.equal(await page.locator('#plan-child-app-setup').isVisible(),false,
   'Only a confirmed installed app suppresses the reminder');
@@ -2198,7 +2195,7 @@ test('Skoleuka 2.2 mobile hierarchy makes children and critical notices prominen
  assert.equal(snapshot.reminders,false);
  assert.equal(snapshot.activity,false);
  assert.equal(snapshot.undated,false);
- assert.equal(await page.locator('#family-cards .family-mobile-progress-track:visible, #family-cards .family-child-progress:visible').count(),1);
+ assert.equal(await page.locator('#family-cards .family-child-progress:visible').count(),1);
  assert.equal(await page.locator('#family-cards [data-family-compact-open]:visible, #family-cards [data-family-open]:visible').first().isVisible(),true);
  const vaccine=page.locator('#family-important-cards .family-important-summary').filter({has:page.locator('strong').filter({hasText:/Vaksinasjon/})});
  await vaccine.locator('summary').click();
@@ -2379,5 +2376,26 @@ test('D5 dashboard uses one sticky tab bar and combines progress and weather wit
   await page.keyboard.press('Escape');
   assert.deepEqual(errors,[]);
   await page.close();
+ }
+});
+
+
+test('D5.5 child cards expose management on demand and preserve homework disclosure',async t=>{
+ for(const width of [320,768,1280]){
+  const {page,errors}=await openPage(t,{width,height:850});
+  await enterFamily(page);await addFamilyChild(page,'Barn A');
+  const card=page.locator('#family-cards .nordic-child-card').first();
+  await card.locator('.family-child-extra').waitFor({state:'visible'});
+  assert.equal(await card.locator('[data-family-edit]').isVisible(),false);
+  assert.equal(await card.locator('[data-family-open]').isVisible(),true);
+  await card.locator('[data-family-more]').click();
+  assert.equal(await card.locator('[data-family-edit]').isVisible(),true);
+  assert.equal(await card.locator('[data-family-remove]').isVisible(),true);
+  await page.keyboard.press('Escape');
+  assert.equal(await card.locator('[data-family-edit]').isVisible(),false);
+  await card.locator('.family-child-extra > summary').click();
+  assert.equal(await card.locator('.family-child-extra').evaluate(el=>el.open),true);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  assert.deepEqual(errors,[]);await page.close();
  }
 });

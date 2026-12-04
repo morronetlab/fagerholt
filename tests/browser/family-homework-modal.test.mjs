@@ -42,7 +42,7 @@ for(const width of [390,1280]){
   await page.goto(server.baseURL+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#family-week-progress')?.textContent==='0 av 2 lekser fullført');
   if(width<700){
-   const compact=page.locator('.family-child-compact');
+   const compact=page.locator('.nordic-child-card');
    await compact.locator('.family-mobile-next-task').waitFor();
    assert.match(await compact.locator('.family-mobile-next-task').innerText(),/Les 15 minutter/);
   }
