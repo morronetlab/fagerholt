@@ -51,3 +51,9 @@ test('AI normalization recovers missing glossary from source layouts even if mod
  const p=normalizeAIPlan({days:[],homework:[],vocabulary:[],coverage:{state:'partial',reason:'omitted list'}},{grade:'3',year:2026,week:50,source:'https://www.minskole.no/fagerholt/seksjon/22636',pdf:'https://www.minskole.no/DynamicContent/Documents/854-fagerholt-Ukeplan-uke-50-b01089bc-ca37.pdf',pageCount:2,pageTexts:['',lines.join(' ')],pageLayouts:pages});
  assert.deepEqual(items(p),expected);
 });
+
+test('A group earlier in the same homework section or a later non-English task cannot leak a glossary',()=>{
+ for(const lines of [['Lekser uke 50','Rød gruppe','Praktisk lekse: Rydd.','Engelsk: '+words],['Lekser uke 50','Engelsk: Les.','Norsk: '+words]]){
+  assert.deepEqual(items(recoverInlineHomeworkVocabulary({homework:[]},[page(lines)])),[]);
+ }
+});
