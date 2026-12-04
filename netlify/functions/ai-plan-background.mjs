@@ -2,6 +2,7 @@
 import {siteConfig} from '../../public/site-config.mjs';
 import {pdfPages} from './plan.mjs';
 import {interpretPdfWithAI} from '../../lib/ai-plan.mjs';
+import {refreshCachedEvidence} from '../../lib/plan-cache-evidence.mjs';
 import {runQualityGate,reviewPdfWithAI} from '../../lib/ai-quality-gate.mjs';
 import {auditPracticalSource} from '../../lib/practical-source-audit.mjs';
 import {DIGEST_PRACTICAL_EVIDENCE_VERSION,verifyPracticalDigestHighlights} from '../../lib/digest-practical-evidence.mjs';
@@ -53,9 +54,12 @@ export function createAIBackgroundHandler({fetchImpl=fetch,storeFactory=openAISt
      const pageTexts=pages.map(p=>p.items?.map(x=>x.text).join(' ')||'');
      const options={grade,week,year,source,pdf,pageCount:pages.length||16,pageTexts,pageLayouts:pages,
        fetchImpl,apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL||'gpt-4.1-mini'};
-     const candidate=await interpret(aiPdfBytes,options);
+     // Finish deterministic cache repair before reviewing the exact candidate
+     // that will be persisted and displayed. No extra model request for this step.
+     const prepare=async (input,opts)=>refreshCachedEvidence({...await interpret(input,opts),schoolId:school.id},pages).plan;
+     const candidate=await prepare(aiPdfBytes,options);
      mark('aiCompleteMs');
-     const normalized=await runQualityGate(aiPdfBytes,{...candidate,schoolId:school.id},options,{review,repair:interpret});
+     const normalized=await runQualityGate(aiPdfBytes,{...candidate,schoolId:school.id},options,{review,repair:prepare});
      mark('qualityCompleteMs');
      const sourceAudit=auditPracticalSource(normalized,pageTexts);
      if(sourceAudit.status==='attention')
