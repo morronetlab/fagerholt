@@ -149,6 +149,7 @@ test('Public visitor keeps school wizard and no guardian toolbar',async t=>{
  assert.equal(await page.locator('#account-button').isVisible(),true);
  await page.locator('#landing-open-plan').click();
  assert.equal(await page.locator('#school-gate').isVisible(),true);
- assert.equal(await page.locator('.primary-nav').isVisible(),true,
-  'Navigation still works in the school-plan wizard');
+ assert.equal(await page.locator('.primary-nav').isVisible(),false,
+  'Guest picker stays above the landing');
+ assert.equal(await page.locator('#guest-plan-dialog').evaluate(el=>el.matches(':modal')),true);
 });

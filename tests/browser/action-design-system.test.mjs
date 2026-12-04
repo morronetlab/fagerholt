@@ -57,11 +57,7 @@ test('Disclosure rows, buttons and utilities remain visually grouped in the resp
  const refresh=await palette(page,'#family-refresh');
  const modal=await palette(page,'#family-add');
  assert.notEqual(refresh.background,modal.background,'Refresh is a utility, not a modal action');
- assert.match(await page.locator('#landing-other-options').getAttribute('class'),/sk-action--disclosure/);
- await page.locator('#landing-other-options').click();
- assert.equal(await page.locator('#landing-other-options').getAttribute('aria-expanded'),'true');
- await page.locator('#landing-other-options').click();
- assert.equal(await page.locator('#landing-other-options').getAttribute('aria-expanded'),'false');
+ assert.equal(await page.locator('#landing-other-options').count(),0);
 });
 test('Standalone child app and operations dashboard reuse the exact same utility styling',async t=>{
  const page=await openPage(t);

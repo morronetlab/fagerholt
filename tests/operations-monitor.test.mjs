@@ -153,3 +153,16 @@ test('Proactive probe uses official public pages, current week and bounded confi
   'https://www.minskole.no/fagerholt/seksjon/22640']);
  assert.ok(events.every(event=>!('student' in event)&&!('pdf' in event)));
 });
+
+
+test('packing audit is aggregate only, refreshes despite dedupe, and resets next week',async()=>{
+ const db=store(),opts={storeFactory:async()=>db,now:()=>fixed,env:{}};
+ await recordOperationsObservation(row('ai_ready'),opts);
+ await recordOperationsObservation(row('ai_ready',{packingAudit:{status:'attention',missing:2,recovered:1,unresolved:1,sourceQuote:'private text'}}),opts);
+ const summary=await operationsSummary({storeFactory:async()=>db,healthFactory:async()=>store(),now:()=>fixed,env:{}});
+ assert.equal(summary.packingAttentionGrades,1);
+ assert.equal(summary.schools.find(s=>s.id==='fagerholt').grades[0].packingAudit.missing,2);
+ assert.doesNotMatch(JSON.stringify(summary),/private text/);
+ await recordOperationsObservation(row('pdf_found',{week:46}),opts);
+ assert.equal(db.m.get('latest/fagerholt/3.json').packingAudit,null);
+});

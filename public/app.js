@@ -30,6 +30,7 @@ let accountUI=null;
 let planSchoolWeather=null;
 // Only the visible section changes; existing school, child and progress storage keys stay intact.
 let primaryView="welcome";
+let guestPicker=null,guestPickerSequence=0;
 let navigationReady=false,restoringRoute=false;
 const NAV_KEY='skoleukaRouteV1';
 const LAST_VIEW_KEY='skoleuka.last-primary-view.v1';
@@ -130,12 +131,12 @@ function renderSchoolChoices(query=''){
   $('school-choices').innerHTML=list.length?list.map(s=>`<button class="school-choice sk-action sk-action--choice" type="button" data-school="${safe(s.id)}"><span>${safe(s.name)}${s.kind==='combined'?'<br><small class="school-type">1.–10. skole</small>':''}</span><span class="school-chevron" aria-hidden="true">→</span></button>`).join(''):
     '<p class="school-empty">Fant ingen skoler. Prøv et annet søk.</p>';
 }
-function renderGradeChoices(){
-  const grades=state.availableGrades||[];
-  $('grade-loading-message').textContent=state.gradeError||(!state.availableGrades?'Henter klassetrinn fra skolen …':!grades.length?'Ingen publiserte trinnsider funnet. Sjekk skolens nettside.':'Velg barnets klassetrinn eller gruppe.');
+function renderGradeChoices(selection=state){
+  const grades=selection.availableGrades||[];
+  $('grade-loading-message').textContent=selection.gradeError||(!selection.availableGrades?'Henter klassetrinn fra skolen …':!grades.length?'Ingen publiserte trinnsider funnet. Sjekk skolens nettside.':'Velg barnets klassetrinn eller gruppe.');
   $('grade-choices').innerHTML=grades.map(g=>`<button type="button" class="grade sk-action sk-action--choice" data-grade="${safe(g.code)}"><strong>${safe(g.code)}</strong><span>${g.code.length>1?'gruppe':'trinn'}</span></button>`).join('');
-  $('grade-missing').hidden=!state.availableGrades||grades.length>0;
-  if(state.school)$('grade-school-link').href=state.school.homepage;
+  $('grade-missing').hidden=!selection.availableGrades||grades.length>0;
+  if(selection.school)$('grade-school-link').href=selection.school.homepage;
 }
 function renderChildAppSetup(){
  const panel=$('plan-child-app-setup');
@@ -221,8 +222,10 @@ function renderShell(){
    hasCloudFamily||guardianProfile?'Gå til Min familie':'Gå til forsiden');
   $('welcome-view').hidden=!welcome;
   $('family-view').hidden=!inFamily;
-  $('school-gate').hidden=inFamily||welcome||hasSchool;
-  $('grade-gate').hidden=inFamily||welcome||!hasSchool||chosen;
+  if(!guestPicker){
+    $('school-gate').hidden=inFamily||welcome||hasSchool;
+    $('grade-gate').hidden=inFamily||welcome||!hasSchool||chosen;
+  }
   $('app-view').hidden=inFamily||welcome||!chosen;
   for(const btn of document.querySelectorAll('[data-nav]')){
     const active=btn.dataset.nav===section;
@@ -257,6 +260,7 @@ function renderShell(){
   renderContent();
 }
 function navigateTo(view,{record=true}={}){
+  if(guestPicker)closeGuestPicker();
   if(view==='family'){
     if(familyUI.isActive()){renderShell();scrollNewViewToTop();return;}
     primaryView='plan';
@@ -671,6 +675,67 @@ function cancelRequests(){
   if(state.analysisTicker)clearInterval(state.analysisTicker);
   state.analysisTicker=null;state.analysisStartedAt=null;
 }
+// The public landing wizard borrows the existing school/grade controls, but
+// does not change navigation, persisted selection or family state until commit.
+function openGuestPicker(){
+ const dialog=$('guest-plan-dialog');
+ if(guestPicker||dialog.open)return;
+ const school=$('school-gate'),grade=$('grade-gate');
+ const markers=[document.createComment('school-gate'),document.createComment('grade-gate')];
+ school.before(markers[0]);grade.before(markers[1]);
+ guestPicker={markers,focus:document.activeElement,scroll:window.scrollY,school:null,availableGrades:null,gradeError:null};
+ $('guest-plan-content').append(school,grade);
+ $('school-search').value='';renderSchoolChoices();
+ school.hidden=false;grade.hidden=true;
+ document.documentElement.classList.add('guest-plan-open');
+ dialog.showModal();$('school-search').focus({preventScroll:true});
+}
+function closeGuestPicker({commit=false}={}){
+ const picker=guestPicker;if(!picker)return;
+ guestPicker=null;++guestPickerSequence;
+ const dialog=$('guest-plan-dialog');
+ picker.markers[0].replaceWith($('school-gate'));
+ picker.markers[1].replaceWith($('grade-gate'));
+ $('school-gate').hidden=true;$('grade-gate').hidden=true;
+ document.documentElement.classList.remove('guest-plan-open');
+ if(dialog.open)dialog.close();
+ if(!commit){renderShell();window.scrollTo({top:picker.scroll,left:0,behavior:'instant'});picker.focus?.focus({preventScroll:true});}
+}
+function guestSchoolBack(){
+ if(!guestPicker)return;
+ ++guestPickerSequence;
+ Object.assign(guestPicker,{school:null,availableGrades:null,gradeError:null});
+ $('school-gate').hidden=false;$('grade-gate').hidden=true;
+ $('guest-plan-dialog').scrollTop=0;$('school-search').focus({preventScroll:true});
+}
+async function chooseGuestSchool(id){
+ const picker=guestPicker;if(!picker||!validSchool(id,siteConfig.schools))return;
+ const seq=++guestPickerSequence;
+ Object.assign(picker,{school:siteConfig.schools[id],availableGrades:null,gradeError:null});
+ $('school-gate').hidden=true;$('grade-gate').hidden=false;
+ $('gate-school').textContent=picker.school.name;renderGradeChoices(picker);
+ $('guest-plan-dialog').scrollTop=0;$('gate-title').tabIndex=-1;$('gate-title').focus({preventScroll:true});
+ try{
+  const data=await fetchJSON('/api/grades?school='+encodeURIComponent(id),26000);
+  if(guestPicker!==picker||seq!==guestPickerSequence)return;
+  picker.availableGrades=Array.isArray(data.grades)?data.grades:[];picker.gradeError=data.warning||null;
+ }catch{
+  if(guestPicker!==picker||seq!==guestPickerSequence)return;
+  picker.availableGrades=[];picker.gradeError='Kunne ikke hente klassetrinn. Prøv igjen, eller åpne skolens nettside.';
+ }
+ renderGradeChoices(picker);
+}
+function chooseGuestGrade(grade){
+ const picker=guestPicker;
+ if(!picker?.school||!picker.availableGrades?.some(g=>g.code===grade))return;
+ const school=picker.school,grades=picker.availableGrades,error=picker.gradeError;
+ closeGuestPicker({commit:true});
+ cancelRequests();state.profileId=null;state.school=school;state.grade=null;
+ state.availableGrades=grades;state.gradeError=error;
+ state.plan=null;state.planError=null;state.weather=null;state.weatherError=null;
+ storageWrite(schoolSelectionKey(),school.id);
+ selectGrade(grade);
+}
 function selectSchool(id,{restore=false}={}){
   if(!validSchool(id,siteConfig.schools))return;
   primaryView="plan";
@@ -785,6 +850,7 @@ function openFamilyProfile(profile,{upcoming=false,cachedPlan=null,record=true,
   }
 }
 function restoreNavigation(target){
+ if(guestPicker)closeGuestPicker();
  if(!target||target[NAV_KEY]!==true)return;
  restoringRoute=true;
  try{
@@ -872,17 +938,16 @@ function boot(){
   $('nav-plan').addEventListener('click',()=>navigateTo('plan'));
   $('family-toggle').addEventListener('click',()=>navigateTo(familyUI.isActive()?'plan':'family'));
   $('landing-create-family').addEventListener('click',()=>accountUI.open({onboarding:true}));
-  $('landing-other-options').addEventListener('click',()=>{
-    const expanded=$('welcome-view').classList.toggle('show-welcome-options');
-    $('landing-other-options').setAttribute('aria-expanded',String(expanded));
-  });
-  $('landing-open-plan').addEventListener('click',()=>navigateTo('plan'));
-  $('landing-local-family').addEventListener('click',()=>{
-    navigateTo('family');
-    $('family-add').click();
-  });
-  $('school-back').addEventListener('click',()=>navigateTo('welcome'));
-  $('grade-back').addEventListener('click',()=>{clearSchool();$('school-search').focus();});
+  $('landing-open-plan').addEventListener('click',openGuestPicker);
+  $('guest-plan-close').addEventListener('click',()=>closeGuestPicker());
+  // Search inputs may consume Escape to clear their value before native dialog cancel.
+  $('guest-plan-dialog').addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!e.isComposing&&guestPicker){e.preventDefault();e.stopPropagation();closeGuestPicker();}
+  },true);
+  $('guest-plan-dialog').addEventListener('cancel',e=>{e.preventDefault();closeGuestPicker();});
+  $('guest-plan-dialog').addEventListener('close',()=>{if(guestPicker&&!$('guest-plan-dialog').open)closeGuestPicker();});
+  $('school-back').addEventListener('click',()=>guestPicker?closeGuestPicker():navigateTo('welcome'));
+  $('grade-back').addEventListener('click',()=>{if(guestPicker)guestSchoolBack();else{clearSchool();$('school-search').focus();}});
   initHomeworkHelper();
   initWordQuiz();
   $('back-this-week').addEventListener('click',()=>{viewingNextWeek=false;dayWasSelected=true;calendar=schoolCalendar(new Date(),siteConfig.school.timezone);state.day=calendar.weekday;renderShell();recordNavigation();scrollNewViewToTop();reload();});
@@ -904,8 +969,8 @@ function boot(){
   renderSchoolChoices();
   $('school-search').addEventListener('input',e=>renderSchoolChoices(e.target.value));
   document.addEventListener('click',e=>{
-    const selectedSchool=e.target.closest('[data-school]');if(selectedSchool){selectSchool(selectedSchool.dataset.school);return;}
-    const grade=e.target.closest('[data-grade]');if(grade){selectGrade(grade.dataset.grade);return;}
+    const selectedSchool=e.target.closest('[data-school]');if(selectedSchool){if(guestPicker&&$('guest-plan-dialog').contains(selectedSchool))void chooseGuestSchool(selectedSchool.dataset.school);else selectSchool(selectedSchool.dataset.school);return;}
+    const grade=e.target.closest('[data-grade]');if(grade){if(guestPicker&&$('guest-plan-dialog').contains(grade))chooseGuestGrade(grade.dataset.grade);else selectGrade(grade.dataset.grade);return;}
     const day=e.target.closest('[data-day]');if(day){dayWasSelected=true;state.day=Number(day.dataset.day);renderShell();recordNavigation('replace');return;}
     const sectionControl=e.target.closest('[data-report-section]');if(sectionControl){
       if(!state.school?.id||!state.grade)return;

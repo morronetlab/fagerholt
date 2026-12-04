@@ -12,20 +12,14 @@ test('Landing offers exactly two primary destinations, with child app as guidanc
  assert.equal((welcome.match(/<article class="welcome-choice /g)||[]).length,2);
  assert.match(welcome,/id="landing-create-family"[^>]+>Kom i gang/);
  assert.match(welcome,/id="landing-open-plan"[^>]+>Velg skole/);
- assert.match(welcome,/Skal barnet bruke Skoleuka/);
- assert.match(welcome,/inviterer barnet med QR-kode/);
- assert.match(welcome,/class="welcome-child-link[^"]*" href="\/barn\/"/);
+ assert.match(welcome,/inviterer barnet med QR-kode fra Min familie/);
+ assert.doesNotMatch(welcome,/href="\/barn\/"/);
  assert.ok(!welcome.includes('welcome-child-choice'),'Child app is not a third registration path');
  assert.ok(!welcome.includes('welcome-points'),'No duplicate feature badges');
 });
-test('Local family is a disclosed secondary choice with clear device-only warning',()=>{
- const disclosure=welcome.indexOf('id="landing-other-options"');
- const local=welcome.indexOf('id="landing-local-family"');
- assert.ok(disclosure>=0&&local>disclosure);
- assert.match(welcome,/aria-controls="welcome-alternatives-panel" aria-expanded="false"/);
- assert.match(welcome,/lagres bare på denne enheten og synkroniseres ikke med andre/);
- assert.match(css,/#welcome-view\.show-welcome-options \.welcome-alternatives-panel/);
- assert.match(css,/#welcome-view \.welcome-alternatives-panel\{\s*display:none/);
+test('Public landing does not promote local-only families or an unpaired child app',()=>{
+ assert.doesNotMatch(welcome,/landing-other-options|landing-local-family|welcome-alternatives|welcome-child-link/);
+ assert.doesNotMatch(jsApp,/\$\('landing-(?:other-options|local-family)'\)/);
 });
 test('Navigation is hidden and inert ONLY while the actual welcome screen is visible',()=>{
  assert.match(jsApp,/document\.body\.classList\.toggle\('public-landing-active',welcome\)/);
@@ -39,13 +33,12 @@ test('Navigation is hidden and inert ONLY while the actual welcome screen is vis
 });
 test('All original action ids and QR/back-end integrations remain intact',()=>{
  for(const id of ['nav-home','nav-plan','family-toggle','account-button',
-  'landing-create-family','landing-open-plan','landing-other-options','landing-local-family',
+  'landing-create-family','landing-open-plan',
   'welcome-week-number','account-request-form','account-verify-form']){
   assert.ok(html.includes('id="'+id+'"'),id);
  }
  for(const binding of ["$('landing-create-family').addEventListener",
-  "$('landing-open-plan').addEventListener","$('landing-local-family').addEventListener",
-  "$('landing-other-options').addEventListener"]){
+  "$('landing-open-plan').addEventListener"]){
   assert.ok(jsApp.includes(binding),binding);
  }
 });

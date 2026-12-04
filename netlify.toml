@@ -1,6 +1,6 @@
 [build]
   publish = "public"
-  command = "npm test && node scripts/prepare-pdf-viewer.mjs && node scripts/write-build-info.mjs"
+  command = "npm test && node scripts/prepare-pdf-viewer.mjs && node scripts/write-build-info.mjs && node scripts/prepare-character-voice-preview.mjs"
 
 [functions]
   directory = "netlify/functions"
@@ -219,3 +219,9 @@
   for = "/build-info.json"
   [headers.values]
     Cache-Control = "no-store"
+
+# Revalidate shared identity on existing devices.
+[[headers]]
+  for = "/brand/*"
+  [headers.values]
+    Cache-Control = "public, no-cache, must-revalidate"

@@ -72,7 +72,7 @@ export function createAIBackgroundHandler({fetchImpl=fetch,storeFactory=openAISt
      }
      // A genuine AI-success event is separate from finding the PDF link.
      await recordOperationsObservation({school:school.id,grade:String(grade),
-      year,week,kind:'ai_ready',origin:'ai_worker'});
+      year,week,kind:'ai_ready',origin:'ai_worker',packingAudit:normalized.packingAudit});
      mark('totalMs');
      console.info('ukeplan.background_timings',JSON.stringify({...measurements,school:school.id,grade,pdfBytes:bytes.length,pages:pages.length}));
      try{await store.delete(failureKey(key));}catch{}

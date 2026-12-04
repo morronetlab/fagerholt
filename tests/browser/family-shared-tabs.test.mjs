@@ -1,3 +1,4 @@
+import {openLegacyFamily} from './legacy-family-fixture.mjs';
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -22,14 +23,7 @@ for(const width of [390,1280]){
   await page.route('**/api/account-config',r=>r.fulfill({status:200,contentType:'application/json',body:'{"enabled":false}'}));
   await page.goto(server.baseURL+'/',{waitUntil:'domcontentloaded'});
   await page.locator('#welcome-view').waitFor({state:'visible'});
-  // Desktop exposes all landing choices already; mobile starts collapsed.
-  if(await page.locator('#landing-other-options').isVisible())
-   await page.locator('#landing-other-options').click();
-  await page.locator('#landing-local-family').click();
-  await page.locator('#family-view').waitFor({state:'visible'});
-  // The guest landing path intentionally opens the native Add child modal.
-  await page.locator('#family-cancel').click();
-  await page.waitForFunction(()=>!document.querySelector('#family-child-dialog').open);
+  await openLegacyFamily(page);
   const tabs=page.locator('#family-mobile-nav [data-family-mobile-tab]');
   assert.equal(await tabs.count(),3);
   assert.equal(await tabs.first().isVisible(),true);

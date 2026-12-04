@@ -200,9 +200,7 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  const a=await openPage(t,backend),parent=a.page;
  await parent.locator('#landing-create-family').click();
  await login(parent,'first@example.no');
- await parent.locator('#account-family-name').waitFor({state:'visible'});
- await parent.locator('#account-family-name').fill('Testfamilien');
- await parent.locator('#account-create').click();
+ await parent.locator('[data-account-screen="children"]').waitFor({state:'visible'});
  await parent.locator('[data-account-screen="children"]').waitFor({state:'visible'});
  for(const [name,grade] of [['Maya','2'],['Ailin','5A']]){
   await parent.locator('#onboard-child-name').fill(name);

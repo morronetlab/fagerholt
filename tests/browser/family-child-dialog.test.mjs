@@ -1,3 +1,4 @@
+import {openLegacyFamily} from './legacy-family-fixture.mjs';
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -27,9 +28,7 @@ async function openPage(t,width,{keyboard=false}={}){
   body:JSON.stringify({grades:[{code:'2'},{code:'5A'}]})
  }));
  await page.goto(server.baseURL+'/',{waitUntil:'load'});
- if(await page.locator('#landing-other-options').isVisible())
-  await page.locator('#landing-other-options').click();
- await page.locator('#landing-local-family').click();
+ await openLegacyFamily(page,{add:true});
  const modal=page.locator('#family-child-dialog');
  await modal.waitFor({state:'visible'});
  return {page,modal,errors};

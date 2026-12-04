@@ -2,7 +2,7 @@
 <html lang="nb">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#1D5C4B"><meta name="description" content="Hele familiens skoleuke på ett sted. Ukeplaner, lekser, beskjeder og pakkelister fra skolen.">
+  <meta name="theme-color" content="#205849"><meta name="description" content="Hele familiens skoleuke på ett sted. Ukeplaner, lekser, beskjeder og pakkelister fra skolen.">
   <!-- Keep the saved private family view hidden until auth restoration is settled. -->
   <style>
     html:not(.skoleuka-route-ready) #main-content > :not(#startup-loading){display:none!important}
@@ -30,11 +30,12 @@
     html:not(.skoleuka-route-ready) #home-link .brand-mark{width:47px;height:47px;
       flex:0 0 47px;display:block;overflow:hidden;border-radius:15px;background:transparent}
     html:not(.skoleuka-route-ready) #home-link .brand-icon{display:block;width:100%;height:100%}
+    #home-link .brand-wordmark{display:block;width:clamp(105px,15vw,156px);height:auto;aspect-ratio:842/180;object-fit:contain}.brand-readable{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
     html:not(.skoleuka-route-ready) #brand-title{display:block;font-weight:870;line-height:1.15;
       font-size:26px;letter-spacing:-1.3px;color:#1d4f40}
     html:not(.skoleuka-route-ready) #brand-subtitle{display:block;font-size:9px;
       font-weight:800;line-height:1.3;letter-spacing:.16em;color:#668f7c;margin-top:3px}
-    html:not(.skoleuka-route-ready) #home-link .logo-accent{color:#ed9561}
+    html:not(.skoleuka-route-ready) #home-link .logo-accent{color:#E36548}
     @media(max-width:700px){
       html:not(.skoleuka-route-ready) .shell{padding:0 15px 40px}
       html:not(.skoleuka-route-ready) .topbar{min-height:72px}
@@ -47,8 +48,8 @@
     @media(max-width:700px){#startup-loading{margin:18px auto;min-height:180px;padding:23px 19px}}
   </style>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="/brand/skoleuka-icon.svg">
-  <link rel="apple-touch-icon" href="/brand/skoleuka-192.png">
+  <link rel="icon" type="image/svg+xml" href="/brand/skoleuka-icon-v5.svg">
+  <link rel="apple-touch-icon" href="/brand/skoleuka-v5-192.png">
   <title>Skoleuka – hele familiens skoleuke</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/original-look.css"><link rel="stylesheet" href="/practice-look.css"><link rel="stylesheet" href="/family-look.css"><link rel="stylesheet" href="/account-look.css"><link rel="stylesheet" href="/ux-v3.css"><link rel="stylesheet" href="/family-v3.css"><link rel="stylesheet" href="/refresh-look.css"><link rel="stylesheet" href="/content-categories.css"><link rel="stylesheet" href="/family-mobile.css"><link rel="stylesheet" href="/onboarding-clarity.css"><link rel="stylesheet" href="/first-run-guide.css">
   <link rel="stylesheet" href="/tomorrow-briefing.css"><link rel="stylesheet" href="/family-assistant.css">
   <link rel="stylesheet" href="/family-navigation.css">
@@ -73,7 +74,7 @@
 <a class="skip-link" href="#main-content">Hopp til innhold</a>
 <div class="shell">
   <header class="topbar">
-    <a class="logo" id="home-link" href="/" aria-label="Gå til forsiden"><span class="brand-mark" aria-hidden="true"><img class="brand-icon" src="/brand/skoleuka-icon.svg" width="47" height="47" alt=""></span><span><strong id="brand-title">skole<span class="logo-accent">uka.</span></strong><small id="brand-subtitle">HELE FAMILIENS SKOLEUKE</small></span></a>
+    <a class="logo" id="home-link" href="/" aria-label="Gå til forsiden"><span class="brand-mark" aria-hidden="true"><img class="brand-icon" src="/brand/skoleuka-icon-v5.svg" width="47" height="47" alt=""></span><span><strong id="brand-title"><img class="brand-wordmark" src="/brand/skoleuka-wordmark-v5.svg" alt="" width="156" height="33"><span class="brand-readable">skoleuka.</span></strong><small id="brand-subtitle">HELE FAMILIENS SKOLEUKE</small></span></a>
     <nav class="primary-nav" aria-label="Hovednavigasjon">
       <button id="nav-home" type="button" class="primary-nav-link sk-action sk-action--choice" data-nav="welcome">Forside</button>
       <button id="family-toggle" type="button" class="primary-nav-link sk-action sk-action--choice" data-nav="family" aria-pressed="false">Min familie</button>
@@ -84,12 +85,13 @@
       <button type="button" id="account-button" class="account-nav sk-action sk-action--modal" aria-expanded="false" aria-controls="account-panel">Logg inn</button>
     </div>
   </header>
+  <dialog id="guest-plan-dialog" class="guest-plan-dialog" aria-labelledby="guest-plan-heading"><div class="guest-plan-head"><div><p>SKOLEUKA · UKEPLAN UTEN KONTO</p><h2 id="guest-plan-heading">Finn en ukeplan</h2></div><button type="button" id="guest-plan-close" class="sk-action sk-action--close" aria-label="Lukk skolevalg">✕</button></div><div id="guest-plan-content"></div></dialog>
   <dialog id="account-panel" class="account-panel" aria-labelledby="account-heading" aria-modal="true">
     <div class="account-head"><div><p class="family-eyebrow">SKOLEUKA · FAMILIEKONTO</p>
       <h2 id="account-heading">Familien på alle enheter</h2></div>
       <button type="button" id="account-close" class="account-close sk-action sk-action--close" aria-label="Lukk konto">✕</button></div>
     <div id="account-steps" class="onboard-steps" hidden aria-label="Fremdrift i registreringen">
-      <span data-onboard-step="1">1. E-post</span><span data-onboard-step="2">2. Familie</span><span data-onboard-step="3">3. Barn</span><span data-onboard-step="4">4. Ferdig</span>
+      <span data-onboard-step="1">1. E-post</span><span data-onboard-step="2">2. Bekreft</span><span data-onboard-step="3">3. Barn</span><span data-onboard-step="4">4. Ferdig</span>
     </div>
     <p id="account-message" class="account-message" role="status" aria-live="polite"></p>
     <p id="account-invite-welcome" class="account-onboard-lead" hidden>Du er invitert til en familie i Skoleuka. Logg inn med e-postadressen invitasjonen ble sendt til. Du trenger ikke opprette en ny familie.</p>
@@ -122,8 +124,8 @@
       <p id="account-selected-family-row">Valgt familie: <strong id="account-current-family">Ingen</strong></p>
       <label class="account-family-picker" id="account-family-picker-row">Bytt familie<select id="account-family-picker"><option value="">Velg familie</option></select></label>
       <div id="account-empty-family">
-        <h3>Hva skal familien hete?</h3><p>Bruk gjerne bare «Min familie». Navnet kan endres senere. Deretter legger du til barna.</p>
-        <form id="account-family-create"><label>Familienavn<input id="account-family-name" type="text" maxlength="80" required placeholder="F.eks. Min familie"></label>
+        <h3>Opprett familien din</h3><p>Vi foreslår «Min familie». Du kan bruke dette navnet eller endre det.</p>
+        <form id="account-family-create"><label>Familienavn<input id="account-family-name" type="text" maxlength="80" required value="Min familie" placeholder="Min familie"></label>
           <button id="account-create" type="submit" class="family-add-button sk-action sk-action--submit">Opprett familie og fortsett →</button></form>
       </div>
       <div id="account-family-tools" hidden>
@@ -197,49 +199,27 @@
       <div class="welcome-hero">
         <div class="welcome-copy">
           <p class="welcome-eyebrow">SKOLEHVERDAGEN, LITT ENKLERE</p>
-          <h1 id="welcome-title">Skole, lekser og fritid. <span>Samlet på ett sted.</span></h1>
-          <p class="welcome-lead">Ukeplaner, viktige beskjeder og aktiviteter for hele familien – på ett sted.</p>
+          <h1 id="welcome-title">Små og store. <span>Klare for skoleuka.</span></h1>
+          <p class="welcome-lead">Ukeplaner, lekser, fritid og små seire. Alt familien trenger for å planlegge, lære og mestre skoleuka – sammen.</p>
         </div>
-        <div class="welcome-illustration" aria-hidden="true">
-          <div class="welcome-notebook"><span>UKEPLAN</span><strong id="welcome-week-number">Uke —</strong><i>✓ Norsk</i><i>✓ Engelsk</i><i>○ Pakk sekken</i></div>
-          <div class="welcome-mini-card">🎒 Klar for skoledagen</div>
-        </div>
-      </div>
+        <div class="welcome-illustration nordic-art" aria-hidden="true"><div class="nordic-parent"><div class="nordic-mini-head"><img src="/brand/skoleuka-icon-v5.svg" alt="" width="27" height="27"> Min familie</div><small>EKSEMPEL · <span id="welcome-week-number">Uke —</span></small><strong>God morgen!</strong><div class="nordic-note">Husk gymtøy i dag</div><div class="nordic-mini-row"><b>Emma · 3. trinn</b><small>2 av 3 lekser ferdig</small><div class="nordic-meter"><i></i></div></div><div class="nordic-mini-row"><b>Oliver · 6. trinn</b><small>Engelsk og matte</small></div><div class="nordic-event">16.30 · Fotballtrening</div></div><div class="nordic-child"><b>Hei, Emma!</b><div class="nordic-kid-hero"><small>Dagens eventyr</small><img src="/barn/avatar-motion/flamme-04.webp" alt="" width="120" height="120"><b>Flamme · Nivå 4</b></div><div class="nordic-mini-row">2 av 3 oppdrag<div class="nordic-meter"><i></i></div></div><div class="nordic-mini-tiles"><span>Lekser</span><span>Øving</span></div></div></div></div>
       <div class="welcome-start" aria-label="Velg hvordan du vil bruke Skoleuka">
         <article class="welcome-choice welcome-choice-main">
           <span class="welcome-choice-icon" aria-hidden="true">👨‍👩‍👧‍👦</span>
           <h2>For foresatte</h2>
-          <p>Samle barnas ukeplaner og aktiviteter. Del lekser og oversikt med en annen foresatt.</p>
-          <button id="landing-create-family" type="button" class="welcome-button welcome-button-primary sk-action sk-action--modal">Kom i gang <span aria-hidden="true">→</span></button>
+          <p>Samle barnas ukeplaner, aktiviteter og viktige beskjeder. Del oversikten med en annen foresatt.</p>
+          <button id="landing-create-family" type="button" aria-haspopup="dialog" aria-controls="account-panel" class="welcome-button welcome-button-primary sk-action sk-action--modal">Kom i gang <span aria-hidden="true">→</span></button>
           <p class="welcome-helper">Opprett familie med kode på e-post</p>
         </article>
         <article class="welcome-choice welcome-choice-plan">
           <span class="welcome-choice-icon" aria-hidden="true">📖</span>
           <h2>Finn en ukeplan</h2>
           <p>Se skolens ukeplan for et valgt klassetrinn, helt uten registrering.</p>
-          <button id="landing-open-plan" type="button" class="welcome-button welcome-button-secondary sk-action sk-action--navigate">Velg skole <span aria-hidden="true">→</span></button>
+          <button id="landing-open-plan" type="button" class="welcome-button welcome-button-secondary sk-action sk-action--modal" aria-haspopup="dialog" aria-controls="guest-plan-dialog">Velg skole <span aria-hidden="true">→</span></button>
           <p class="welcome-helper">Ingen registrering nødvendig</p>
         </article>
       </div>
-      <aside class="welcome-child-info" aria-label="Skoleuka for barn">
-        <span class="welcome-child-info-icon" aria-hidden="true">📱</span>
-        <div class="welcome-child-info-copy">
-          <strong>Skal barnet bruke Skoleuka?</strong>
-          <p>En foresatt inviterer barnet med QR-kode.</p>
-        </div>
-        <a class="welcome-child-link sk-action sk-action--link" href="/barn/">Åpne barneappen</a>
-      </aside>
-      <section class="welcome-alternatives" aria-label="Andre måter å bruke Skoleuka">
-        <button type="button" id="landing-other-options" class="welcome-other-options sk-action sk-action--disclosure" aria-controls="welcome-alternatives-panel" aria-expanded="false">Andre måter å bruke Skoleuka</button>
-        <div class="welcome-alternatives-panel" id="welcome-alternatives-panel">
-          <div>
-            <strong>Familieoversikt på denne enheten</strong>
-            <p>Samle barna uten konto. Informasjonen lagres bare på denne enheten og synkroniseres ikke med andre.</p>
-          </div>
-          <button class="sk-action sk-action--modal" id="landing-local-family" type="button">Bruk familieoversikt lokalt</button>
-        </div>
-      </section>
-      <section class="welcome-explain" aria-label="Slik fungerer Skoleuka">
+      <section class="nordic-section" aria-labelledby="nordic-family-title"><p class="nordic-kicker">FOR FORESATTE</p><h2 id="nordic-family-title">Mer oversikt. Mindre leting.</h2><div class="nordic-features"><article><span class="nordic-feature-icon blue" aria-hidden="true">▦</span><h3>Hele uka samlet</h3><p>Skole, lekser og fritid i én familieoversikt og kalender.</p></article><article><span class="nordic-feature-icon honey" aria-hidden="true">✓</span><h3>Husk det viktige</h3><p>Praktiske beskjeder, pakkelister og hva som skjer i morgen.</p></article><article><span class="nordic-feature-icon mint" aria-hidden="true">◎</span><h3>Del hverdagen</h3><p>Følg ukeplan og lekseprogresjon sammen.</p></article></div></section><section class="nordic-section" aria-labelledby="nordic-kid-title"><p class="nordic-kicker">FOR BARN</p><h2 id="nordic-kid-title">Små steg. Store eventyr.</h2><p>En egen skoleuke med lekser, quiz, leksehjelp og en skolekompis som vokser sammen med barnet.</p><div class="nordic-characters"><article class="mint"><img src="/barn/avatar-motion/birk-04.webp" alt="" loading="lazy" width="128" height="128"><b>Birk</b></article><article class="violet"><img src="/barn/avatar-motion/luna-04.webp" alt="" loading="lazy" width="128" height="128"><b>Luna</b></article><article class="peach"><img src="/barn/avatar-motion/flamme-04.webp" alt="" loading="lazy" width="128" height="128"><b>Flamme</b></article><article class="blue"><img src="/barn/avatar-motion/pixel-04.webp" alt="" loading="lazy" width="128" height="128"><b>Pixel</b></article></div><p>En foresatt inviterer barnet med QR-kode fra Min familie. Barn trenger ingen egen e-postadresse.</p></section><section class="welcome-explain" aria-label="Slik fungerer Skoleuka">
         <div><span aria-hidden="true">1</span><strong>Logg inn med e-postkode</strong><p>Ingen passord nødvendig.</p></div>
         <div><span aria-hidden="true">2</span><strong>Legg til barna</strong><p>Velg skole og trinn for hvert barn.</p></div>
         <div><span aria-hidden="true">3</span><strong>Følg skoleuka sammen</strong><p>Del ukeplan og avkrysninger med foresatte.</p></div>

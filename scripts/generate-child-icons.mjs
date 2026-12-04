@@ -1,4 +1,4 @@
-/** Rasterize the Skoleuka book/planner mark for both installable PWAs.
+/** Rasterize the Skoleuka S-and-dot mark for both installable PWAs.
  * The geometry and palette mirror public/brand/skoleuka-icon.svg.
  * Generated PNGs are build artifacts (npm pretest / Netlify build), not committed.
  * Keep writing /barn/icon-*.png for older installed child clients. */
@@ -20,45 +20,20 @@ const chunk=(type,bytes)=>{
  len.writeUInt32BE(bytes.length);sum.writeUInt32BE(crc(Buffer.concat([name,bytes])));
  return Buffer.concat([len,name,bytes,sum]);
 };
-const left=[[100,175],[144,163],[198,164],[251,185],[251,370],[204,348],[148,344],[100,356]];
-const right=[[261,185],[314,164],[368,163],[412,175],[412,356],[364,344],[308,348],[261,370]];
-function rounded(x,y,left,top,right,bottom,radius){
- if(x<left||x>right||y<top||y>bottom)return false;
- const cx=x<left+radius?left+radius:x>right-radius?right-radius:x;
- const cy=y<top+radius?top+radius:y>bottom-radius?bottom-radius:y;
- return (x-cx)**2+(y-cy)**2<=radius*radius;
-}
-function polygon(x,y,points){
- let inside=false;
- for(let i=0,j=points.length-1;i<points.length;j=i++){
-  const [a,b]=points[i],[c,d]=points[j];
-  if(((b>y)!==(d>y))&&(x<(c-a)*(y-b)/(d-b)+a))inside=!inside;
- }
- return inside;
-}
-function horizontalStroke(x,y,left,right,top,width=13){
- const tx=Math.min(right,Math.max(left,x));
- return (x-tx)**2+(y-top)**2<=(width/2)**2;
-}
+// Sample the same cubic centreline as the canonical SVG, with rounded ends.
+const curves=[[[298,166],[267,132],[177,129],[163,177]],[[163,177],[140,249],[313,219],[302,303]],[[302,303],[295,362],[188,378],[149,327]]];
+const points=curves.flatMap(c=>Array.from({length:65},(_,i)=>{const t=i/64,u=1-t;return [0,1].map(k=>u*u*u*c[0][k]+3*u*u*t*c[1][k]+3*u*t*t*c[2][k]+t*t*t*c[3][k]);}));
+function onS(x,y){if(x<110||x>340||y<105||y>390)return false;for(let i=1;i<points.length;i++){const [a,b]=points[i-1],[c,d]=points[i],dx=c-a,dy=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));if((x-a-t*dx)**2+(y-b-t*dy)**2<=31.5**2)return true;}return false;}
 export function skoleukaIconPng(n){
  if(![192,512].includes(n))throw Error('Unsupported icon size');
  const scan=Buffer.alloc(n*(n*4+1)),ratio=512/n;
  const colorAt=(x,y)=>{
   // Sample at the pixel centre in the same 512×512 coordinate system as the SVG.
   x=(x+.5)*ratio;y=(y+.5)*ratio;
-  if(!rounded(x,y,0,0,512,512,112))return [0,0,0,0];
-  if(polygon(x,y,left)){
-   if(horizontalStroke(x,y,136,201,218)||horizontalStroke(x,y,136,209,259)||
-      horizontalStroke(x,y,136,193,300))return [87,141,116,255];
-   return [255,248,239,255];
-  }
-  if(polygon(x,y,right)){
-   if(horizontalStroke(x,y,303,374,218)||horizontalStroke(x,y,303,371,259)||
-      horizontalStroke(x,y,303,355,300))return [87,141,116,255];
-   return [215,241,223,255];
-  }
-  if((x-379)**2+(y-126)**2<=27**2)return [255,199,109,255];
-  return [29,92,75,255];
+  // Opaque background for maskable app icons; glyph within the safe zone.
+  if((x-357)**2+(y-344)**2<=32**2)return [227,101,72,255];
+  if(onS(x,y))return [255,248,239,255];
+  return [32,88,73,255];
  };
  for(let y=0;y<n;y++){
   let offset=y*(n*4+1);scan[offset++]=0;
@@ -81,6 +56,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  for(const n of [192,512]){
   const bytes=skoleukaIconPng(n);
   writeFileSync(resolve(brandDir,'skoleuka-'+n+'.png'),bytes);
+  writeFileSync(resolve(brandDir,'skoleuka-v5-'+n+'.png'),bytes);
   writeFileSync(resolve(legacyDir,'icon-'+n+'.png'),bytes);
  }
 }
