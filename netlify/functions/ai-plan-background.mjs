@@ -52,14 +52,18 @@ export function createAIBackgroundHandler({fetchImpl=fetch,storeFactory=openAISt
      try{pages=await parsePages(bytes);}catch(err){console.warn('PDF.js text extraction unavailable; model receives original PDF',err?.message);}
      mark('pdfTextMs');
      const pageTexts=pages.map(p=>p.items?.map(x=>x.text).join(' ')||'');
-     const options={grade,week,year,source,pdf,pageCount:pages.length||16,pageTexts,pageLayouts:pages,
+     const initialUsage={inputTokens:0,outputTokens:0,cachedInputTokens:0,known:false};
+     const options={grade,week,year,source,pdf,onUsage:u=>{if(!u)return;initialUsage.known=true;initialUsage.inputTokens+=u.input_tokens||0;initialUsage.outputTokens+=u.output_tokens||0;initialUsage.cachedInputTokens+=u.input_tokens_details?.cached_tokens||0;},pageCount:pages.length||16,pageTexts,pageLayouts:pages,
        fetchImpl,apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL||'gpt-4.1-mini'};
      // Finish deterministic cache repair before reviewing the exact candidate
      // that will be persisted and displayed. No extra model request for this step.
      const prepare=async (input,opts)=>refreshCachedEvidence({...await interpret(input,opts),schoolId:school.id},pages).plan;
      const candidate=await prepare(aiPdfBytes,options);
      mark('aiCompleteMs');
-     const normalized=await runQualityGate(aiPdfBytes,{...candidate,schoolId:school.id},options,{review,repair:prepare});
+     const normalized=await runQualityGate(aiPdfBytes,{...candidate,schoolId:school.id},options,{review});
+     const quality=normalized.qualityReview;
+     quality.modelCalls+=1;
+     quality.usage={inputTokens:quality.usage.inputTokens+initialUsage.inputTokens,outputTokens:quality.usage.outputTokens+initialUsage.outputTokens,cachedInputTokens:quality.usage.cachedInputTokens+initialUsage.cachedInputTokens,known:quality.usage.known&&initialUsage.known};
      mark('qualityCompleteMs');
      const sourceAudit=auditPracticalSource(normalized,pageTexts);
      if(sourceAudit.status==='attention')

@@ -194,3 +194,17 @@ test('P7.1 actual page-2 line wrapping and conditional school wording preserve e
  assert.deepEqual(literalPackingInstructions('Ta med en lommelykt om du har mulighet.').map(x=>x.label),['Lommelykt (valgfritt)']);
  assert.deepEqual(literalPackingInstructions('Elevene må ta med en lommelykt.').map(x=>x.optional),[false]);
 });
+
+test('dated weekday header and wrapped reminder keep source day and do not create a bare adjective',()=>{
+ const rows=[...DAYS.map((d,i)=>token(d+' '+(7+i)+'.12',70+140*i,20)),
+  token('Utelek',70,45),token('Bibliotek',210,45),token('Nissefest',350,45),
+  token('Lagedag: Husk tomt',490,45),token('syltetøyglass og pose',490,58),token('til det du lager.',490,71),token('Julekonsert',490,97),token('Gym',630,45)];
+ const items=genericPackingFromPages([page(rows)]);
+ assert.deepEqual(items.map(x=>[x.day,x.label]),[['Torsdag','Tomt syltetøyglass'],['Torsdag','Pose']]);
+ assert.deepEqual(literalPackingInstructions('Husk tomt').map(x=>x.label),[]);
+ const p={...plan(),year:2026,week:50,dayNotes:{Torsdag:[{text:'Lagedag: Husk tomt syltetøyglass og pose til det du lager.'}]}};
+ const result=reconcilePacking(p,[page(rows)]);
+ assert.equal(result.packingAudit.status,'ok');
+ assert.equal(result.days.Torsdag.bring.length,2);
+ assert.equal(result.days.Onsdag.bring.length,0);
+});

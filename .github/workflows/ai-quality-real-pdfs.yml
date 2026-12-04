@@ -10,6 +10,9 @@ on:
   pull_request:
     paths:
       - 'lib/ai-quality-gate.mjs'
+      - 'lib/quality-targeted-repair.mjs'
+      - 'lib/packing-consistency.mjs'
+      - 'tests/quality-targeted-repair.test.mjs'
       - 'netlify/functions/ai-plan-background.mjs'
       - '.github/workflows/ai-quality-real-pdfs.yml'
       - 'scripts/collect-quality-originals.mjs'
