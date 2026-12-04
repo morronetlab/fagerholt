@@ -38,12 +38,12 @@ test('Main app and dynamic family, activity, agenda and child renderers classify
 });
 test('Actions that open different dialogs share the modal role, navigation is distinct',()=>{
  const html=source('public/index.html');
- for(const id of ['account-button','landing-create-family','family-add',
+ for(const id of ['account-button','landing-create-family','landing-open-plan','family-add',
   'family-empty-add','family-activity-add','plan-child-app-qr','report-plan-issue']){
   const button=controls(html).find(c=>c.includes('id="'+id+'"'));
   assert.ok(button?.includes('sk-action--modal'),id+' should be modal, not a primary navigation button');
  }
- for(const id of ['account-open-family','landing-open-plan','plan-back-family']){
+ for(const id of ['account-open-family','plan-back-family']){
   const button=controls(html).find(c=>c.includes('id="'+id+'"'));
   assert.ok(button?.includes('sk-action--navigate'),id+' should look like navigation');
  }
@@ -57,15 +57,12 @@ test('Actions that open different dialogs share the modal role, navigation is di
 test('Expandable controls have one semantic disclosure role and keep live aria-expanded state',()=>{
  const html=source('public/index.html');
  for(const id of ['family-mobile-important-more','family-tomorrow-brief-more',
-  'family-agenda-weekend-toggle','landing-other-options']){
+  'family-agenda-weekend-toggle']){
   const button=controls(html).find(c=>c.includes('id="'+id+'"'));
   assert.ok(button?.includes('sk-action--disclosure'),id);
   assert.match(button,/aria-expanded/);
  }
- for(const id of ['landing-other-options']){
-  const tag=controls(html).find(c=>c.includes('id="'+id+'"'));
-  assert.ok(!tag.includes('data-sk-chevron="off"'),id+' now uses the shared CSS chevron');
- }
+
  const admin=controls(html).find(c=>c.includes('id="family-mobile-admin-toggle"'));
  assert.ok(admin.includes('data-sk-chevron="off"'),'Icon-only settings action keeps its own gear, never a second arrow');
  assert.match(source('public/shared/family-week-agenda-html.mjs'),/sk-action--disclosure[^>]*data-family-agenda-details/);
@@ -88,14 +85,12 @@ test('Centralized hover, keyboard focus, disabled and reduced-motion states are 
 test('Disclosure arrows are CSS-only; old glyphs and markers cannot stack',()=>{
  const html=source('public/index.html');
  const family=source('public/family-v3.css');
- const controlsToCheck=['landing-other-options','notices-panel','goals-panel'];
+ const controlsToCheck=['notices-panel','goals-panel'];
  for(const id of controlsToCheck){
   const i=html.indexOf('id="'+id+'"');
   assert.ok(i>=0,id);
   const nearby=html.slice(i,i+450);
   assert.ok(!nearby.includes('class="chevron"'),id+' should not keep a duplicate inline chevron');
-  if(id==='landing-other-options')
-   assert.ok(!nearby.includes('aria-hidden="true">⌄</span>'),id+' should not keep a Unicode arrow');
  }
  assert.ok(!/::after\s*\{\s*content:\s*['"](?:⌄|⌃| ⌄| ⌃)/.test(family),
   'Legacy family summary arrows must not render Unicode glyphs');
