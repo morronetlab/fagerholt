@@ -1,12 +1,12 @@
 /** Cache ONLY public app shell files. Never cache sessions, school APIs or private responses. */
-const CACHE='skoleuka-child-shell-v59';
+const CACHE='skoleuka-child-shell-v60';
 const FILES=['/barn/','/barn/index.html','/barn/child.css','/barn/child-app-v4-3.css','/barn/child-dashboard-core.mjs','/barn/child-quiz-studio.css','/barn/child.mjs',
  '/barn/child-adventure.css','/barn/companion-idle.css','/barn/companion-idle-motion.mjs','/barn/companion-frame-motion.mjs','/barn/child-adventure.mjs','/barn/child-adventure-core.mjs','/barn/companion-art.mjs','/barn/room-scene-art.mjs','/barn/room-rewards-core.mjs','/barn/room-collection.mjs','/barn/room-layout.mjs','/barn/room-treasure-art.mjs','/barn/companion-evolution-art.mjs','/barn/adventure-art.mjs','/barn/companion-bonus-core.mjs','/barn/companion-characters.mjs','/barn/companion-feedback.mjs',
  '/barn/content-categories.css','/shared/content-categories.mjs',
  '/mobile-keyboard.css','/mobile-keyboard.mjs',
  '/shared/school-weather.css','/shared/school-weather-ui.mjs',
  '/barn/manifest.webmanifest','/brand/skoleuka-icon.svg',
- '/brand/skoleuka-brand.css','/brand/skoleuka-192.png','/brand/skoleuka-512.png',
+ '/brand/skoleuka-brand.css','/brand/skoleuka-wordmark.svg','/brand/skoleuka-192.png','/brand/skoleuka-512.png',
  '/site-config.mjs','/shared/calendar.mjs','/shared/family-core.mjs',
  '/shared/selection.mjs','/shared/homework-view.mjs','/shared/homework-card-groups.mjs','/shared/family-activities.mjs',
  '/barn/child-learning.mjs','/barn/child-quiz.mjs','/barn/quiz-companion-core.mjs','/barn/child-helper.mjs','/barn/child-helper-voice.mjs',

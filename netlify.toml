@@ -219,3 +219,9 @@
   for = "/build-info.json"
   [headers.values]
     Cache-Control = "no-store"
+
+# Revalidate shared identity on existing devices.
+[[headers]]
+  for = "/brand/*"
+  [headers.values]
+    Cache-Control = "public, no-cache, must-revalidate"

@@ -6,27 +6,28 @@ import {skoleukaIconPng,childIconPng} from '../scripts/generate-child-icons.mjs'
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const bytes=path=>readFileSync(new URL('../'+path,import.meta.url));
 
-test('Skoleuka has one book/planner identity on the public site and child app',()=>{
+test('Skoleuka has one S-and-dot identity on the public site and child app',()=>{
  const parent=read('public/index.html'),child=read('public/barn/index.html');
  const logo=read('public/brand/skoleuka-icon.svg');
  assert.match(logo,/<svg\s/);
  assert.match(logo,/<path/);
  assert.match(logo,/<circle/);
- assert.match(logo,/#1D5C4B/);
+ assert.match(logo,/#205849/);
  assert.equal(read('public/barn/icon.svg'),logo,'Legacy child favicon must match canonical logo');
  assert.match(parent,/class="brand-icon" src="\/brand\/skoleuka-icon.svg"/);
  assert.match(child,/class="child-brand-icon" src="\/brand\/skoleuka-icon.svg"/);
  assert.match(parent,/rel="icon" type="image\/svg\+xml" href="\/brand\/skoleuka-icon.svg"/);
  assert.match(child,/rel="icon" type="image\/svg\+xml" href="\/brand\/skoleuka-icon.svg"/);
  assert.match(parent,/href="\/brand\/skoleuka-brand.css"/);
- assert.match(parent,/id="brand-title">skole<span class="logo-accent">uka\.<\/span><\/strong>/);
+ assert.match(parent,/id="brand-title"><img class="brand-wordmark" src="\/brand\/skoleuka-wordmark.svg"/);
+ assert.match(read("public/brand/skoleuka-wordmark.svg"),/skoleuka\./);
  assert.match(parent,/id="brand-subtitle">HELE FAMILIENS SKOLEUKE<\/small>/);
  const main=read('public/app.js');
  assert.doesNotMatch(main,/\$\('brand-title'\)\.innerHTML\s*=/,
   'Hydration must not rewrite the already visible Skoleuka wordmark');
  const brandCss=read('public/brand/skoleuka-brand.css');
- assert.match(brandCss,/#home-link \.logo-accent\{color:#ed9561\}/);
- assert.match(parent,/html:not\(\.skoleuka-route-ready\) #home-link \.logo-accent\{color:#ed9561\}/);
+ assert.match(brandCss,/#home-link \.logo-accent\{color:#E36548\}/);
+ assert.match(parent,/html:not\(\.skoleuka-route-ready\) #home-link \.logo-accent\{color:#E36548\}/);
  assert.match(child,/href="\/brand\/skoleuka-brand.css"/);
  assert.doesNotMatch(parent,/class="brand-symbol"/,'Do not duplicate inline logo geometry in the main header');
  const brandCSS=read('public/brand/skoleuka-brand.css');
@@ -73,7 +74,7 @@ test('Offline child shell caches common brand assets without caching private dat
  const sw=read('public/barn/sw.js');
  const cacheVersion=Number(sw.match(/const CACHE='skoleuka-child-shell-v(\d+)'/)?.[1]);
  assert.ok(Number.isInteger(cacheVersion)&&cacheVersion>=10,'Child shell cache must retain or advance the post-Feide cache generation');
- for(const path of ['/brand/skoleuka-icon.svg','/brand/skoleuka-brand.css',
+ for(const path of ['/brand/skoleuka-icon.svg','/brand/skoleuka-brand.css','/brand/skoleuka-wordmark.svg',
   '/brand/skoleuka-192.png','/brand/skoleuka-512.png',
   '/mobile-keyboard.css','/mobile-keyboard.mjs']){
   assert.ok(sw.includes("'"+path+"'"),'Missing offline asset '+path);
