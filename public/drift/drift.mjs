@@ -26,6 +26,8 @@ function render(){
  text('schools-count',summary.totalSchools);
  text('grades-count',summary.observedGrades);
  text('attention-count',summary.attentionGrades);
+ text('quality-count',(summary.qualityApprovedGrades??0)+' godkjent');
+ text('quality-detail',(summary.qualityPartialGrades??0)+' avvik · '+(summary.qualityUnverifiedGrades??0)+' ikke kontrollert');
  text('packing-attention-count',summary.packingAttentionGrades??'–');
  text('packing-unverified-count',(summary.packingUnverifiedGrades??'–')+' ikke verifisert');
  text('calendar-status','Status: '+(summary.calendar?.status||'ikke kontrollert')+
@@ -55,7 +57,7 @@ function render(){
    const scroll=document.createElement('div');scroll.className='scroll';
    const table=document.createElement('table');
    const head=document.createElement('thead'),tr=document.createElement('tr');
-   for(const heading of ['Trinn','Status','Sist kontrollert','Siste vellykkede kilde','Siste PDF-funn','Sist komplett','Siste AI-ferdig','Pakkelistekontroll','Feil på rad']){
+   for(const heading of ['Trinn','Status','Sist kontrollert','Siste vellykkede kilde','Siste PDF-funn','Sist komplett','Siste AI-ferdig','Pakkelistekontroll','AI-kvalitet 3.0','Feil på rad']){
     const th=document.createElement('th');th.textContent=heading;tr.append(th);
    }
    head.append(tr);table.append(head);
@@ -64,7 +66,7 @@ function render(){
     const row=document.createElement('tr');
     for(const value of [grade.grade,(grade.stale?'Utdatert: ':'')+(words[grade.status]||grade.status),time(grade.lastCheckedAt),
      time(grade.lastSourceOkAt),time(grade.lastPdfFoundAt),time(grade.lastPlanReadyAt),time(grade.lastAIReadyAt),
-     grade.packingAudit?(grade.packingAudit.status==='unverified'?'Ikke verifisert':grade.packingAudit.missing+' mangler · '+grade.packingAudit.unresolved+' uten sikker dag · '+grade.packingAudit.ambiguous+' uklare · '+grade.packingAudit.recovered+' gjenopprettet')+' · '+time(grade.packingCheckedAt):'Ikke kontrollert',grade.consecutiveFailures||'0'])cell(row,value);
+     grade.packingAudit?(grade.packingAudit.status==='unverified'?'Ikke verifisert':grade.packingAudit.missing+' mangler · '+grade.packingAudit.unresolved+' uten sikker dag · '+grade.packingAudit.ambiguous+' uklare · '+grade.packingAudit.recovered+' gjenopprettet')+' · '+time(grade.packingCheckedAt):'Ikke kontrollert',grade.qualityReview?(grade.qualityReview.status==='approved'?'Godkjent'+(grade.qualityReview.repaired?' etter rettelse':''):grade.qualityReview.status==='partial'?'Delvis · '+grade.qualityReview.issues+' registrerte avvik':'Ikke kontrollert'):'Ikke kontrollert',grade.consecutiveFailures||'0'])cell(row,value);
     body.append(row);
    }
    table.append(body);scroll.append(table);details.append(scroll);

@@ -9,6 +9,8 @@ on:
         default: false
   pull_request:
     paths:
+      - 'lib/ai-quality-gate.mjs'
+      - 'netlify/functions/ai-plan-background.mjs'
       - '.github/workflows/ai-quality-real-pdfs.yml'
       - 'scripts/collect-quality-originals.mjs'
       - 'scripts/evaluate-original-pdf-quality.mjs'

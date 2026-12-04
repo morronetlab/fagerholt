@@ -787,7 +787,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const school=siteConfig.schools[p.school],stored=plans.get(p.id);
   const plan=stored?.year===now.year&&stored?.week===now.week?stored:null;
   const availability=planAvailability({plan,error:errors.get(p.id),loading:loading.has(p.id)});
-  const aiLabel=plan?.aiStatus==='ready'?'✓ AI-tolket PDF · lagret':
+  const aiLabel=plan?.qualityReview?.status==='partial'?'⚠ Kvalitetskontroll: sjekk original-PDF':plan?.qualityReview?.status==='approved'?'✓ AI-kvalitetskontroll godkjent':plan?.aiStatus==='ready'?'AI-tolket PDF · lagret':
    plan?.aiStatus==='processing'?'✦ AI tolker PDF automatisk …':
    plan?.aiStatus==='failed'?'⚠ AI-tolkingen feilet':
    plan?.aiStatus==='disabled'||plan?.aiStatus==='unavailable'?'Regelbasert PDF-lesing':null;
@@ -807,7 +807,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const taskHeading=now.upcoming?'Lekser denne uka':'Lekser i dag';
   const details=s.ready?[
    '<div class="family-child-progress"><div class="family-mobile-progress"><span class="family-mobile-progress-label">Ukens lekser</span><b>'+s.done+' av '+s.total+' fullført</b></div>',
-   '<div class="family-progress-track" role="progressbar" aria-label="Fullført for '+escape(p.name)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>'+ (s.total>0&&s.done===s.total&&!initialProgressPending&&!syncError?'<small class="nordic-progress-complete">✓ Alle lekser fullført</small>':s.total===0?'<small class="nordic-progress-empty">Ingen lekser registrert</small>':'')+'</div>',
+   '<div class="family-progress-track" role="progressbar" aria-label="Fullført for '+escape(p.name)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>'+ (s.total>0&&s.done===s.total&&!initialProgressPending&&!syncError&&plan?.qualityReview?.status!=='partial'?'<small class="nordic-progress-complete">✓ Alle lekser fullført</small>':s.total===0?'<small class="nordic-progress-empty">Ingen lekser registrert</small>':'')+'</div>',
    '<details class="family-child-extra"'+(expandedChildren.has(p.id)?' open':'')+
     '><summary class="sk-action sk-action--disclosure">Lekser og pakkeliste</summary><div class="family-child-extra-content">',
    '<div class="family-child-columns"><div><h4>'+taskHeading+'</h4>'+
@@ -827,7 +827,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const nextHomeworkText=nextHomework?
    (nextHomework.subject?nextHomework.subject+': ':'')+(nextHomework.text||nextHomework.label||''):
    s.ready?(s.total?'Alle lekser fullført':'Ingen lekser registrert'):'';
-  const warning=plan?.aiStatus==='failed'||plan?.aiStatus==='processing';
+  const warning=plan?.aiStatus==='failed'||plan?.aiStatus==='processing'||plan?.qualityReview?.status==='partial';
   const source=typeof plan?.pdf==='string'&&/^https:\/\//i.test(plan.pdf)?
    '<a class="sk-action sk-action--link" target="_blank" rel="noopener noreferrer" href="'+escape(plan.pdf)+'">Åpne original-PDF ↗</a>':'';
   return '<article class="family-child nordic-child-card'+(mobileMoreOpen.has(p.id)?' mobile-more-open':'')+'" data-child-id="'+escape(p.id)+'">'+
@@ -887,7 +887,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   el('family-homework-meter-fill').style.width=(total?Math.round(done/total*100):0)+'%';
   el('family-homework-mobile-count').textContent=initialProgressPending?'Synkroniserer …':ready.length?(total-done)+' gjenstår':'Se lekser';
   renderHomeworkModal(now,summaries);
-  const allReady=profiles.length>0&&ready.length===profiles.length&&!initialProgressPending;
+  const qualityIncomplete=profiles.some(p=>plans.get(p.id)?.qualityReview?.status==='partial');
+  const allReady=profiles.length>0&&ready.length===profiles.length&&!initialProgressPending&&!qualityIncomplete;
   const allDone=allReady&&total>0&&done===total;
   const dateLabel=new Intl.DateTimeFormat('nb-NO',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Oslo'}).format(new Date(now.today+'T12:00:00Z'));
   el('family-hero-date').textContent=(now.upcoming?'Neste skoleuke · ':'')+dateLabel;

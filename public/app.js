@@ -388,7 +388,7 @@ function renderContent(){
   $('app-hero').classList.toggle('is-awaiting',waitingForPlan);
   const status=state.loading?'loading':state.planError?'error':p?.status||'loading';
   $('status-pill').textContent=p?.aiStatus==='processing'?'AI analyserer · foreløpig ukeplan':p?.status==='partial'?'Ukeplan delvis tolket':p?.status==='unreadable'?'PDF kunne ikke tolkes':p?.aiStatus==='ready'?'AI-tolket ukeplan':p?.aiStatus==='failed'?'AI-feil · foreløpig ukeplan':badge(status);
-  $('status-pill').className='state-pill '+(p?.aiStatus==='processing'?'state-ai-processing':p?.aiStatus==='ready'?'state-ai-ready':['error','unreadable'].includes(status)?'state-error':['partial','unpublished','unavailable'].includes(status)?'state-warning':'');
+  $('status-pill').className='state-pill '+(p?.aiStatus==='processing'?'state-ai-processing':p?.qualityReview?.status==='partial'?'state-warning':p?.aiStatus==='ready'?'state-ai-ready':['error','unreadable'].includes(status)?'state-error':['partial','unpublished','unavailable'].includes(status)?'state-warning':'');
   renderFeedback();
   const pending=p?.aiStatus==='processing';
   $('plan-body').hidden=state.loading||pending||Boolean(planFeedback({school:state.school,grade:state.grade,plan:p,error:state.planError})?.hideContent);

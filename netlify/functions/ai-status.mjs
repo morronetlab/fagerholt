@@ -1,4 +1,5 @@
 /** Read-only AI job status: never fetch a school PDF or launch a model job. */
+import {withQualityStatus} from '../../lib/ai-quality-gate.mjs';
 import {siteConfig} from '../../public/site-config.mjs';
 import {getSchool,validGradeCode} from '../../lib/schools.mjs';
 import {aiConfigured,cacheKey,openAIStore,readStatusToken,lockKey,failureKey} from '../../lib/ai-runtime.mjs';
@@ -24,7 +25,7 @@ export function createAIStatusHandler({storeFactory=openAIStore,env=process.env,
    const store=await storeFactory();
    const cached=await store.get(key,{type:'json',consistency:'strong'});
    if(cached?.parser==='ai'&&cached.schoolId===info.school&&cached.grade===String(info.grade)&&cached.year===info.year&&cached.week===info.week&&cached.pdf===info.pdf)
-    return reply({...cached,aiStatus:'ready'});
+    return reply(withQualityStatus({...cached,aiStatus:'ready'}));
    const [lock,failure]=await Promise.all([
     store.get(lockKey(key),{type:'json',consistency:'strong'}),
     store.get(failureKey(key),{type:'json',consistency:'strong'})

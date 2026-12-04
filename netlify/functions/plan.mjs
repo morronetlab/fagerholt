@@ -6,6 +6,7 @@ import {getSchool,validGradeCode,locateGradeSections,isSchoolSectionUrl} from '.
 import {needsCachedEvidenceRefresh,refreshCachedEvidence} from '../../lib/plan-cache-evidence.mjs';
 import {stripSyntheticPackingNotices} from '../../lib/packing-source.mjs';
 import {correctWildsMinneWeek45Homework} from '../../lib/wildsminne-week45-homework.mjs';
+import {withQualityStatus} from '../../lib/ai-quality-gate.mjs';
 import {recordOperationsObservation} from '../../lib/operations-monitor.mjs';
 const MAX_PDF_BYTES=14*1024*1024;
 const HEADERS={'User-Agent':'Mozilla/5.0 (compatible; Ukeplanen/0.1; +https://github.com/morronetlab/fagerholt)','Accept-Language':'nb-NO,nb;q=0.9'};
@@ -70,13 +71,14 @@ export function createPlanHandler({fetchImpl=fetch,parsePdfPages=pdfPages,now=()
     // Record only aggregate public school+grade status. Keep monitoring best-
     // effort: if Netlify Blobs is unavailable, plan delivery still succeeds.
     const monitoredReply=async(body,status=200)=>{
+      body=withQualityStatus(body);
       await recordOperationsObservation({
         school:school.id,grade,year,week,
         status:body.status,errorCode:body.errorCode,
         // Status-only fallback returns "failed" even when AI is intentionally
         // disabled. Do not create a false AI-incident in that configuration.
         aiStatus:body.aiStatus==='failed'&&!aiConfigured(env)?'disabled':body.aiStatus,
-        origin:'plan_api',packingAudit:body.packingAudit
+        origin:'plan_api',packingAudit:body.packingAudit,qualityReview:body.qualityReview
       },{env});
       return reply(body,status);
     };

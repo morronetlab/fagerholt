@@ -166,3 +166,12 @@ test('packing audit is aggregate only, refreshes despite dedupe, and resets next
  await recordOperationsObservation(row('pdf_found',{week:46}),opts);
  assert.equal(db.m.get('latest/fagerholt/3.json').packingAudit,null);
 });
+
+
+test('Quality gate status is aggregate, visible and not confused with technical success',async()=>{
+ const db=store(),opts={storeFactory:async()=>db,now:()=>fixed,env:{}};
+ await recordOperationsObservation(row('partial',{qualityReview:{version:3,status:'partial',reason:'remaining_issues',reviews:2,issues:4,sourceQuote:'private text'}}),opts);
+ const v=await operationsSummary({storeFactory:async()=>db,healthFactory:async()=>store(),now:()=>fixed,env:{}});
+ assert.equal(v.qualityPartialGrades,1);assert.equal(v.schools.find(s=>s.id==='fagerholt').status,'attention');assert.doesNotMatch(JSON.stringify(v),/private text/);
+ await recordOperationsObservation(row('pdf_found',{week:46}),opts);assert.equal(db.m.get('latest/fagerholt/3.json').qualityReview,null);
+});

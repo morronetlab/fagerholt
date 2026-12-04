@@ -2,6 +2,8 @@
 import {siteConfig} from '../../public/site-config.mjs';
 import {pdfPages} from './plan.mjs';
 import {interpretPdfWithAI} from '../../lib/ai-plan.mjs';
+import {refreshCachedEvidence} from '../../lib/plan-cache-evidence.mjs';
+import {runQualityGate,reviewPdfWithAI} from '../../lib/ai-quality-gate.mjs';
 import {auditPracticalSource} from '../../lib/practical-source-audit.mjs';
 import {DIGEST_PRACTICAL_EVIDENCE_VERSION,verifyPracticalDigestHighlights} from '../../lib/digest-practical-evidence.mjs';
 import {recordSourceAlert} from '../../lib/issue-report-core.mjs';
@@ -15,7 +17,7 @@ function safePdfUrl(value){
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&siteConfig.allowedSourceHosts.includes(u.hostname)&&/\.pdf$/i.test(u.pathname);}
  catch{return false;}
 }
-export function createAIBackgroundHandler({fetchImpl=fetch,storeFactory=openAIStore,interpret=interpretPdfWithAI,parsePages=pdfPages,env=process.env}={}){
+export function createAIBackgroundHandler({fetchImpl=fetch,storeFactory=openAIStore,interpret=interpretPdfWithAI,review=reviewPdfWithAI,parsePages=pdfPages,env=process.env}={}){
  return async request=>{
    if(request.method!=='POST')return fail(405,'Method not allowed');
    if(!aiConfigured(env))return fail(503,'AI not configured');
@@ -50,9 +52,15 @@ export function createAIBackgroundHandler({fetchImpl=fetch,storeFactory=openAISt
      try{pages=await parsePages(bytes);}catch(err){console.warn('PDF.js text extraction unavailable; model receives original PDF',err?.message);}
      mark('pdfTextMs');
      const pageTexts=pages.map(p=>p.items?.map(x=>x.text).join(' ')||'');
-     const normalized=await interpret(aiPdfBytes,{grade,week,year,source,pdf,pageCount:pages.length||16,pageTexts,pageLayouts:pages,
-       fetchImpl,apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL||'gpt-4.1-mini'});
+     const options={grade,week,year,source,pdf,pageCount:pages.length||16,pageTexts,pageLayouts:pages,
+       fetchImpl,apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL||'gpt-4.1-mini'};
+     // Finish deterministic cache repair before reviewing the exact candidate
+     // that will be persisted and displayed. No extra model request for this step.
+     const prepare=async (input,opts)=>refreshCachedEvidence({...await interpret(input,opts),schoolId:school.id},pages).plan;
+     const candidate=await prepare(aiPdfBytes,options);
      mark('aiCompleteMs');
+     const normalized=await runQualityGate(aiPdfBytes,{...candidate,schoolId:school.id},options,{review,repair:prepare});
+     mark('qualityCompleteMs');
      const sourceAudit=auditPracticalSource(normalized,pageTexts);
      if(sourceAudit.status==='attention')
        console.warn('ukeplan.critical_pdf_audit',JSON.stringify({
@@ -62,7 +70,7 @@ export function createAIBackgroundHandler({fetchImpl=fetch,storeFactory=openAISt
      await store.setJSON(key,{...normalized,sourceAudit,
        digestPracticalEvidenceVersion:DIGEST_PRACTICAL_EVIDENCE_VERSION,digestPracticalHighlights,
        schoolId:school.id,schoolName:school.name,createdAt:new Date().toISOString(),
-       model:env.OPENAI_MODEL||'gpt-4.1-mini',pdfSizeBytes:bytes.length,pdfPageCount:pages.length||null});
+       model:env.OPENAI_MODEL||'gpt-4.1-mini',pdfSizeBytes:aiPdfBytes.length,pdfPageCount:pages.length||null});
      // A source audit alert is diagnostic, not a fabricated user-facing notice.
      // Storage failures must not prevent the verified plan from being served.
      if(sourceAudit.status==='attention')try{
@@ -72,9 +80,9 @@ export function createAIBackgroundHandler({fetchImpl=fetch,storeFactory=openAISt
      }
      // A genuine AI-success event is separate from finding the PDF link.
      await recordOperationsObservation({school:school.id,grade:String(grade),
-      year,week,kind:'ai_ready',origin:'ai_worker',packingAudit:normalized.packingAudit});
+      year,week,kind:normalized.qualityReview.status==='approved'?'ai_ready':'partial',origin:'ai_worker',packingAudit:normalized.packingAudit,qualityReview:normalized.qualityReview});
      mark('totalMs');
-     console.info('ukeplan.background_timings',JSON.stringify({...measurements,school:school.id,grade,pdfBytes:bytes.length,pages:pages.length}));
+     console.info('ukeplan.background_timings',JSON.stringify({...measurements,school:school.id,grade,pdfBytes:aiPdfBytes.length,pages:pages.length}));
      try{await store.delete(failureKey(key));}catch{}
      return new Response(null,{status:204});
    }catch(error){
