@@ -56,6 +56,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  for(const n of [192,512]){
   const bytes=skoleukaIconPng(n);
   writeFileSync(resolve(brandDir,'skoleuka-'+n+'.png'),bytes);
+  writeFileSync(resolve(brandDir,'skoleuka-v5-'+n+'.png'),bytes);
   writeFileSync(resolve(legacyDir,'icon-'+n+'.png'),bytes);
  }
 }

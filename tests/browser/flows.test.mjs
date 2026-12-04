@@ -467,11 +467,11 @@ test('Skoleuka shares the same branded header and install icons on parent and ch
  const {page,errors}=await openPage(t,{width:390,height:844});
  const logo=page.locator('#home-link .brand-icon');
  await logo.waitFor();
- assert.equal(await logo.getAttribute('src'),'/brand/skoleuka-icon.svg');
+ assert.equal(await logo.getAttribute('src'),'/brand/skoleuka-icon-v5.svg');
  assert.equal(await logo.evaluate(img=>img.complete&&img.naturalWidth>0),true,
   'Main Skoleuka logo must load as an actual image');
  assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),
-  '/brand/skoleuka-icon.svg');
+  '/brand/skoleuka-icon-v5.svg');
  assert.equal(await page.locator('link[rel="manifest"]').getAttribute('href'),
   '/manifest.webmanifest');
  await enterFamily(page);
@@ -483,11 +483,11 @@ test('Skoleuka shares the same branded header and install icons on parent and ch
  await page.goto(server.baseURL+'/barn/',{waitUntil:'domcontentloaded'});
  const childLogo=page.locator('.child-brand .child-brand-icon');
  await childLogo.waitFor();
- assert.equal(await childLogo.getAttribute('src'),'/brand/skoleuka-icon.svg');
+ assert.equal(await childLogo.getAttribute('src'),'/brand/skoleuka-icon-v5.svg');
  assert.equal(await childLogo.evaluate(img=>img.complete&&img.naturalWidth>0),true,
   'Child PWA should render the same logo as the main app');
  assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),
-  '/brand/skoleuka-icon.svg');
+  '/brand/skoleuka-icon-v5.svg');
  assert.equal(await page.locator('link[rel="manifest"]').getAttribute('href'),
   '/barn/manifest.webmanifest');
  assert.match(await page.locator('.child-brand').innerText(),/Min Skoleuka/);
