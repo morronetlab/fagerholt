@@ -1,0 +1,38 @@
+[
+  {
+    "id": "birk",
+    "name": "Birk",
+    "voice": "cedar",
+    "label": "Varm og trygg eventyrer",
+    "direction": "Warm grounded lower-mid register, friendly natural storyteller, gently optimistic. Unhurried but never sleepy. Speak clearly; avoid whispering.",
+    "nb": "Hei, jeg er Birk! Oi, se der! Vi fant løsningen. Godt jobbet, eventyrer! Skal vi prøve en oppgave sammen?",
+    "en": "Hello, I'm Birk! Look at that! We found the answer. Well done, adventurer! Shall we try a question together?"
+  },
+  {
+    "id": "luna",
+    "name": "Luna",
+    "voice": "shimmer",
+    "label": "Myk og magisk tenker",
+    "direction": "Light, soft, lilting melodic voice, curious and thoughtful, gently expressive with airy but fully audible articulation. Never whisper or sing.",
+    "nb": "Hei, jeg er Luna! En liten stjerneidé! Hva om vi prøver på en annen måte? Skal vi prøve en oppgave sammen?",
+    "en": "Hello, I'm Luna! A little star of an idea! What if we try another way? Shall we try a question together?"
+  },
+  {
+    "id": "flamme",
+    "name": "Flamme",
+    "voice": "verse",
+    "label": "Energisk og leken drage",
+    "direction": "Bouncy mischievous character, vivid rhythm, upbeat and playful with smiling emphasis. Energetic without shouting; clear consonants, not rushed.",
+    "nb": "Hei, jeg er Flamme! Jaaa! Flammende bra! Klar for neste utfordring? Skal vi prøve en oppgave sammen?",
+    "en": "Hello, I'm Flamme! Yes! Blazing brilliant! Ready for the next challenge? Shall we try a question together?"
+  },
+  {
+    "id": "pixel",
+    "name": "Pixel",
+    "voice": "echo",
+    "label": "Presis og robotaktig",
+    "direction": "Distinct clipped, precise robot character with lightly staccato phrasing, deliberate pauses and dry friendly humor. Natural intelligibility; no sound effects, no distortion.",
+    "nb": "Hei, jeg er Pixel! Bip! Riktig svar registrert. Hjernemotoren din fungerer utmerket! Skal vi prøve en oppgave sammen?",
+    "en": "Hello, I'm Pixel! Beep! Correct answer detected. Your brain engine is working perfectly! Shall we try a question together?"
+  }
+]
