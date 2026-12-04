@@ -48,5 +48,8 @@ test('Saved family plan hides school and grade switches while guest selection st
  assert.match(app,/familyUI\.activitiesForProfile/);
  assert.match(html,/id="plan-day-activities"/);
  assert.match(html,/id="landing-create-family"/);
- assert.match(html,/href="\/barn\/"/);
+ assert.match(html,/inviterer barnet med QR-kode fra Min familie/);
+ const welcome=html.slice(html.indexOf('<section id="welcome-view"'),html.indexOf('<section id="family-view"'));
+ assert.doesNotMatch(welcome,/href="\/barn\/"/);
+ assert.match(app,/familyUI\.isCloudProfile/);
 });
