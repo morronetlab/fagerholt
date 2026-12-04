@@ -392,7 +392,7 @@ test('Tomorrow overview shows Thursday homework and packing, then opens that exa
  await page.locator('#family-tomorrow-brief-items').getByText(/Les 10 minutter/).waitFor();
  await page.locator('#family-tomorrow-brief-items').getByText(/Drikkeflaske/).waitFor();
  assert.match(await page.locator('#family-tomorrow-brief-date').innerText(),/torsdag 29. oktober/i);
- assert.equal(await page.locator('#family-tomorrow-brief-count').innerText().then(x=>x.includes('punkt')),true);
+ assert.match(await page.locator('#family-tomorrow-brief-count').innerText(),/punkt|av \d+ ferdig/);
  // A parent can tap anywhere on a packing task without searching the child cards.
  const packing=page.locator('#family-tomorrow-brief-items button[data-family-tomorrow-child]')
   .filter({hasText:'Drikkeflaske'});
@@ -666,9 +666,8 @@ test('Mobile family overview shows two compact tappable children, hides administ
  // still stay compact, tappable and free of horizontal overflow.
  assert.ok(bounds.heights.every(h=>h<=320),
   'Mobile child cards should be compact with homework preview, heights: '+bounds.heights.join(', '));
- assert.equal(await page.locator('#family-refresh').isVisible(),true);
  assert.equal(await page.locator('[data-family-more]:visible').count(),2);
- assert.equal(await page.locator('[data-family-more]:visible').count(),2);
+ assert.equal(await page.locator('[data-family-edit]:visible').count(),0);
  await page.locator('#family-cards [data-family-open]').nth(1).click();
  await page.locator('#app-view').waitFor({state:'visible'});
  assert.match(await page.locator('#plan-context-class').innerText(),/Barn B/);

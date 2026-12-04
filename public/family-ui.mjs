@@ -516,7 +516,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    const when=item.date?new Intl.DateTimeFormat('nb-NO',{
     timeZone:'UTC',weekday:'long',day:'numeric',month:'short'
    }).format(new Date(item.date+'T12:00:00Z')):'Informasjon denne uka';
-   return '<div class="family-important-entry">'+
+   return '<div class="family-important-entry" data-notice-timing="'+(item.date?'dated':'general')+'">'+
     '<span class="family-important-date">'+escape(when)+'</span>'+
     '<article class="family-important-summary"><strong>'+escape(item.displayTitle||item.title)+'</strong>'+
     '<small>'+escape(item.scope||'')+'</small>'+
@@ -807,7 +807,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const taskHeading=now.upcoming?'Lekser denne uka':'Lekser i dag';
   const details=s.ready?[
    '<div class="family-child-progress"><div class="family-mobile-progress"><span class="family-mobile-progress-label">Ukens lekser</span><b>'+s.done+' av '+s.total+' fullført</b></div>',
-   '<div class="family-progress-track" role="progressbar" aria-label="Fullført for '+escape(p.name)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>'+ (s.total>0&&s.done===s.total?'<small class="nordic-progress-complete">✓ Alle lekser fullført</small>':s.total===0?'<small class="nordic-progress-empty">Ingen lekser registrert</small>':'')+'</div>',
+   '<div class="family-progress-track" role="progressbar" aria-label="Fullført for '+escape(p.name)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>'+ (s.total>0&&s.done===s.total&&!initialProgressPending&&!syncError?'<small class="nordic-progress-complete">✓ Alle lekser fullført</small>':s.total===0?'<small class="nordic-progress-empty">Ingen lekser registrert</small>':'')+'</div>',
    '<details class="family-child-extra"'+(expandedChildren.has(p.id)?' open':'')+
     '><summary class="sk-action sk-action--disclosure">Lekser og pakkeliste</summary><div class="family-child-extra-content">',
    '<div class="family-child-columns"><div><h4>'+taskHeading+'</h4>'+

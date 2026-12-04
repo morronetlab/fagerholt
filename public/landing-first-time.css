@@ -467,7 +467,7 @@ body.family-dashboard-active #family-view .family-important-heading{margin:0 0 1
 body.family-dashboard-active #family-view .family-important-subtitle{display:block;color:#56655E;font-size:13px}
 body.family-dashboard-active #family-view .family-important-cards{gap:10px}
 body.family-dashboard-active #family-view .family-important-entry{background:#F7F4EA;border:0;border-radius:13px;padding:14px;box-shadow:none}
-body.family-dashboard-active #family-view .family-important-entry:nth-child(even){background:#EDF2F8}
+body.family-dashboard-active #family-view .family-important-entry[data-notice-timing=general]{background:#EDF2F8}
 body.family-dashboard-active #family-view .family-important-entry .family-important-summary{padding:0;background:none;border:0;box-shadow:none;border-radius:0;gap:6px;color:#24332F}
 body.family-dashboard-active #family-view .family-important-summary strong{color:#24332F;font-size:15px;line-height:1.4;font-weight:700}
 body.family-dashboard-active #family-view .family-important-date{display:block;color:#56655E;font-size:12px;font-weight:650;margin:0 0 7px;text-transform:none}
@@ -545,3 +545,9 @@ body.family-dashboard-active #family-view .nordic-child-app-options{display:grid
  body.family-dashboard-active #family-view #family-cards .nordic-child-card .family-child-progress{padding:9px 10px}
  body.family-dashboard-active #family-view .nordic-child-card .nordic-progress-complete{font-size:11px}
 }
+
+/* Compact information rows; avoid the previous mobile title/toolbar overlap. */
+body.family-dashboard-active #family-view #family-children .family-toolbar>div:first-child{min-width:0;flex:1 1 auto}
+body.family-dashboard-active #family-view #family-children .family-toolbar h2{white-space:normal}
+body.family-dashboard-active #family-view #family-children .family-toolbar-actions>*{flex:0 0 auto}
+@media(max-width:350px){body.family-dashboard-active #family-view #family-children .family-toolbar{gap:5px}body.family-dashboard-active #family-view #family-children .family-toolbar-actions{gap:5px}body.family-dashboard-active #family-view #family-children .family-toolbar h2{font-size:17px}}
