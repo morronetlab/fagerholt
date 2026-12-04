@@ -175,3 +175,10 @@ test('Quality gate status is aggregate, visible and not confused with technical 
  assert.equal(v.qualityPartialGrades,1);assert.equal(v.schools.find(s=>s.id==='fagerholt').status,'attention');assert.doesNotMatch(JSON.stringify(v),/private text/);
  await recordOperationsObservation(row('pdf_found',{week:46}),opts);assert.equal(db.m.get('latest/fagerholt/3.json').qualityReview,null);
 });
+
+test('V3.1 private monitor distinguishes published and rejected issues and token counts without excerpts',async()=>{
+ const db=store(),opts={storeFactory:async()=>db,now:()=>fixed,env:{}};
+ await recordOperationsObservation(row('partial',{qualityReview:{version:3,revision:1,status:'partial',reviews:2,modelCalls:3,initialIssues:[{category:'packing',type:'missing',sourcePage:2,sourceQuote:'private text'}],finalIssues:[{category:'packing',type:'missing',sourcePage:2}],rejectedIssues:[{category:'homework',type:'wrong_day',sourcePage:1}],usage:{inputTokens:1000,outputTokens:250,known:true}}}),opts);
+ const summary=await operationsSummary({storeFactory:async()=>db,healthFactory:async()=>store(),env:{},now:()=>fixed});
+ const q=summary.schools.find(s=>s.id==='fagerholt').grades[0].qualityReview;assert.equal(q.revision,1);assert.equal(q.modelCalls,3);assert.equal(q.usage.inputTokens,1000);assert.equal(q.finalIssues[0].category,'packing');assert.equal(q.rejectedIssues[0].category,'homework');assert.doesNotMatch(JSON.stringify(summary),/private text/);
+});

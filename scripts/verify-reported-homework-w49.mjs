@@ -58,6 +58,6 @@ try{
  assert.equal(gear('Torsdag',/pose/i).length,1);
  assert.equal(gear('Mandag',/varme klær/i).length,1);
  assert.equal(gear('Tirsdag',/varme klær/i).length,1);
- console.log(JSON.stringify({school:'fagerholt',grade:'3',week:50,sourcePairs:items.length,quizRounds:10,cacheRepair:true,packingVerified:true}));
+ console.log(JSON.stringify({school:'fagerholt',grade:'3',week:50,sourcePairs:items.length,quizRounds:10,cacheRepair:true,packingVerified:true,packingAudit:p.packingAudit}));
 }catch(e){console.error('Fagerholt W50:',e.message);failed=true;}
 if(failed)throw Error('Original PDF acceptance failed');
