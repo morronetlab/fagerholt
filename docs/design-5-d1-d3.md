@@ -4,3 +4,6 @@ Preview only: /design-preview/. No production app, session, Supabase, OTP, schoo
 
 ## Implementation after concept selection
 Concept 1: custom vector wordmark and S-dot monogram. Shared icon across parent, child, admin and drift, both manifests, touch icon and legacy child PNGs. Real landing uses Nordic Play design and existing routing. Explicit signup creates default Min familie after verified OTP only if no invitation and no existing family. Manual fallback retained. Existing account settings remain in native dialog; onboarding is full-height on mobile. No schema change. Existing email templates without a logo not changed. Review with test fixtures before merge.
+
+### D2–D3 modal correction
+Both landing CTAs open native dialogs with visible dimmed landing, responsive bounded size, and keyboard dismissal. Guest school/grade controls are temporarily moved into one dialog; no school selection is persisted and no navigation is recorded until a grade is selected. Existing in-app school switching remains unchanged.

@@ -85,6 +85,7 @@
       <button type="button" id="account-button" class="account-nav sk-action sk-action--modal" aria-expanded="false" aria-controls="account-panel">Logg inn</button>
     </div>
   </header>
+  <dialog id="guest-plan-dialog" class="guest-plan-dialog" aria-labelledby="guest-plan-heading"><div class="guest-plan-head"><div><p>SKOLEUKA · UKEPLAN UTEN KONTO</p><h2 id="guest-plan-heading">Finn en ukeplan</h2></div><button type="button" id="guest-plan-close" class="sk-action sk-action--close" aria-label="Lukk skolevalg">✕</button></div><div id="guest-plan-content"></div></dialog>
   <dialog id="account-panel" class="account-panel" aria-labelledby="account-heading" aria-modal="true">
     <div class="account-head"><div><p class="family-eyebrow">SKOLEUKA · FAMILIEKONTO</p>
       <h2 id="account-heading">Familien på alle enheter</h2></div>
@@ -207,14 +208,14 @@
           <span class="welcome-choice-icon" aria-hidden="true">👨‍👩‍👧‍👦</span>
           <h2>For foresatte</h2>
           <p>Samle barnas ukeplaner, aktiviteter og viktige beskjeder. Del oversikten med en annen foresatt.</p>
-          <button id="landing-create-family" type="button" class="welcome-button welcome-button-primary sk-action sk-action--modal">Kom i gang <span aria-hidden="true">→</span></button>
+          <button id="landing-create-family" type="button" aria-haspopup="dialog" aria-controls="account-panel" class="welcome-button welcome-button-primary sk-action sk-action--modal">Kom i gang <span aria-hidden="true">→</span></button>
           <p class="welcome-helper">Opprett familie med kode på e-post</p>
         </article>
         <article class="welcome-choice welcome-choice-plan">
           <span class="welcome-choice-icon" aria-hidden="true">📖</span>
           <h2>Finn en ukeplan</h2>
           <p>Se skolens ukeplan for et valgt klassetrinn, helt uten registrering.</p>
-          <button id="landing-open-plan" type="button" class="welcome-button welcome-button-secondary sk-action sk-action--navigate">Velg skole <span aria-hidden="true">→</span></button>
+          <button id="landing-open-plan" type="button" class="welcome-button welcome-button-secondary sk-action sk-action--modal" aria-haspopup="dialog" aria-controls="guest-plan-dialog">Velg skole <span aria-hidden="true">→</span></button>
           <p class="welcome-helper">Ingen registrering nødvendig</p>
         </article>
       </div>

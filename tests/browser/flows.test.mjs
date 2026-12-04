@@ -97,7 +97,9 @@ test('New landing presents a family-first choice and keeps guest access visible'
  assert.equal(await page.locator('#school-gate').isVisible(),false);
  await page.locator('#landing-open-plan').click();
  assert.equal(await page.locator('#school-gate').isVisible(),true);
- assert.equal(await page.locator('#nav-plan').getAttribute('aria-current'),'page');
+ assert.equal(await page.locator('#guest-plan-dialog').evaluate(el=>el.matches(':modal')),true);
+ assert.equal(await page.locator('.primary-nav').isVisible(),false);
+ assert.equal(await page.locator('#welcome-view').isVisible(),true);
  await page.locator('#school-back').click();
  assert.equal(await page.locator('#welcome-view').isVisible(),true);
  assert.deepEqual(errors,[]);
@@ -110,7 +112,7 @@ test('School and grade selection remains available after navigating home and bac
  assert.match(await page.locator('#plan-context-class').innerText(),/Sjøstrand.*2/);
  await page.locator('#nav-home').click();
  assert.equal(await page.locator('#welcome-view').isVisible(),true);
- await page.locator('#landing-open-plan').click();
+ await chooseSchoolGrade(page,'2');
  assert.equal(await page.locator('#app-view').isVisible(),true);
  await page.locator('#mobile-selection-menu summary').click();
  await page.locator('#mobile-change-grade').click();
@@ -1405,7 +1407,7 @@ test('Opening a ready AI family plan is instant and browser Back and Forward res
  assert.deepEqual(errors,[]);
 });
 
-test('Browser Back visits grade selection, school selection and home in order',async t=>{
+test('Guest picker uses modal back and commits only the selected plan to browser history',async t=>{
  const {page,errors}=await openPage(t,{width:390,height:844});
  await page.locator('#landing-other-options').click();
  await page.locator('#landing-open-plan').click();
@@ -1415,13 +1417,10 @@ test('Browser Back visits grade selection, school selection and home in order',a
  await page.locator('[data-grade="2"]').click();
  await page.locator('#app-view').waitFor({state:'visible'});
  await page.goBack();
- await page.locator('#grade-gate').waitFor({state:'visible'});
- await page.goBack();
- await page.locator('#school-gate').waitFor({state:'visible'});
- await page.goBack();
  await page.locator('#welcome-view').waitFor({state:'visible'});
+ assert.equal(await page.locator('#guest-plan-dialog').evaluate(el=>el.open),false);
  await page.goForward();
- await page.locator('#school-gate').waitFor({state:'visible'});
+ await page.locator('#app-view').waitFor({state:'visible'});
  assert.deepEqual(errors,[]);
 });
 
@@ -2341,10 +2340,30 @@ test('Landing actions still open existing login and school flows; global nav ret
  assert.equal(await page.locator('#account-panel').evaluate(el=>el.open),false);
  await page.locator('#landing-open-plan').click();
  assert.equal(await page.locator('#school-gate').isVisible(),true);
- assert.equal(await page.locator('.primary-nav').isVisible(),true,
-  'Public school selector retains its existing navigation');
+ assert.equal(await page.locator('.primary-nav').isVisible(),false,
+  'Public school selector keeps landing navigation hidden');
  await page.locator('#school-back').click();
  assert.equal(await page.locator('#welcome-view').isVisible(),true);
  assert.equal(await page.locator('.primary-nav').isVisible(),false);
+ assert.deepEqual(errors,[]);
+});
+
+test('Landing guest selection stays in one modal and cancellation leaves the landing intact',async t=>{
+ const {page,errors}=await openPage(t,{width:390,height:844});
+ const start=page.locator('#landing-open-plan'),dialog=page.locator('#guest-plan-dialog');
+ await start.click();
+ assert.equal(await dialog.evaluate(el=>el.matches(':modal')),true);
+ assert.equal(await page.locator('#welcome-view').isVisible(),true);
+ assert.equal(await page.locator('.primary-nav').isVisible(),false);
+ await page.locator('#school-search').fill('Sjøstrand');
+ await page.locator('[data-school="sjostrand"]').click();
+ await page.locator('[data-grade="2"]').waitFor({state:'visible'});
+ assert.equal(await dialog.evaluate(el=>el.matches(':modal')&&el.contains(document.getElementById('grade-gate'))),true);
+ await page.locator('#grade-back').click();
+ assert.equal(await page.locator('#school-gate').isVisible(),true);
+ await page.keyboard.press('Escape');
+ await dialog.waitFor({state:'hidden'});
+ assert.equal(await page.locator('#welcome-view').isVisible(),true);
+ assert.equal(await start.evaluate(el=>el===document.activeElement),true);
  assert.deepEqual(errors,[]);
 });
