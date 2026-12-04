@@ -1,0 +1,33 @@
+name: Read completed W50 quality report
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/read-w50-quality-report.yml'
+permissions:
+  contents: read
+jobs:
+  read-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read existing aggregate report (no AI calls)
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          urls = [
+              "https://6b12c0bd14cd44dc362ff9c7--ukeplanen.netlify.app/quality-w50-report.json",
+              "https://deploy-preview-267--ukeplanen.netlify.app/quality-w50-report.json",
+          ]
+          for url in urls:
+              try:
+                  with urllib.request.urlopen(url, timeout=20) as response:
+                      report = json.load(response)
+                  assert report["commit"] == "7d209cccb1deb31eca2169a4e27743fe75478bd9"
+                  assert report["school"] == "fagerholt" and report["week"] == 50
+                  print("QUALITY_W50_REPORT", json.dumps(report, ensure_ascii=False))
+                  break
+              except Exception as error:
+                  print(type(error).__name__, str(error)[:180])
+          else:
+              raise SystemExit("Cannot retrieve completed report")
+          PY
