@@ -1,3 +1,4 @@
+import {openLegacyFamily} from './legacy-family-fixture.mjs';
 /** Real Chromium smoke tests with mocked school APIs; no live school data or API cost. */
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,11 +56,7 @@ async function openPage(t,{width=1280,height=850,processing=false,mockNow=TEST_W
 }
 async function enterFamily(page){
  if(await page.locator('#welcome-view').isVisible()){
-  // The landing has no redundant global navigation. Guest families use
-  // the explicitly described local-only option in the secondary disclosure.
-  await page.locator('#landing-other-options').click();
-  await page.locator('#landing-local-family').click();
-  await page.locator('#family-cancel').click();
+  await openLegacyFamily(page);
  }else await page.locator('#family-toggle').click();
 }
 async function chooseSchoolGrade(page,grade){
@@ -76,24 +73,21 @@ test('New landing presents a family-first choice and keeps guest access visible'
  await page.locator('#welcome-view').waitFor({state:'visible'});
  assert.match(await page.locator('#welcome-title').innerText(),/Små og store/);
  assert.equal(await page.locator('.welcome-choice').count(),2);
- assert.equal(await page.locator('a[href="/barn/"]').isVisible(),true,
-  'Child access stays a low-priority explanation and link');
+ assert.equal(await page.locator('#welcome-view a[href="/barn/"]').count(),0,
+  'Child app is opened by guardian invitation, not a public landing link');
  assert.equal(await page.locator('#landing-open-plan').isVisible(),true);
  assert.equal(await page.locator('#landing-create-family').isVisible(),true);
  assert.equal(await page.locator('#landing-create-family').innerText().then(t=>t.trim().startsWith('Kom i gang')),true);
- assert.equal(await page.locator('#landing-other-options').isVisible(),true);
+ assert.equal(await page.locator('#landing-other-options').count(),0);
  assert.equal(await page.locator('.primary-nav').isVisible(),false);
  assert.equal(await page.locator('#account-button').isVisible(),true);
- assert.equal(await page.locator('#landing-local-family').isVisible(),false);
+ assert.equal(await page.locator('#landing-local-family').count(),0);
  const layout=await page.locator('#welcome-view').evaluate(view=>({
   width:view.scrollWidth,viewport:window.innerWidth,
   primary:view.querySelector('#landing-create-family').getBoundingClientRect().bottom
  }));
  assert.ok(layout.width<=layout.viewport+1,'Welcome must fit a small phone');
  assert.ok(layout.primary<750,'Main signup action should appear in the first mobile viewport');
- await page.locator('#landing-other-options').click();
- assert.equal(await page.locator('#landing-local-family').isVisible(),true);
- assert.match(await page.locator('#welcome-alternatives-panel').innerText(),/lagres bare på denne enheten/);
  assert.equal(await page.locator('#school-gate').isVisible(),false);
  await page.locator('#landing-open-plan').click();
  assert.equal(await page.locator('#school-gate').isVisible(),true);
@@ -129,18 +123,17 @@ test('Public desktop landing uses only logo and Logg inn; two clear actions',asy
  assert.equal(await page.locator('#account-button').isVisible(),true);
  assert.equal(await page.locator('#landing-open-plan').isVisible(),true);
  assert.equal(await page.locator('#landing-create-family').isVisible(),true);
- assert.equal(await page.locator('#landing-other-options').isVisible(),true);
- assert.equal(await page.locator('#landing-local-family').isVisible(),false);
+ assert.equal(await page.locator('#landing-other-options').count(),0);
+ assert.equal(await page.locator('#landing-local-family').count(),0);
  assert.equal(await page.locator('.welcome-choice').count(),2);
  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('family-account-ready')),false);
  assert.equal(await page.locator('#home-link').getAttribute('aria-label'),'Gå til forsiden');
  assert.deepEqual(errors,[]);
 });
 
-test('Local family entry and account CTA can both start from the new welcome screen',async t=>{
+test('Legacy saved family route remains usable and account CTA opens from welcome',async t=>{
  const {page,errors}=await openPage(t,{width:390,height:844});
- await page.locator('#landing-other-options').click();
- await page.locator('#landing-local-family').click();
+ await openLegacyFamily(page,{add:true});
  assert.equal(await page.locator('#family-view').isVisible(),true);
  assert.equal(await page.locator('#family-child-dialog').evaluate(el=>el.open),true);
  assert.equal(await page.locator('#family-form').isVisible(),true);
@@ -1409,7 +1402,6 @@ test('Opening a ready AI family plan is instant and browser Back and Forward res
 
 test('Guest picker uses modal back and commits only the selected plan to browser history',async t=>{
  const {page,errors}=await openPage(t,{width:390,height:844});
- await page.locator('#landing-other-options').click();
  await page.locator('#landing-open-plan').click();
  await page.locator('#school-gate').waitFor({state:'visible'});
  await page.locator('[data-school="sjostrand"]').click();
@@ -2309,8 +2301,8 @@ test('First-time landing is responsive, omits generic navigation and keeps two p
   assert.equal(await page.locator('#account-button').isVisible(),true);
   assert.equal(await page.locator('#landing-create-family').isVisible(),true);
   assert.equal(await page.locator('#landing-open-plan').isVisible(),true);
-  assert.equal(await page.locator('#landing-other-options').isVisible(),true);
-  assert.equal(await page.locator('#landing-local-family').isVisible(),false);
+  assert.equal(await page.locator('#landing-other-options').count(),0);
+  assert.equal(await page.locator('#landing-local-family').count(),0);
   assert.equal(await page.locator('.welcome-choice').count(),2);
   const cards=await page.locator('.welcome-choice').evaluateAll(nodes=>
    nodes.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));
@@ -2320,13 +2312,6 @@ test('First-time landing is responsive, omits generic navigation and keeps two p
    'Mobile stacks the two entry cards');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),
    false,'No horizontal overflow at '+width);
-  await page.locator('#landing-other-options').click();
-  assert.equal(await page.locator('#landing-other-options').getAttribute('aria-expanded'),'true');
-  assert.equal(await page.locator('#landing-local-family').isVisible(),true);
-  assert.match(await page.locator('#welcome-alternatives-panel').innerText(),/synkroniseres ikke med andre/);
-  await page.locator('#landing-other-options').click();
-  assert.equal(await page.locator('#landing-local-family').isVisible(),false);
-  assert.equal(await page.locator('#landing-other-options').getAttribute('aria-expanded'),'false');
   assert.deepEqual(errors,[]);
   await page.close();
  }

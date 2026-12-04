@@ -7,3 +7,6 @@ Concept 1: custom vector wordmark and S-dot monogram. Shared icon across parent,
 
 ### D2–D3 modal correction
 Both landing CTAs open native dialogs with visible dimmed landing, responsive bounded size, and keyboard dismissal. Guest school/grade controls are temporarily moved into one dialog; no school selection is persisted and no navigation is recorded until a grade is selected. Existing in-app school switching remains unchanged.
+
+### Landing simplification
+Removed public standalone child-app link and local-only acquisition disclosure. Keep signup and guest school plan as the two entry choices. QR instructions live in the child product section. Existing local profiles, saved routes, imports, child pairing, and PWA URLs remain supported; browser fixtures exercise retained local routes directly.

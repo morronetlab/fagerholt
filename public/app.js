@@ -938,18 +938,10 @@ function boot(){
   $('nav-plan').addEventListener('click',()=>navigateTo('plan'));
   $('family-toggle').addEventListener('click',()=>navigateTo(familyUI.isActive()?'plan':'family'));
   $('landing-create-family').addEventListener('click',()=>accountUI.open({onboarding:true}));
-  $('landing-other-options').addEventListener('click',()=>{
-    const expanded=$('welcome-view').classList.toggle('show-welcome-options');
-    $('landing-other-options').setAttribute('aria-expanded',String(expanded));
-  });
   $('landing-open-plan').addEventListener('click',openGuestPicker);
   $('guest-plan-close').addEventListener('click',()=>closeGuestPicker());
   $('guest-plan-dialog').addEventListener('cancel',e=>{e.preventDefault();closeGuestPicker();});
   $('guest-plan-dialog').addEventListener('close',()=>{if(guestPicker&&!$('guest-plan-dialog').open)closeGuestPicker();});
-  $('landing-local-family').addEventListener('click',()=>{
-    navigateTo('family');
-    $('family-add').click();
-  });
   $('school-back').addEventListener('click',()=>guestPicker?closeGuestPicker():navigateTo('welcome'));
   $('grade-back').addEventListener('click',()=>{if(guestPicker)guestSchoolBack();else{clearSchool();$('school-search').focus();}});
   initHomeworkHelper();

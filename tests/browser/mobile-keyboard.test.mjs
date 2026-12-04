@@ -1,3 +1,4 @@
+import {openLegacyFamily} from './legacy-family-fixture.mjs';
 /** Simulates keyboard resize events; real iOS/Android device verification remains necessary. */
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -74,11 +75,7 @@ test('Account modal shrinks to visible viewport; focused field remains reachable
 });
 test('Activity modal stays inside virtual mobile keyboard viewport with its Save action',async t=>{
  const {page,errors}=await openPage(t,390);
- await page.locator('#landing-other-options').click();
- await page.locator('#landing-local-family').click();
- await page.locator('#family-view').waitFor({state:'visible'});
- await page.locator('#family-cancel').click();
- await page.waitForFunction(()=>!document.querySelector('#family-child-dialog').open);
+ await openLegacyFamily(page);
  await page.locator('[data-family-mobile-tab="activities"]').click();
  await page.locator('#family-activity-add').click();
  const dialog=page.locator('#family-activity-dialog');
