@@ -212,6 +212,7 @@ test('cache miss starts one signed job and provides rule-based fallback',async()
 test('background function verifies PDF hash and saves AI JSON once',async()=>{
  const store=memoryStore();
  const handler=createAIBackgroundHandler({env,storeFactory:async()=>store,
+  review:async()=>({verdict:'pass',pagesChecked:[1],issues:[]}),
   parsePages:async()=>[{items:[{text:quote}]}],
   interpret:async()=>normalizeAIPlan(aiRaw,meta),
   fetchImpl:async()=>webResponse('%PDF-1.7 test content',pdf)});
@@ -226,6 +227,7 @@ test('Background keeps an independent PDF for AI when PDF.js detaches its input 
  const store=memoryStore();
  let aiReceivedValidPdf=false;
  const handler=createAIBackgroundHandler({env,storeFactory:async()=>store,
+  review:async()=>({verdict:'pass',pagesChecked:[1],issues:[]}),
   parsePages:async received=>{
    // Mirror PDF.js transferring its data into a worker, which detaches `received`.
    const transferred=structuredClone(received.buffer,{transfer:[received.buffer]});

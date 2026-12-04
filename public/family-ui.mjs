@@ -787,7 +787,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const school=siteConfig.schools[p.school],stored=plans.get(p.id);
   const plan=stored?.year===now.year&&stored?.week===now.week?stored:null;
   const availability=planAvailability({plan,error:errors.get(p.id),loading:loading.has(p.id)});
-  const aiLabel=plan?.aiStatus==='ready'?'✓ AI-tolket PDF · lagret':
+  const aiLabel=plan?.qualityReview?.status==='partial'?'⚠ Kvalitetskontroll: sjekk original-PDF':plan?.qualityReview?.status==='approved'?'✓ AI-kvalitetskontroll godkjent':plan?.aiStatus==='ready'?'AI-tolket PDF · lagret':
    plan?.aiStatus==='processing'?'✦ AI tolker PDF automatisk …':
    plan?.aiStatus==='failed'?'⚠ AI-tolkingen feilet':
    plan?.aiStatus==='disabled'||plan?.aiStatus==='unavailable'?'Regelbasert PDF-lesing':null;
@@ -827,7 +827,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const nextHomeworkText=nextHomework?
    (nextHomework.subject?nextHomework.subject+': ':'')+(nextHomework.text||nextHomework.label||''):
    s.ready?(s.total?'Alle lekser fullført':'Ingen lekser registrert'):'';
-  const warning=plan?.aiStatus==='failed'||plan?.aiStatus==='processing';
+  const warning=plan?.aiStatus==='failed'||plan?.aiStatus==='processing'||plan?.qualityReview?.status==='partial';
   const source=typeof plan?.pdf==='string'&&/^https:\/\//i.test(plan.pdf)?
    '<a class="sk-action sk-action--link" target="_blank" rel="noopener noreferrer" href="'+escape(plan.pdf)+'">Åpne original-PDF ↗</a>':'';
   return '<article class="family-child nordic-child-card'+(mobileMoreOpen.has(p.id)?' mobile-more-open':'')+'" data-child-id="'+escape(p.id)+'">'+

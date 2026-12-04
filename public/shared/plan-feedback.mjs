@@ -49,6 +49,7 @@ export function planFeedback({school=null,grade=null,plan=null,error=null,loadin
     description:'Åpne skolens originaldokument for å se dagsprogram, lekser og utstyr. Vi viser ikke en tom ukeplan som om den var komplett.',
     showSchool:true,showGrade:Boolean(plan.pdf),showRetry:true,hideContent:true
   };
+  if(plan?.qualityReview?.status==='partial')return {kind:'partial',eyebrow:'KVALITETSKONTROLL – AVVIK',title:'Ukeplanen er ikke fullt verifisert',description:'Vi fant avvik eller kunne ikke fullføre kontrollen. Kontroller original-PDF-en før du bruker lekser, pakkeliste og dagsprogram.',showSchool:false,showGrade:Boolean(plan.pdf),showRetry:false,hideContent:false};
   if(plan?.status==='partial')return {
     kind:'partial',eyebrow:'DELVIS TOLKET',
     title:'Vi fant bare deler av ukeplanen',
