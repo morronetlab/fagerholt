@@ -74,7 +74,7 @@ async function chooseSchoolGrade(page,grade){
 test('New landing presents a family-first choice and keeps guest access visible',async t=>{
  const {page,errors}=await openPage(t,{width:390,height:844});
  await page.locator('#welcome-view').waitFor({state:'visible'});
- assert.match(await page.locator('#welcome-title').innerText(),/Skole, lekser og fritid/);
+ assert.match(await page.locator('#welcome-title').innerText(),/Små og store/);
  assert.equal(await page.locator('.welcome-choice').count(),2);
  assert.equal(await page.locator('a[href="/barn/"]').isVisible(),true,
   'Child access stays a low-priority explanation and link');
@@ -1735,7 +1735,7 @@ test('2.1 parent email OTP, create family and cloud-mode dashboard work with moc
  await page.waitForTimeout(400);
  assert.equal(await page.locator('#account-verify-email').innerText(),'parent@example.no');
  assert.match(await page.locator('[data-account-screen="verify"]').innerText(),/søppelpost/i);
- assert.equal(await page.locator('[data-onboard-step="1"]').getAttribute('aria-current'),'step');
+ assert.equal(await page.locator('[data-onboard-step="2"]').getAttribute('aria-current'),'step');
  assert.match(await page.locator('#account-message').textContent(),/sjekk e-posten/i,
    'OTP response missing. Account mode: '+await page.locator('#account-panel').innerText());
  assert.equal(await page.locator('#account-resend-code').isVisible(),true);
@@ -1758,13 +1758,6 @@ test('2.1 parent email OTP, create family and cloud-mode dashboard work with moc
  await page.locator('#account-code').fill('876543');
  assert.equal(await page.locator('#account-code-error').isVisible(),false);
  await page.locator('#account-verify').click();
- await page.locator('#account-family-name').waitFor({state:'visible'});
- assert.equal(await page.locator('[data-onboard-step="2"]').getAttribute('aria-current'),'step');
- assert.equal(await page.locator('#account-family-picker-row').isVisible(),false);
- assert.equal(await page.locator('#account-open-family').isVisible(),false);
- assert.equal(await page.locator('#account-family-name').isVisible(),true);
- await page.locator('#account-family-name').fill('Min familie');
- await page.locator('#account-create').click();
  await page.locator('[data-account-screen="children"]').waitFor({state:'visible'});
  assert.equal(await page.locator('[data-onboard-step="3"]').getAttribute('aria-current'),'step');
  assert.equal(await page.locator('#onboard-children-list .onboard-child-item').count(),0);

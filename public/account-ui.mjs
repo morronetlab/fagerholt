@@ -37,8 +37,9 @@ export function initAccountUI({familyUI,onGoFamily=()=>familyUI.enter(),onCloudR
    section.hidden=section.dataset.accountScreen!==id;
   // E-post er innlogging for både nye og eksisterende foresatte. Vis
   // først onboarding-steg når vi vet at familien faktisk må settes opp.
-  const step=(id==='login'||id==='verify')&&onboardingIntent?1:
-   id==='signed'&&!familyId?2:id==='children'?3:id==='completed'?4:0;
+  const step=id==='login'&&onboardingIntent?1:id==='verify'&&onboardingIntent?2:
+   id==='signed'&&!familyId&&!invitation?2:id==='children'?3:id==='completed'?4:0;
+  $('account-panel').classList.toggle('nordic-onboarding',Boolean(step));
   $('account-steps').hidden=!step;
   for(const el of $('account-steps').querySelectorAll('[data-onboard-step]')){
    el.classList.toggle('current',Number(el.dataset.onboardStep)===step);
@@ -264,6 +265,11 @@ export function initAccountUI({familyUI,onGoFamily=()=>familyUI.enter(),onCloudR
    await client.verifyCode(requestedEmail,$('account-code').value);
    await syncFamilies();
    if(invitation)status('Du har fått en familieinvitasjon. Trykk «Godta familieinvitasjonen» for å bli med.');
+   else if(!familyId&&onboardingIntent){
+    // Only explicit signup intent after verified OTP and a fresh family lookup.
+    try{const id=await client.createFamily('Min familie');await syncFamilies(id,{screen:'children'});status('Legg til det første barnet, eller fortsett uten barn.');$('onboard-child-name').focus({preventScroll:true});}
+    catch(error){show('signed');status('Kunne ikke opprette familien automatisk. Prøv igjen: '+error.message,true);}
+   }
    else if(familyId&&!children.length){show('children');status('Du er logget inn. Legg til barnet ditt.');}
    else status('Du er logget inn.');
   }catch(error){
