@@ -940,6 +940,10 @@ function boot(){
   $('landing-create-family').addEventListener('click',()=>accountUI.open({onboarding:true}));
   $('landing-open-plan').addEventListener('click',openGuestPicker);
   $('guest-plan-close').addEventListener('click',()=>closeGuestPicker());
+  // Search inputs may consume Escape to clear their value before native dialog cancel.
+  $('guest-plan-dialog').addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!e.isComposing&&guestPicker){e.preventDefault();e.stopPropagation();closeGuestPicker();}
+  },true);
   $('guest-plan-dialog').addEventListener('cancel',e=>{e.preventDefault();closeGuestPicker();});
   $('guest-plan-dialog').addEventListener('close',()=>{if(guestPicker&&!$('guest-plan-dialog').open)closeGuestPicker();});
   $('school-back').addEventListener('click',()=>guestPicker?closeGuestPicker():navigateTo('welcome'));
