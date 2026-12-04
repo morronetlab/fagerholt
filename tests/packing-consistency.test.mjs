@@ -147,7 +147,7 @@ test('P7.1 repairs screenshot duplicate in v2 cache and retains original checked
  const key=item=>packingFingerprint({school:'fagerholt',grade:'3',year:2026,week:49,day:'Mandag',item});
  assert.equal(needsCachedEvidenceRefresh(p),true);
  const next=refreshCachedEvidence(p,source).plan;
- assert.equal(next.packingConsistencyVersion,3);
+ assert.equal(next.packingConsistencyVersion,PACKING_CONSISTENCY_VERSION);
  assert.equal(next.days.Mandag.bring.length,1);
  assert.equal(next.days.Mandag.bring[0].label,existing.label);
  assert.match(next.days.Mandag.bring[0].note,/valgfritt/iu);
