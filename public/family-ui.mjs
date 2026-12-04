@@ -780,7 +780,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    '<summary class="sk-action sk-action--disclosure" aria-label="Barneapp for '+escape(p.name)+'">Barneapp</summary>'+
    '<div class="nordic-child-app-options">'+
    '<button type="button" class="family-demo-trigger sk-action sk-action--modal" data-family-demo="'+escape(p.id)+'" aria-label="Forhåndsvis barneappen til '+escape(p.name)+'">Forhåndsvis barneappen</button>'+
-   '<button type="button" class="'+(info.complete?'family-child-invite':'family-child-qr')+' sk-action sk-action--modal" data-family-pair="'+escape(p.id)+'" aria-label="'+escape((info.complete?'Administrer tilkoblinger':info.action||'Vis QR-kode')+' for '+p.name)+'">'+escape(info.complete?'Administrer tilkoblinger':info.action||'Vis QR-kode')+'</button>'+
+   (info.complete||info.action?'<button type="button" class="'+(info.complete?'family-child-invite':'family-child-qr')+' sk-action sk-action--modal" data-family-pair="'+escape(p.id)+'" aria-label="'+escape((info.complete?'Administrer tilkoblinger':info.action)+' for '+p.name)+'">'+escape(info.complete?'Administrer tilkoblinger':info.action)+'</button>':'<p class="family-muted" role="status">Sjekker tilkobling …</p>')+
    '<button type="button" class="family-child-help sk-action sk-action--link" data-family-help="'+escape(p.id)+'">Hjelp med barneappen</button></div></details>';
  }
  function childCard(p,s,now){

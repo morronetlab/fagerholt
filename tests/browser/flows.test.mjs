@@ -913,8 +913,9 @@ test('Friday after school shows only next-week PDF status for each child, never 
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#family-cards .family-not-ready:visible').first().waitFor({state:'visible'});
  assert.match(await page.locator('#family-week').innerText(),new RegExp('Uke '+shown.week));
- assert.equal(await page.locator('.family-child-week').count(),2);
- assert.match(await page.locator('.family-child-week').first().innerText(),new RegExp('UKE '+shown.week));
+ assert.equal(await page.locator('.family-child-week').count(),0,'Week is shown once in the family section, not repeated per card');
+ assert.match(await page.locator('#family-children-context').innerText(),new RegExp('2 barn · Uke '+shown.week+' · neste uke'));
+ assert.equal(await page.locator('#family-cards .family-child').count(),2);
  assert.match(await page.locator('#family-cards').innerText(),/Ukeplan ikke funnet på trinnsiden/);
  assert.equal(await page.locator('#family-cards .family-child-progress:visible').count(),0);
  assert.equal(await page.locator('.family-focus-tabs').isVisible(),false);

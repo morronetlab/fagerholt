@@ -60,7 +60,7 @@ for(const width of [390,1280]){
  test('Guardian switches siblings without leaving plan, losing day or mixing progress at '+width+'px',async t=>{
   const {page,errors,requests}=await open(t,width);
   const a=page.locator('#family-cards .family-child').first();
-  await a.locator(width<700?'[data-family-compact-open]':'[data-family-open]').click();
+  await a.locator('[data-family-open]').click();
   await page.locator('#homework-list').getByText('Les for A').waitFor();
   await page.locator('#guardian-plan-toolbar').waitFor({state:'visible'});
   const buttons=page.locator('#guardian-plan-profiles button');
@@ -115,7 +115,7 @@ for(const width of [390,1280]){
    }
   }));
   const first=page.locator('#family-cards .family-child').first();
-  await first.locator(width<700?'[data-family-compact-open]':'[data-family-open]').click();
+  await first.locator('[data-family-open]').click();
   const card=page.locator('#plan-school-weather .school-weather-open');
   await card.waitFor({state:'visible'});
   await page.waitForFunction(()=>document.querySelector('#plan-school-weather .school-weather-temperature')?.textContent==='6 °C');
