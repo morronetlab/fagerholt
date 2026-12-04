@@ -220,6 +220,8 @@ test('background function verifies PDF hash and saves AI JSON once',async()=>{
  const response=await handler(new Request('https://preview.example/.netlify/functions/ai-plan-background',{method:'POST',headers,body:data}));
  assert.equal(response.status,204);
  assert.equal((await store.get(key)).parser,'ai');
+ assert.equal((await store.get(key)).qualityReview.version,3);
+ assert.ok(['approved','partial'].includes((await store.get(key)).qualityReview.status));
  assert.equal((await store.get('locks/'+key)),null);
 });
 
