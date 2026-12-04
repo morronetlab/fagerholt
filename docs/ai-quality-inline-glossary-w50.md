@@ -1,0 +1,3 @@
+# Fagerholt 3 – week 50 glossary regression
+
+Original PDF page 2 was inspected visually: five explicit bilingual pairs in English homework, with missing opening parenthesis. Regression fixture preserves the relevant source text with synthetic coordinates. General parser accepts optional delimiters, not hard-coded words or dates. Explicit homework-section recovery covers AI omission with group guards. Increment inline evidence version to repair existing AI cache on canonical plan read without a new model call or schema-wide invalidation. No changes to progress, family data or database. Actual production API and original PDF pipeline require verification before release.
