@@ -529,9 +529,9 @@ test('Mobile local family keeps guest navigation and shares persistent header ac
  assert.equal(await page.locator('#home-link').getAttribute('aria-label'),'Gå til toppen av Min familie');
  for(const tab of ['overview','calendar','activities']){
   await page.locator('[data-family-mobile-tab="'+tab+'"]').click();
-  assert.equal(await page.locator('.family-mobile-overview-heading').isVisible(),true);
-  assert.equal(await page.locator('.family-overview-top').isVisible(),false,
-   'All family tabs must share the same compact header');
+  assert.equal(await page.locator('.family-mobile-overview-heading').isVisible(),false);
+  assert.equal(await page.locator('.family-overview-top').isVisible(),tab==='overview',
+   'Only overview displays the combined hero');
   assert.equal(await page.locator('#family-mobile-nav').isVisible(),true);
  }
  // Scroll a long family view: both brand and tabs should remain in view.
@@ -547,8 +547,7 @@ test('Mobile local family keeps guest navigation and shares persistent header ac
  });
  assert.ok(geometry.scroll>300,'Test must scroll far enough to check sticky behavior');
  assert.ok(Math.abs(geometry.headerTop)<3,'Skoleuka logo and account header must stay visible');
- assert.ok(geometry.tabsTop>=geometry.headerBottom-3 &&
-  geometry.tabsTop<=geometry.headerBottom+15,'Family tabs must not overlap the branded header');
+ assert.ok(geometry.tabsTop>=geometry.headerTop && geometry.tabsTop<geometry.headerBottom,'Family tabs stay within sticky branded header');
  await page.locator('#home-link').click();
  assert.equal(await page.locator('#family-view').isVisible(),true,
   'Clicking the brand inside a family must not open the public onboarding page');
@@ -566,7 +565,7 @@ test('Desktop family navigation and overview header remain unchanged',async t=>{
  assert.equal(await page.locator('.primary-nav').isVisible(),true);
  assert.equal(await page.locator('.family-overview-top').isVisible(),true);
  assert.equal(await page.locator('#header-family-week').isVisible(),false);
- assert.notEqual(await page.locator('.topbar').evaluate(x=>getComputedStyle(x).position),'sticky');
+ assert.equal(await page.locator('.topbar').evaluate(x=>getComputedStyle(x).position),'sticky');
  assert.deepEqual(errors,[]);
 });
 test('Mobile family layout uses one week label and keeps child actions aligned at 320px',async t=>{
@@ -574,7 +573,7 @@ test('Mobile family layout uses one week label and keeps child actions aligned a
  await enterFamily(page);
  await addFamilyChild(page,'Barn A');
  assert.equal(await page.locator('#header-family-week').isVisible(),false);
- assert.equal(await page.locator('#family-mobile-week').isVisible(),true);
+ assert.equal(await page.locator('#family-mobile-week').isVisible(),false);
  assert.equal(await page.locator('#family-mobile-week').innerText(),'Uke 44');
  const layout=await page.evaluate(()=>{
   const box=selector=>document.querySelector(selector).getBoundingClientRect();
@@ -593,10 +592,10 @@ test('Mobile family layout uses one week label and keeps child actions aligned a
  assert.ok(layout.settingsRight<=layout.shellRight+2,'Buttons must fit inside the card');
  assert.ok(layout.headerHeight<65,'Child toolbar must not become a stacked block');
  await page.locator('[data-family-mobile-tab="calendar"]').click();
- assert.equal(await page.locator('#family-mobile-week').isVisible(),true);
+ assert.equal(await page.locator('#family-mobile-week').isVisible(),false);
  assert.equal(await page.locator('#header-family-week').isVisible(),false);
  await page.locator('[data-family-mobile-tab="activities"]').click();
- assert.equal(await page.locator('#family-mobile-week').isVisible(),true);
+ assert.equal(await page.locator('#family-mobile-week').isVisible(),false);
  assert.equal(await page.locator('#header-family-week').isVisible(),false);
  assert.deepEqual(errors,[]);
 });
@@ -646,8 +645,8 @@ test('Mobile family overview shows two compact tappable children, hides administ
  await enterFamily(page);
  await addFamilyChild(page,'Barn A');
  await addFamilyChild(page,'Barn B');
- assert.equal(await page.locator('.family-overview-top').isVisible(),false);
- assert.equal(await page.locator('.family-mobile-overview-heading').isVisible(),true);
+ assert.equal(await page.locator('.family-overview-top').isVisible(),true);
+ assert.equal(await page.locator('.family-mobile-overview-heading').isVisible(),false);
  assert.equal(await page.locator('#family-cards .family-child-compact:visible').count(),2);
  assert.equal(await page.locator('#family-cards .family-child-heading:visible').count(),0);
  assert.equal(await page.locator('#family-cards .family-child-extra:visible').count(),0);
@@ -1560,7 +1559,7 @@ test('Returning guardian sees a neutral startup shell, never a temporary empty f
   await page.locator('#family-cards .family-child').nth(1).waitFor();
   assert.equal(await page.locator('#startup-loading').isVisible(),false);
   assert.equal(await page.locator('#family-cards .family-child').count(),2);
-  assert.equal(await page.locator('#account-button').innerText(),'Min konto');
+  assert.equal(await page.locator('#account-button').getAttribute('aria-label'),'Min konto');
   assert.match(await page.locator('#family-cards').innerText(),/Første barn/);
   assert.match(await page.locator('#family-cards').innerText(),/Andre barn/);
   assert.equal(await page.locator('.primary-nav').isVisible(),false,
@@ -2353,4 +2352,32 @@ test('Landing guest selection stays in one modal and cancellation leaves the lan
  assert.equal(await page.locator('#welcome-view').isVisible(),true);
  assert.equal(await start.evaluate(el=>el===document.activeElement),true);
  assert.deepEqual(errors,[]);
+});
+
+
+test('D5 dashboard uses one sticky tab bar and combines progress and weather without changing routes',async t=>{
+ for(const width of [320,390,768,1280]){
+  const {page,errors}=await openPage(t,{width,height:850});
+  await enterFamily(page);
+  await page.locator('[data-family-mobile-tab="overview"]').click();
+  await addFamilyChild(page,'Barn');
+  const hero=page.locator('.nordic-family-hero'),nav=page.locator('#family-mobile-nav');
+  assert.equal(await hero.isVisible(),true);
+  assert.equal(await nav.evaluate(el=>el.closest('.topbar')!==null),true);
+  assert.equal(await hero.locator('#family-homework-open').isVisible(),true);
+  assert.equal(await hero.locator('#family-school-weather').count(),1);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  await page.locator('[data-family-mobile-tab="calendar"]').click();
+  assert.equal(await hero.isVisible(),false);
+  assert.equal(await nav.isVisible(),true);
+  await page.locator('[data-family-mobile-tab="activities"]').click();
+  assert.equal(await hero.isVisible(),false);
+  await page.locator('[data-family-mobile-tab="overview"]').click();
+  assert.equal(await hero.isVisible(),true);
+  await page.locator('#family-homework-open').click();
+  assert.equal(await page.locator('#family-homework-dialog').evaluate(el=>el.open),true);
+  await page.keyboard.press('Escape');
+  assert.deepEqual(errors,[]);
+  await page.close();
+ }
 });

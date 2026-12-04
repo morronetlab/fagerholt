@@ -367,3 +367,75 @@ dialog.guest-plan-dialog::backdrop{background:rgba(24,42,34,.55);backdrop-filter
 
 /* X is the only dismissal action on step one; retain the in-app back link outside this modal. */
 #guest-plan-dialog #school-back{display:none}
+
+/* D5.1–D5.4 — Nordic Play guardian dashboard. Do not affect public, plan or child PWA routes. */
+.account-profile-icon{display:none}
+body.family-dashboard-active{font-family:"DM Sans",system-ui,sans-serif;background:#F7F6F0;color:#24332F;--brand:#205849;--ink:#24332F}
+body.family-dashboard-active .topbar{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(44px,1fr);grid-template-areas:"logo tabs account";align-items:center;gap:14px;min-height:72px;height:auto;padding:10px 0;margin-bottom:14px;background:#F7F6F0;border-bottom:1px solid #DFE2D8;box-sizing:border-box}
+body.family-dashboard-active .topbar>.logo{grid-area:logo;min-width:0;justify-self:start}
+body.family-dashboard-active .topbar>.header-actions{grid-area:account;justify-self:end;display:flex;align-items:center;gap:8px;min-width:0}
+body.family-dashboard-active .topbar>#family-mobile-nav:not([hidden]){grid-area:tabs;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:520px;margin:0;justify-self:center;position:static;gap:4px;padding:4px;background:#E9EDE6;border:1px solid #DFE2D8;border-radius:13px}
+body.family-dashboard-active .topbar>#family-mobile-nav button{display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 7px;min-height:44px;min-width:0;border:0;border-radius:9px;background:transparent;color:#56655E;font-size:14px;font-weight:650;box-shadow:none;white-space:nowrap}
+body.family-dashboard-active .topbar>#family-mobile-nav button[aria-pressed=true]{background:#FFFFFF;color:#205849;box-shadow:0 1px 4px #24332f12;font-weight:750}
+body.family-dashboard-active .topbar>#family-mobile-nav .family-nav-icon{width:19px;height:19px;flex:0 0 auto}
+body.family-dashboard-active .topbar #header-family-week{display:none!important}
+body.family-cloud-active .topbar #account-button{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;background:#fff;border:1px solid #D5DDD2;color:#205849;box-shadow:none}
+body.family-cloud-active .topbar .account-profile-icon{display:block;width:23px;height:23px}
+body.family-cloud-active .topbar #account-button-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:701px){body.family-dashboard-active:not(.family-cloud-active) .topbar{grid-template-areas:"logo tabs account" "legacy legacy legacy"}body.family-dashboard-active:not(.family-cloud-active) .topbar>.primary-nav{grid-area:legacy;justify-self:center}}
+body.family-dashboard-active #family-view{scroll-margin-top:90px;font-family:"DM Sans",system-ui,sans-serif;color:#24332F}
+body.family-dashboard-active #family-view .family-overview-top.nordic-family-hero{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:14px;padding:16px;margin:0 0 16px;background:#fff;border:1px solid #DFE2D8;border-radius:20px;box-shadow:none;min-height:0}
+body.family-dashboard-active #family-view .nordic-family-intro{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:6px 4px}
+body.family-dashboard-active #family-view .nordic-family-intro .family-eyebrow{display:block;font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:#56655E;margin:0 0 7px}
+body.family-dashboard-active #family-view .nordic-family-intro h1{font-size:clamp(23px,2.5vw,34px);line-height:1.13;letter-spacing:-.035em;color:#24332F;font-weight:760;margin:0}
+body.family-dashboard-active #family-view .nordic-family-intro .family-overview-subtitle{display:block;color:#56655E;font-size:14px;margin:7px 0 0}
+body.family-dashboard-active #family-view .nordic-family-hero .family-mobile-overview-heading{display:none!important}
+body.family-dashboard-active #family-view .nordic-family-hero #family-homework-open{display:flex;flex-direction:column;justify-content:center;align-items:stretch;text-align:left;gap:5px;padding:12px 14px;width:100%!important;min-width:0!important;max-width:none;min-height:0;background:#F3F6F0;border:1px solid #DFE2D8;border-radius:14px;color:#24332F;box-shadow:none}
+body.family-dashboard-active #family-view #family-homework-open .nordic-homework-label{font-size:12px;font-weight:650;color:#56655E}
+body.family-dashboard-active #family-view #family-homework-open :is(#family-week,#family-count){display:none}
+body.family-dashboard-active #family-view #family-week-progress{font-size:clamp(17px,1.75vw,23px);line-height:1.25;font-weight:750;color:#24332F;overflow-wrap:anywhere}
+body.family-dashboard-active #family-view #family-homework-open[data-complete=true] #family-week-progress{color:#205849}
+body.family-dashboard-active #family-view #family-homework-open .family-homework-meter{display:block;width:100%;height:6px;background:#DDE5DA;border-radius:8px;overflow:hidden;margin:3px 0}
+body.family-dashboard-active #family-view #family-homework-meter-fill{background:#205849}
+body.family-dashboard-active #family-view #family-homework-open .family-homework-trigger-hint{display:block;font-size:12px;font-weight:650;color:#205849}
+body.family-dashboard-active #family-view #family-school-weather:not([hidden]){display:block!important;min-width:0;margin:0;align-self:stretch}
+body.family-dashboard-active #family-view #family-school-weather .school-weather-card{height:100%;background:#EDF2F8;border:1px solid #DEE5EF;border-radius:14px;box-shadow:none}
+body.family-dashboard-active #family-view #family-school-weather .school-weather-open{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"label label label" "icon temp arrow" "desc desc desc";align-content:center;gap:5px 8px;height:100%;min-height:0;padding:12px 14px;background:transparent;color:#24332F;text-align:left}
+body.family-dashboard-active #family-view #family-school-weather .school-weather-copy{display:contents}
+body.family-dashboard-active #family-view #family-school-weather .school-weather-copy strong{grid-area:label;font-size:12px;font-weight:650;color:#56655E}
+body.family-dashboard-active #family-view #family-school-weather .school-weather-subtitle{grid-area:desc;font-size:11px;color:#56655E;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+body.family-dashboard-active #family-view #family-school-weather .school-weather-icon{grid-area:icon;font-size:26px;line-height:1.2}
+body.family-dashboard-active #family-view #family-school-weather .school-weather-temperature{grid-area:temp;color:#24332F;font-size:24px;font-weight:750;line-height:1.2}
+body.family-dashboard-active #family-view #family-school-weather .school-weather-arrow{grid-area:arrow;font-size:20px;color:#56655E}
+body.family-dashboard-active #family-view .nordic-family-hero:has(#family-school-weather[hidden]){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+body.family-dashboard-active #family-view[data-family-mobile-view]:not([data-family-mobile-view=overview]) .nordic-family-hero{display:none!important}
+body.family-dashboard-active #family-view .family-overview-meta{display:flex!important;gap:6px;flex-wrap:wrap;font-size:12px;margin:0 0 12px!important;color:#56655E}
+body.family-dashboard-active #family-view .family-overview-meta:has(#family-sync-status[data-sync-state=ok]){display:none!important}
+body.family-dashboard-active #family-view .family-overview-meta:has(#family-sync-status[data-sync-state=error]){background:#FBE8E2;color:#8C3628;border-radius:10px;padding:8px 12px}
+body.family-dashboard-active #family-view .family-overview-meta:has(#family-sync-status[data-sync-state=loading]) #family-storage-label{display:none}
+body.family-dashboard-active #family-view :is(.family-tomorrow,#family-tomorrow-brief,#family-assistant,.family-child,.family-agenda,#family-activity-section){background:#fff;border-color:#DFE2D8;box-shadow:none}
+body.family-dashboard-active #family-view :is(.family-important-heading h2,#family-tomorrow-brief h2,.family-toolbar h2,.family-activity-head h2,.family-agenda h2){color:#24332F;font-weight:750;letter-spacing:-.025em}
+body.family-dashboard-active #family-view .family-eyebrow{color:#56655E;font-weight:650}
+body.family-dashboard-active #family-view .family-agenda-item.kind-homework{background:#F1ECF7;border-left-color:#9078B3}
+body.family-dashboard-active #family-view .family-agenda-item.kind-school{background:#EDF2F8;border-left-color:#7294B7}
+body.family-dashboard-active #family-view .family-agenda-item.kind-family{background:#F9EDE5;border-left-color:#C98B6C}
+body.family-dashboard-active #family-view :is(.family-add-button,.family-light-button){font-weight:650}
+@media(max-width:900px){body.family-dashboard-active .topbar{gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto}body.family-dashboard-active .topbar>#family-mobile-nav button{font-size:12px;gap:5px;padding:8px 4px}}
+@media(max-width:700px){
+ body.family-dashboard-active .topbar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"logo account" "tabs tabs";gap:7px;padding:7px 0 9px;margin-bottom:10px;min-height:0;height:auto}
+ body.family-dashboard-active .topbar>#family-mobile-nav:not([hidden]){max-width:none;gap:3px;padding:3px}
+ body.family-dashboard-active .topbar>#family-mobile-nav button{min-height:44px;font-size:12px;gap:5px}
+ body.family-dashboard-active #family-view{scroll-margin-top:122px}
+ body.family-dashboard-active #family-view .family-overview-top.nordic-family-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px;margin:0 0 12px;border-radius:17px}
+ body.family-dashboard-active #family-view .nordic-family-hero:has(#family-school-weather[hidden]){grid-template-columns:1fr}
+ body.family-dashboard-active #family-view .nordic-family-intro{grid-column:1/-1;padding:0 1px 4px}
+ body.family-dashboard-active #family-view .nordic-family-intro h1{font-size:22px}
+ body.family-dashboard-active #family-view .nordic-family-intro .family-overview-subtitle{font-size:12px;margin:4px 0 0}
+ body.family-dashboard-active #family-view .nordic-family-intro .family-eyebrow{font-size:11px;margin:0 0 4px}
+ body.family-dashboard-active #family-view #family-homework-open,body.family-dashboard-active #family-view #family-school-weather .school-weather-open{padding:10px;gap:4px}
+ body.family-dashboard-active #family-view #family-week-progress{font-size:16px}
+ body.family-dashboard-active #family-view #family-school-weather .school-weather-temperature{font-size:21px}
+ body.family-dashboard-active #family-view #family-school-weather .school-weather-icon{font-size:23px}
+ body.family-dashboard-active #family-view #family-school-weather .school-weather-subtitle{font-size:10px}
+}
+@media(max-width:350px){body.family-dashboard-active .topbar>#family-mobile-nav button{font-size:11px;gap:3px}body.family-dashboard-active .topbar>#family-mobile-nav .family-nav-icon{width:16px;height:16px}body.family-dashboard-active #family-view #family-week-progress{font-size:14px}}

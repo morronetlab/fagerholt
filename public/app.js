@@ -218,6 +218,7 @@ function renderShell(){
   primaryNav.hidden=welcome;
   primaryNav.inert=welcome;
   $('header-family-week').hidden=!inFamily;
+  $('family-mobile-nav').hidden=!inFamily;
   $('home-link').setAttribute('aria-label',inFamily?'Gå til toppen av Min familie':
    hasCloudFamily||guardianProfile?'Gå til Min familie':'Gå til forsiden');
   $('welcome-view').hidden=!welcome;
