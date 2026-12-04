@@ -1261,7 +1261,7 @@ test('B2.8 compact home, whole-week homework, exact progress and viewport-fixed 
   await page.setViewportSize({width,height});
   const size=await gear.boundingBox();assert.ok(size.width>=44&&size.width<=48&&size.height>=44);
   assert.equal(await slot.evaluate(el=>getComputedStyle(el).display),'contents');
-  assert.equal(await slot.boundingBox(),null,'No overlay container');
+  assert.equal(await slot.evaluate(el=>el.getClientRects().length),0,'No overlay container layout box');
   assert.equal(await launcher.evaluate(el=>getComputedStyle(el).position),'fixed');
   assert.ok(await page.locator('#child-view-learn').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   assert.equal(await launcher.getAttribute('data-launcher-mode'),'welcome');
