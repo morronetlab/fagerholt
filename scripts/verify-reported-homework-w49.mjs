@@ -50,6 +50,14 @@ try{
  const cached={...p,parser:'ai',schoolId:'fagerholt',inlineVocabularyVersion:1,vocabulary:[]};
  const repaired=refreshCachedEvidence(cached,pages).plan;
  assert.deepEqual(quizItems(repaired.vocabulary).map(x=>[x.word,x.translation]),expected);
- console.log(JSON.stringify({school:'fagerholt',grade:'3',week:50,sourcePairs:items.length,quizRounds:10,cacheRepair:true}));
+ const gear=(d,re)=>p.days[d].bring.filter(x=>re.test(x.label));
+ assert.equal(p.everyday.filter(x=>/pennal/i.test(x.label)).length,1);
+ assert.equal(gear('Onsdag',/nisselue/i).length,1);
+ assert.ok(gear('Onsdag',/nisselue/i)[0].label.includes('valgfritt'));
+ assert.equal(gear('Torsdag',/glass/i).length,1);
+ assert.equal(gear('Torsdag',/pose/i).length,1);
+ assert.equal(gear('Mandag',/varme klær/i).length,1);
+ assert.equal(gear('Tirsdag',/varme klær/i).length,1);
+ console.log(JSON.stringify({school:'fagerholt',grade:'3',week:50,sourcePairs:items.length,quizRounds:10,cacheRepair:true,packingVerified:true}));
 }catch(e){console.error('Fagerholt W50:',e.message);failed=true;}
 if(failed)throw Error('Original PDF acceptance failed');
