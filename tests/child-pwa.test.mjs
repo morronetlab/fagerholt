@@ -51,5 +51,7 @@ test('Saved family plan hides school and grade switches while guest selection st
  assert.match(html,/inviterer barnet med QR-kode fra Min familie/);
  const welcome=html.slice(html.indexOf('<section id="welcome-view"'),html.indexOf('<section id="family-view"'));
  assert.doesNotMatch(welcome,/href="\/barn\/"/);
- assert.match(app,/familyUI\.isCloudProfile/);
+ assert.match(app,/familyUI\?\.isCloudProfile\(profile\.id\)/);
+ assert.match(app,/familyUI\.openChildInvite\(state\.profileId\)/);
+ assert.match(read('public/family-ui.mjs'),/openChildInvite:id=>\{const p=byId\(id\);if\(cloud&&p\)childPairingUI\.open\(p\);\}/);
 });
