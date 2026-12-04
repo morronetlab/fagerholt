@@ -364,3 +364,6 @@ dialog.guest-plan-dialog::backdrop{background:rgba(24,42,34,.55);backdrop-filter
 #guest-plan-dialog :is(#grade-back,#school-back){background:transparent;color:var(--nordic-forest);border:0;box-shadow:none;margin-bottom:10px}
 #guest-plan-dialog .grades{margin:18px 0;grid-template-columns:repeat(auto-fit,minmax(66px,1fr))}
 @media(max-width:700px){dialog.guest-plan-dialog{width:calc(100% - 24px);max-height:calc(100dvh - 24px);border-radius:18px;padding:18px 20px}.guest-plan-head{top:-18px}.guest-plan-head h2{font-size:22px}#guest-plan-dialog .school-choices{grid-template-columns:1fr;max-height:34dvh}#guest-plan-dialog .gate{padding-top:14px}}
+
+/* X is the only dismissal action on step one; retain the in-app back link outside this modal. */
+#guest-plan-dialog #school-back{display:none}

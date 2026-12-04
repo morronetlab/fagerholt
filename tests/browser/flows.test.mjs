@@ -94,7 +94,8 @@ test('New landing presents a family-first choice and keeps guest access visible'
  assert.equal(await page.locator('#guest-plan-dialog').evaluate(el=>el.matches(':modal')),true);
  assert.equal(await page.locator('.primary-nav').isVisible(),false);
  assert.equal(await page.locator('#welcome-view').isVisible(),true);
- await page.locator('#school-back').click();
+ assert.equal(await page.locator('#school-back').isVisible(),false);
+ await page.locator('#guest-plan-close').click();
  assert.equal(await page.locator('#welcome-view').isVisible(),true);
  assert.deepEqual(errors,[]);
 });
@@ -2327,7 +2328,8 @@ test('Landing actions still open existing login and school flows; global nav ret
  assert.equal(await page.locator('#school-gate').isVisible(),true);
  assert.equal(await page.locator('.primary-nav').isVisible(),false,
   'Public school selector keeps landing navigation hidden');
- await page.locator('#school-back').click();
+ assert.equal(await page.locator('#school-back').isVisible(),false);
+ await page.locator('#guest-plan-close').click();
  assert.equal(await page.locator('#welcome-view').isVisible(),true);
  assert.equal(await page.locator('.primary-nav').isVisible(),false);
  assert.deepEqual(errors,[]);
