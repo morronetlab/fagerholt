@@ -137,7 +137,7 @@
 #child-app #child-floating-avatar-slot #companion-launcher[data-launcher-mode=welcome]{
  display:grid;place-items:center;width:64px;height:64px;min-height:44px;padding:7px;border-radius:20px;gap:0;
 }
-#child-app #child-floating-avatar-slot .companion-welcome-art{display:block;flex:none;width:46px;height:46px;pointer-events:none}
+#child-app #child-floating-avatar-slot #companion-launcher[data-launcher-mode=welcome] .companion-welcome-art{display:block;flex:none;width:46px;height:46px;pointer-events:none}
 #child-app #child-floating-avatar-slot :is(.companion-welcome-copy,.companion-welcome-arrow){display:none}
 #child-app #child-floating-avatar-slot #companion-launcher[data-launcher-mode=welcome]::after{content:'+';position:absolute;right:3px;top:3px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:2px solid #fff;background:#286b53;color:white;font-size:16px;font-weight:850;line-height:1;pointer-events:none}
 #child-app #child-floating-avatar-slot #companion-launcher .companion-launcher-feedback{
