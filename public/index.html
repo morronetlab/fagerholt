@@ -273,16 +273,15 @@
       </section>
       <section class="family-tomorrow family-important" aria-labelledby="family-tomorrow-title">
         <div class="family-important-heading">
-          <div><p class="family-eyebrow">DET SOM KREVER OPPMERKSOMHET</p>
-            <h2 id="family-tomorrow-title">Viktig denne uka</h2>
-            <p class="family-important-subtitle">Fridager, vaksinasjon, endret skoledag og andre viktige beskjeder.</p></div>
-          <span aria-hidden="true" class="family-important-icon">!</span>
+          <div><h2 id="family-tomorrow-title">Viktige beskjeder</h2>
+            <p class="family-important-subtitle">Dette bør familien få med seg</p></div>
+          <span id="family-important-count" class="nordic-notice-count" hidden></span>
         </div>
         <div id="family-important-cards" class="family-important-cards" aria-live="polite"></div>
         <div class="family-important-actions">
           <button type="button" id="family-mobile-important-more" class="family-light-button sk-action sk-action--disclosure" aria-expanded="false" aria-controls="family-important-cards" hidden>Vis 1 til</button>
           <details id="family-practical-details" class="family-disclosure">
-            <summary class="sk-action sk-action--disclosure"><span id="family-practical-label">Skolebeskjeder og utstyr</span><span id="family-next-day" class="family-disclosure-time" hidden></span></summary>
+            <summary class="sk-action sk-action--disclosure"><span id="family-practical-label">Alle beskjeder og praktisk informasjon</span><span id="family-next-day" class="family-disclosure-time" hidden></span></summary>
           <div class="family-disclosure-body">
         <div class="family-practical-toolbar">
           <p class="family-reminders-intro">Praktiske beskjeder og utstyr fra skolen, med kildehenvisninger.</p>
@@ -304,14 +303,11 @@
       </section>
       <section id="family-children" class="family-children" aria-labelledby="family-children-title">
       <div class="family-toolbar">
-        <div><h2 id="family-children-title">Barna mine</h2><p>Hvert barn har sin egen ukeplan og lekseprogresjon.</p></div>
+        <div><h2 id="family-children-title">Barna mine</h2><p id="family-children-context">Ukeoversikt</p></div>
         <div class="family-toolbar-actions">
+          <button id="family-refresh" type="button" class="family-light-button sk-action sk-action--utility" aria-label="Oppdater ukeplaner" title="Oppdater ukeplaner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 4v7h-7"/></svg></button>
           <button class="sk-action sk-action--modal" id="family-mobile-add" type="button" aria-label="Legg til barn">+ Legg til</button>
-          <button class="sk-action sk-action--disclosure" id="family-mobile-admin-toggle" type="button" aria-expanded="false" aria-controls="family-mobile-admin-panel" data-sk-chevron="off">⚙</button>
-          <div id="family-mobile-admin-panel" class="family-mobile-admin-panel">
-            <button id="family-refresh" type="button" class="family-light-button sk-action sk-action--utility">↻ Oppdater</button>
-            <button id="family-add" type="button" class="family-add-button sk-action sk-action--modal">+ Legg til barn</button>
-          </div>
+          <button id="family-add" type="button" class="family-add-button sk-action sk-action--modal">+ Legg til barn</button>
         </div>
       </div>
       <div id="family-overview-child-picker" class="family-overview-child-picker" hidden>

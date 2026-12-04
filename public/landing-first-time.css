@@ -439,3 +439,109 @@ body.family-dashboard-active #family-view :is(.family-add-button,.family-light-b
  body.family-dashboard-active #family-view #family-school-weather .school-weather-subtitle{font-size:10px}
 }
 @media(max-width:350px){body.family-dashboard-active .topbar>#family-mobile-nav button{font-size:11px;gap:3px}body.family-dashboard-active .topbar>#family-mobile-nav .family-nav-icon{width:16px;height:16px}body.family-dashboard-active #family-view #family-week-progress{font-size:14px}}
+
+/* D5.5 — compact briefing, flat notices and one shared child card.
+   Old mobile-only card rules remain available to historical fixtures, but
+   this scoped layout replaces them in the real guardian dashboard. */
+body.family-dashboard-active #family-view #family-tomorrow-brief,
+body.family-dashboard-active #family-view .family-important{padding:18px 20px;margin:0 0 14px;border:1px solid #DFE2D8;border-radius:20px;background:white;box-shadow:none}
+body.family-dashboard-active #family-view #family-tomorrow-brief:not([data-loading=true]){min-height:0}
+body.family-dashboard-active #family-view .family-tomorrow-eyebrow{display:none}
+body.family-dashboard-active #family-view #family-tomorrow-brief-title,
+body.family-dashboard-active #family-view #family-tomorrow-title{font-size:22px;line-height:1.2;color:#24332F;font-weight:750}
+body.family-dashboard-active #family-view #family-tomorrow-brief-date{color:#56655E;font-size:13px;font-weight:500}
+body.family-dashboard-active #family-view .family-tomorrow-brief-count,
+body.family-dashboard-active #family-view .nordic-notice-count{background:#E5EFE3;color:#205849;border-radius:99px;padding:6px 10px;font-size:12px;font-weight:650;white-space:nowrap}
+body.family-dashboard-active #family-view .family-tomorrow-brief-items{gap:8px;margin-top:12px}
+body.family-dashboard-active #family-view .family-tomorrow-brief-items>li{border:0;border-radius:12px;padding:11px 13px;background:#F4F5F1}
+body.family-dashboard-active #family-view .family-tomorrow-brief-items .kind-homework{background:#F1ECF7}
+body.family-dashboard-active #family-view .family-tomorrow-brief-items :is(.kind-packing,.kind-school){background:#EDF2F8}
+body.family-dashboard-active #family-view .family-tomorrow-brief-items .kind-family{background:#F9EDE5}
+body.family-dashboard-active #family-view .family-tomorrow-brief-items .is-checked{opacity:1}
+body.family-dashboard-active #family-view .family-tomorrow-brief-items strong{font-size:13px;color:#24332F;font-weight:650}
+body.family-dashboard-active #family-view .family-tomorrow-brief-items small{font-size:12px;color:#56655E}
+body.family-dashboard-active #family-view .family-tomorrow-brief-items .tomorrow-item-icon{width:34px;min-width:34px;height:34px;background:#ffffffa0}
+body.family-dashboard-active #family-view .family-tomorrow-brief-actions{justify-content:flex-end;margin-top:7px}
+body.family-dashboard-active #family-view #family-tomorrow-brief-calendar{background:transparent;border:0;box-shadow:none;color:#205849;font-weight:650;min-height:44px}
+body.family-dashboard-active #family-view .family-important-heading{margin:0 0 12px;gap:10px;align-items:center}
+body.family-dashboard-active #family-view .family-important-subtitle{display:block;color:#56655E;font-size:13px}
+body.family-dashboard-active #family-view .family-important-cards{gap:10px}
+body.family-dashboard-active #family-view .family-important-entry{background:#F7F4EA;border:0;border-radius:13px;padding:14px;box-shadow:none}
+body.family-dashboard-active #family-view .family-important-entry:nth-child(even){background:#EDF2F8}
+body.family-dashboard-active #family-view .family-important-entry .family-important-summary{padding:0;background:none;border:0;box-shadow:none;border-radius:0;gap:6px;color:#24332F}
+body.family-dashboard-active #family-view .family-important-summary strong{color:#24332F;font-size:15px;line-height:1.4;font-weight:700}
+body.family-dashboard-active #family-view .family-important-date{display:block;color:#56655E;font-size:12px;font-weight:650;margin:0 0 7px;text-transform:none}
+body.family-dashboard-active #family-view .family-important-summary small{color:#56655E;font-size:12px}
+body.family-dashboard-active #family-view .family-important-summary .overview-preparation-status{color:#205849}
+body.family-dashboard-active #family-view .family-important-summary .overview-source-details>summary{min-height:44px;padding:7px 0;background:transparent;border:0;color:#205849;font-size:13px;box-shadow:none}
+body.family-dashboard-active #family-view .family-important-actions{border-top:1px solid #E5E7E0;margin-top:12px;padding-top:5px;gap:6px}
+body.family-dashboard-active #family-view #family-practical-details{width:100%;margin:0;border:0;background:transparent;box-shadow:none}
+body.family-dashboard-active #family-view #family-practical-details>summary{background:transparent;border:0;border-radius:0;box-shadow:none;padding:9px 0;min-height:44px;color:#205849;font-weight:650;font-size:14px;text-align:left;width:100%}
+body.family-dashboard-active #family-view #family-children{background:#fff;border:1px solid #DFE2D8;border-radius:20px;padding:18px 20px;margin:0 0 14px;box-shadow:none}
+body.family-dashboard-active #family-view #family-children .family-toolbar{margin:0 0 14px!important;display:flex;flex-direction:row;align-items:center;gap:10px}
+body.family-dashboard-active #family-view #family-children .family-toolbar h2{font-size:23px;color:#24332F;font-weight:750}
+body.family-dashboard-active #family-view #family-children-context{display:block;font-size:12px;color:#56655E;margin:4px 0 0}
+body.family-dashboard-active #family-view #family-children .family-toolbar-actions{display:flex;flex-direction:row;align-items:center;gap:8px;flex:0 0 auto}
+body.family-dashboard-active #family-view #family-refresh{display:inline-grid!important;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:1px solid #D5DDD2;background:#fff;border-radius:11px;color:#56655E;box-shadow:none;flex:0 0 44px}
+body.family-dashboard-active #family-view #family-refresh svg{width:19px;height:19px}
+body.family-dashboard-active #family-view #family-add{min-height:44px;background:#205849;border-color:#205849;color:#fff;font-weight:650;box-shadow:none}
+body.family-dashboard-active #family-view #family-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+body.family-dashboard-active #family-view #family-cards .nordic-child-card{display:flex;flex-direction:column;gap:10px;min-width:0;overflow:visible;padding:15px;border:1px solid #DFE2D8;border-radius:17px;background:#fff;box-shadow:none}
+body.family-dashboard-active #family-view #family-cards .nordic-child-card .family-child-heading{display:flex!important;align-items:center;gap:10px;background:transparent;padding:0;min-width:0;margin:0}
+body.family-dashboard-active #family-view .nordic-child-card .family-avatar{width:44px;height:44px;min-width:44px;border-radius:13px;background:#DCEBDD;color:#205849;font-size:21px}
+body.family-dashboard-active #family-view .nordic-child-card:nth-child(even) .family-avatar{background:#E7DDF5;color:#68508F}
+body.family-dashboard-active #family-view .nordic-child-identity{min-width:0;flex:1}
+body.family-dashboard-active #family-view .nordic-child-identity h3{font-size:20px;font-weight:750;color:#24332F;margin:0;overflow-wrap:anywhere}
+body.family-dashboard-active #family-view .nordic-child-identity p{font-size:12px;color:#56655E;margin:3px 0 0;overflow-wrap:anywhere}
+body.family-dashboard-active #family-view .nordic-child-card .nordic-child-more{display:inline-grid!important;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:10px;background:#F4F5F1;color:#24332F;font-size:25px;line-height:1;margin:0;flex:none}
+body.family-dashboard-active #family-view .nordic-child-admin{display:none;gap:5px;padding:8px;border:1px solid #DFE2D8;border-radius:12px;background:#F8F9F5}
+body.family-dashboard-active #family-view .nordic-child-card.mobile-more-open .nordic-child-admin{display:grid}
+body.family-dashboard-active #family-view .nordic-child-admin :is(button,a),body.family-dashboard-active #family-view .nordic-child-app-options button{display:flex!important;align-items:center;justify-content:flex-start;text-align:left;width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;font-size:13px;font-weight:650;padding:9px 11px;background:white;border:1px solid #DFE2D8;border-radius:9px;box-shadow:none;color:#205849}
+body.family-dashboard-active #family-view .nordic-child-admin .family-remove{color:#A13D2F;border-color:#EDC9BF;background:#FFF8F5}
+body.family-dashboard-active #family-view .nordic-child-admin .family-ai-label{display:block!important;margin:2px 8px;font-size:12px;color:#56655E}
+body.family-dashboard-active #family-view .nordic-child-card .family-child-setup{display:block;padding:0;margin:0;border:0;background:transparent}
+body.family-dashboard-active #family-view .nordic-child-card .family-child-setup-info strong{font-weight:650;color:#56655E;font-size:12px}
+body.family-dashboard-active #family-view .nordic-child-card .family-child-setup.is-complete .family-child-setup-info strong{color:#205849}
+body.family-dashboard-active #family-view #family-cards .nordic-child-card .family-child-progress{display:block!important;background:#F5F7F2;border-radius:12px;padding:12px;margin:0}
+body.family-dashboard-active #family-view .nordic-child-card .family-child-progress>div:first-child{font-size:13px;color:#56655E}
+body.family-dashboard-active #family-view .nordic-child-card .family-child-progress b{font-size:13px;color:#205849}
+body.family-dashboard-active #family-view .nordic-child-card .family-progress-track{height:6px;margin:8px 0;background:#DCE5DA;border-radius:8px}
+body.family-dashboard-active #family-view .nordic-child-card .family-progress-track>span{background:#368065}
+body.family-dashboard-active #family-view .nordic-progress-complete{display:block;color:#205849;font-size:12px}
+body.family-dashboard-active #family-view .nordic-progress-empty{color:#56655E;font-size:12px}
+body.family-dashboard-active #family-view #family-cards .nordic-child-card .family-child-extra{display:block!important;margin:0!important;border:0;background:transparent;box-shadow:none}
+body.family-dashboard-active #family-view .nordic-child-card .family-child-extra>summary{background:transparent;border:0;box-shadow:none;color:#24332F;font-size:13px;font-weight:650;min-height:44px;padding:7px 2px}
+body.family-dashboard-active #family-view .nordic-child-card .family-child-extra-content{padding:9px;background:#F7F6F0;border-radius:10px;min-width:0}
+body.family-dashboard-active #family-view .nordic-child-card .family-mobile-next-task{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;color:#56655E;font-size:12px;margin:0;padding:0;border:0}
+body.family-dashboard-active #family-view #family-cards .nordic-child-card :is(.family-not-ready,.nordic-plan-warning){display:block!important;margin:0;padding:9px 10px;border:0;border-radius:9px;background:#FBF0D9;color:#72501C;font-size:12px}
+body.family-dashboard-active #family-view .nordic-child-card .nordic-retry{min-height:44px;font-size:13px}
+body.family-dashboard-active #family-view #family-cards .nordic-child-card .family-child-actions{display:flex!important;align-items:flex-start;gap:8px;margin-top:auto;padding:10px 0 0;border-top:1px solid #E5E7E0;min-width:0}
+body.family-dashboard-active #family-view .nordic-child-card .family-child-actions>[data-family-open]{display:inline-flex!important;flex:1 1 auto;justify-content:center;align-items:center;background:#205849;color:white;border:1px solid #205849;min-height:44px;padding:9px 11px;border-radius:10px;font-size:13px;font-weight:650;white-space:normal;box-shadow:none}
+body.family-dashboard-active #family-view .nordic-child-app-menu{flex:0 1 auto;min-width:0;max-width:100%;margin:0}
+body.family-dashboard-active #family-view .nordic-child-app-menu>summary{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:44px;padding:9px 11px;background:white;border:1px solid #D5DDD2;border-radius:10px;color:#205849;font-size:13px;font-weight:650;white-space:nowrap}
+body.family-dashboard-active #family-view .nordic-child-app-menu[open]{flex-basis:100%}
+body.family-dashboard-active #family-view .nordic-child-card .family-child-actions:has(.nordic-child-app-menu[open]){flex-wrap:wrap}
+body.family-dashboard-active #family-view .nordic-child-app-options{display:grid;gap:5px;padding:8px;margin-top:6px;background:#F7F6F0;border-radius:10px}
+@media(max-width:700px){
+ body.family-dashboard-active #family-view #family-tomorrow-brief,body.family-dashboard-active #family-view .family-important{padding:14px;margin:0 0 11px;border-radius:16px}
+ body.family-dashboard-active #family-view #family-tomorrow-brief-title,body.family-dashboard-active #family-view #family-tomorrow-title{font-size:19px}
+ body.family-dashboard-active #family-view .family-tomorrow-brief-count,body.family-dashboard-active #family-view .nordic-notice-count{font-size:11px;padding:5px 8px}
+ body.family-dashboard-active #family-view .family-tomorrow-brief-items{grid-template-columns:1fr;gap:3px}
+ body.family-dashboard-active #family-view .family-tomorrow-brief-items>li{background:transparent!important;border-bottom:1px solid #E5E7E0;border-radius:0;padding:7px 2px}
+ body.family-dashboard-active #family-view .family-tomorrow-brief-items .tomorrow-item-icon{background:#DCE5F7}
+ body.family-dashboard-active #family-view .family-tomorrow-brief-items .kind-homework .tomorrow-item-icon{background:#E7DDF5}
+ body.family-dashboard-active #family-view .family-tomorrow-brief-items .kind-family .tomorrow-item-icon{background:#F6DCD0}
+ body.family-dashboard-active #family-view .family-important-entry{padding:10px;border-radius:11px}
+ body.family-dashboard-active #family-view .family-important-summary strong{font-size:14px}
+ body.family-dashboard-active #family-view #family-practical-details>summary{font-size:12px}
+ body.family-dashboard-active #family-view #family-children{border:0!important;background:transparent!important;padding:0!important;margin:0 0 12px!important}
+ body.family-dashboard-active #family-view #family-cards{grid-template-columns:1fr;gap:10px}
+ body.family-dashboard-active #family-view #family-children .family-toolbar h2{font-size:19px}
+ body.family-dashboard-active #family-view #family-mobile-add{display:inline-flex!important;background:#205849;border-color:#205849;color:white;min-height:44px;height:44px;padding:9px 12px;font-weight:650}
+ body.family-dashboard-active #family-view #family-add{display:none!important}
+ body.family-dashboard-active #family-view #family-cards .nordic-child-card{padding:12px;gap:8px}
+ body.family-dashboard-active #family-view .nordic-child-card .family-avatar{width:40px;height:40px;min-width:40px;font-size:18px}
+ body.family-dashboard-active #family-view .nordic-child-identity h3{font-size:18px}
+ body.family-dashboard-active #family-view #family-cards .nordic-child-card .family-child-progress{padding:9px 10px}
+ body.family-dashboard-active #family-view .nordic-child-card .nordic-progress-complete{font-size:11px}
+}

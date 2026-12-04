@@ -1,0 +1,3 @@
+# D5.5 – Familieoversikt del 2
+
+Same child card for phone, tablet and desktop. Existing checklists, homework/packing state, plan source, retry, edit, remove confirmation and guarded child QR, device management and preview are retained. Child management is an inline disclosure, with Escape support; Barneapp is a native details disclosure. Successful technical source status is shown only in the child menu; loading and failure are visible. Daily briefing keeps exact source text and timing; no AI rewriting. Notices retain original source details and expand all information. No API/database/child PWA changes. Review actual previews and full CI before merge. Tablet uses two columns, mobile one. Global refresh is an icon and refreshes all plans, not only one child.

@@ -81,6 +81,7 @@ test('Editing child uses the same modal, preloads values and persists changes',a
  await page.locator('#family-grade').selectOption('2');
  await page.locator('#family-save').click();
  await page.locator('#family-cards .family-child').filter({hasText:'Nora'}).waitFor();
+ await page.locator('#family-cards [data-family-more]').first().click();
  await page.locator('#family-cards [data-family-edit]').first().click();
  await modal.waitFor({state:'visible'});
  assert.match(await page.locator('#family-form-title').textContent(),/Rediger/);

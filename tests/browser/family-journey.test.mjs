@@ -288,6 +288,7 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  await second.locator('#family-view').waitFor({state:'visible'});
  assert.equal(backend.state.members.size,2);
  // Parent invites the first child. The second child's QR must remain untouched.
+ await parent.locator('#family-cards .nordic-child-app-menu > summary').first().click();
  await parent.locator('#family-cards .family-child-qr').first().click();
  await parent.locator('#child-pair-link').waitFor({state:'visible'});
  await parent.locator('#child-pair-stage-label').getByText('QR-kode klar').waitFor();
@@ -373,9 +374,7 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  await parent.locator('#family-cards .family-child').first().getByText(/0 av 1 ferdig/).waitFor();
 
  // Guardian 1 marks the homework done again; guardian 2 reads the same key.
- await parent.locator('#family-mobile-admin-toggle').click();
  const parentCard=parent.locator('#family-cards .family-child').first();
- await parentCard.locator('[data-family-more]').click();
  await parentCard.locator('.family-child-extra > summary').click();
  await parentCard.locator('input[data-family-check]').first().check();
  await until(()=>[...backend.state.homework.values()].some(x=>x.completed===true));
@@ -397,12 +396,9 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  await parent.waitForFunction(()=>document.querySelector('#family-cards .family-child input[data-family-bag-day="Onsdag"]')?.checked===false);
  // Restore the child action disclosure and mobile admin state so the
  // original device-revocation journey begins from a predictable UI state.
- await parentCard.locator('[data-family-more]').click();
- await parent.locator('#family-mobile-admin-toggle').click();
 
  // Revocation is authoritative. The child's old token no longer reads data.
- await parent.locator('#family-mobile-admin-toggle').click();
- await parent.locator('#family-cards .family-child').first().locator('[data-family-more]').click();
+ await parent.locator('#family-cards .family-child').first().locator('.nordic-child-app-menu').evaluate(el=>el.open=true);
  await parent.locator('#family-cards .family-child').first().locator('[data-family-pair]').click();
  await parent.locator('#child-pair-dialog').waitFor({state:'visible'});
  // Device management is intentionally in a collapsed details block.

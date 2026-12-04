@@ -74,7 +74,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  let plannerScope='',plannerModel=null,plannerRows=null,plannerLoading=false,plannerSaving=false,plannerDraft=true,plannerError='',plannerGeneration=0;
  const resetPlanner=()=>{plannerGeneration++;plannerManual.clear();plannerModel=null;plannerScope='';plannerRows=null;plannerLoading=false;plannerSaving=false;plannerDraft=true;plannerError='';el('family-homework-planner').open=false;};
  const mobileUI=initFamilyMobileUI();
- let mobileMoreOpen=new Set();
+ let mobileMoreOpen=new Set(),childAppMenusOpen=new Set();
  const FIRST_RUN_KEY='skoleuka.first-run-guide.v1';
  let firstRunFamilyId='';
  try{firstRunFamilyId=sessionStorage.getItem(FIRST_RUN_KEY)||'';}catch{}
@@ -505,14 +505,17 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    setHtml('family-important-cards','<p class="family-important-empty" role="status">'+
     'Samler viktige beskjeder fra skolen …</p>');
    el('family-mobile-important-more').hidden=true;
+   el('family-important-count').hidden=true;
    return;
   }
   importantDisplayedKey=key;
-  el('family-tomorrow-title').textContent='Viktige beskjeder denne uka';
+  el('family-tomorrow-title').textContent='Viktige beskjeder';
+  el('family-important-count').textContent=notices.visible.length+' beskjed'+(notices.visible.length===1?'':'er');
+  el('family-important-count').hidden=notices.visible.length===0;
   const html=notices.visible.map(item=>{
    const when=item.date?new Intl.DateTimeFormat('nb-NO',{
     timeZone:'UTC',weekday:'long',day:'numeric',month:'short'
-   }).format(new Date(item.date+'T12:00:00Z')):'Uten bestemt dag';
+   }).format(new Date(item.date+'T12:00:00Z')):'Informasjon denne uka';
    return '<div class="family-important-entry">'+
     '<span class="family-important-date">'+escape(when)+'</span>'+
     '<article class="family-important-summary"><strong>'+escape(item.displayTitle||item.title)+'</strong>'+
@@ -540,7 +543,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   // Full checklist is separate from the compact preview, not another
   // "show more important notices" button.
   el('family-practical-label').textContent=el('family-practical-details').open?
-   'Skjul skolebeskjeder og utstyr':'Alle skolebeskjeder og utstyr';
+   'Skjul beskjeder og praktisk informasjon':'Alle beskjeder og praktisk informasjon';
  }
  function renderTomorrowBriefing(now,summaries,fullAgenda){
   const section=el('family-tomorrow-brief');
@@ -579,7 +582,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const count=next.items.length,completed=next.completed||0;
   el('family-tomorrow-brief-date').textContent=next.label;
   el('family-tomorrow-brief-count').textContent=
-   count+' punkt'+(count===1?'':'er')+(completed?' · '+completed+' ferdig':'');
+   completed?completed+' av '+count+' ferdig':count+' punkt'+(count===1?'':'er');
   const status=el('family-tomorrow-brief-notice');
   if(status.textContent!==next.notice)status.textContent=next.notice||'';
   const previewLimit=window.matchMedia('(max-width:700px)').matches?2:4;
@@ -766,19 +769,19 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  function childSetupMarkup(p){
   if(!cloud)return '';
   const info=childSetupInfo(childPairingUI.getStatus(p.id));
-  const title=info.status==='not_invited'?'Barneapp ikke aktivert':
-   info.complete?'Barneapp aktiv':info.label;
-  return '<div class="family-child-setup'+(info.complete?' is-complete':'')+
-   '" data-setup-status="'+escape(info.status)+'">'+
-   '<span class="family-child-setup-info"><strong><span aria-hidden="true">📱</span> '+
-   escape(title)+'</strong></span>'+
-   (!info.complete?'<span class="family-child-setup-actions">'+
-    (info.action?'<button type="button" class="family-child-qr sk-action sk-action--modal" data-family-pair="'+
-      escape(p.id)+'" aria-label="'+escape(info.action+' for '+p.name)+'">'+
-      escape(info.action)+'</button>':'')+
-    '<button type="button" class="family-child-help sk-action sk-action--link" data-family-help="'+
-      escape(p.id)+'" aria-label="Hjelp med barneappen til '+escape(p.name)+'">Hjelp</button></span>':'')+
-   '</div>';
+  const title=info.status==='not_invited'?'Barneapp ikke aktivert':info.complete?'Barneapp aktiv':info.label;
+  return '<div class="family-child-setup'+(info.complete?' is-complete':'')+'" data-setup-status="'+escape(info.status)+'">'+
+   '<span class="family-child-setup-info"><strong><span aria-hidden="true">▣</span> '+escape(title)+'</strong></span></div>';
+ }
+ function childAppMenu(p){
+  if(!cloud)return '';
+  const info=childSetupInfo(childPairingUI.getStatus(p.id));
+  return '<details class="nordic-child-app-menu"'+(childAppMenusOpen.has(p.id)?' open':'')+'>'+
+   '<summary class="sk-action sk-action--disclosure" aria-label="Barneapp for '+escape(p.name)+'">Barneapp</summary>'+
+   '<div class="nordic-child-app-options">'+
+   '<button type="button" class="family-demo-trigger sk-action sk-action--modal" data-family-demo="'+escape(p.id)+'" aria-label="Forhåndsvis barneappen til '+escape(p.name)+'">Forhåndsvis barneappen</button>'+
+   '<button type="button" class="'+(info.complete?'family-child-invite':'family-child-qr')+' sk-action sk-action--modal" data-family-pair="'+escape(p.id)+'" aria-label="'+escape((info.complete?'Administrer tilkoblinger':info.action||'Vis QR-kode')+' for '+p.name)+'">'+escape(info.complete?'Administrer tilkoblinger':info.action||'Vis QR-kode')+'</button>'+
+   '<button type="button" class="family-child-help sk-action sk-action--link" data-family-help="'+escape(p.id)+'">Hjelp med barneappen</button></div></details>';
  }
  function childCard(p,s,now){
   const school=siteConfig.schools[p.school],stored=plans.get(p.id);
@@ -803,8 +806,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const hasWeekPacking=allPacking.some(({items})=>items.length>0);
   const taskHeading=now.upcoming?'Lekser denne uka':'Lekser i dag';
   const details=s.ready?[
-   '<div class="family-child-progress"><div><span>Lekser</span><b>'+s.done+' av '+s.total+' fullført</b></div>',
-   '<div class="family-progress-track" role="progressbar" aria-label="Fullført for '+escape(p.name)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div></div>',
+   '<div class="family-child-progress"><div class="family-mobile-progress"><span class="family-mobile-progress-label">Ukens lekser</span><b>'+s.done+' av '+s.total+' fullført</b></div>',
+   '<div class="family-progress-track" role="progressbar" aria-label="Fullført for '+escape(p.name)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>'+ (s.total>0&&s.done===s.total?'<small class="nordic-progress-complete">✓ Alle lekser fullført</small>':s.total===0?'<small class="nordic-progress-empty">Ingen lekser registrert</small>':'')+'</div>',
    '<details class="family-child-extra"'+(expandedChildren.has(p.id)?' open':'')+
     '><summary class="sk-action sk-action--disclosure">Lekser og pakkeliste</summary><div class="family-child-extra-content">',
    '<div class="family-child-columns"><div><h4>'+taskHeading+'</h4>'+
@@ -824,40 +827,28 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const nextHomeworkText=nextHomework?
    (nextHomework.subject?nextHomework.subject+': ':'')+(nextHomework.text||nextHomework.label||''):
    s.ready?(s.total?'Alle lekser fullført':'Ingen lekser registrert'):'';
-  const compactStatus=s.ready?'<span class="family-mobile-progress-label">Lekser</span><span>'+
-   s.done+' av '+s.total+' ferdig</span>':
-   '<span class="family-mobile-progress-label">'+escape(availability.label)+'</span>';
-  const compact='<button type="button" class="family-child-compact sk-action sk-action--card" data-family-compact-open="'+escape(p.id)+'" '+
-   'aria-label="Åpne ukeplan for '+escape(p.name)+'">'+
-   '<span class="family-mobile-child-head"><span class="family-avatar" aria-hidden="true">'+
-   escape(p.name.slice(0,1).toUpperCase())+'</span><span class="family-mobile-child-identity">'+
-   '<strong>'+escape(p.name)+'</strong><small>'+escape(p.grade)+'. klasse'+
-   (p.group?' · '+escape(p.group):'')+'</small></span>'+
-   '<span class="family-mobile-child-chevron" aria-hidden="true">›</span></span>'+
-   '<span class="family-mobile-progress">'+compactStatus+'</span>'+
-   (s.ready?'<span class="family-mobile-progress-track" aria-hidden="true"><span style="width:'+pct+'%"></span></span>':'')+
-   (nextHomeworkText?'<span class="family-mobile-next-task"><span aria-hidden="true">📚</span> '+
-    escape(nextHomeworkText)+'</span>':'')+
-   '</button>';
-  return '<article class="family-child" data-child-id="'+escape(p.id)+'">'+compact+
+  const warning=plan?.aiStatus==='failed'||plan?.aiStatus==='processing';
+  const source=typeof plan?.pdf==='string'&&/^https:\/\//i.test(plan.pdf)?
+   '<a class="sk-action sk-action--link" target="_blank" rel="noopener noreferrer" href="'+escape(plan.pdf)+'">Åpne original-PDF ↗</a>':'';
+  return '<article class="family-child nordic-child-card'+(mobileMoreOpen.has(p.id)?' mobile-more-open':'')+'" data-child-id="'+escape(p.id)+'">'+
    '<div class="family-child-heading">'+
    '<span class="family-avatar" aria-hidden="true">'+escape(p.name.slice(0,1).toUpperCase())+'</span>'+
-   '<div><h3>'+escape(p.name)+'</h3><p>'+escape(school?.name||'Skole')+' · '+escape(p.grade)+'. klasse'+(p.group?' · '+escape(p.group):'')+'</p>'+
-   '<span class="family-child-week">UKE '+now.week+' · '+now.year+(now.upcoming?' · NESTE UKE':'')+'</span></div></div>'+
+   '<div class="nordic-child-identity"><h3>'+escape(p.name)+'</h3><p>'+escape(school?.name||'Skole')+' · '+escape(p.grade)+'. klasse'+(p.group?' · '+escape(p.group):'')+'</p></div>'+
+   '<button type="button" class="family-mobile-more nordic-child-more sk-action sk-action--disclosure" data-sk-chevron="off" data-family-more="'+escape(p.id)+'" aria-label="Flere valg for '+escape(p.name)+'" aria-expanded="'+String(mobileMoreOpen.has(p.id))+'">⋯</button></div>'+
+   '<div class="nordic-child-admin">'+
+   '<button type="button" class="family-soft sk-action sk-action--modal" data-family-edit="'+escape(p.id)+'">Endre barneprofil</button>'+
+   (aiLabel&&!warning?'<p class="family-ai-label">'+escape(aiLabel)+'</p>':'')+source+
+   '<button type="button" class="family-remove sk-action sk-action--danger" data-family-remove="'+escape(p.id)+'">Fjern barn</button></div>'+
    childSetupMarkup(p)+
-   (cloud?'<button type="button" class="family-demo-trigger sk-action sk-action--modal" data-family-demo="'+
-    escape(p.id)+'" aria-label="Forhåndsvis barneappen til '+escape(p.name)+'">👁 Forhåndsvis barneappen</button>':'')+
-   (aiLabel?'<p class="family-ai-label" role="status">'+escape(aiLabel)+'</p>':'')+
-   details+'<div class="family-child-actions">'+
-   (plan?.aiStatus==='failed'?'<button type="button" class="family-soft sk-action sk-action--utility" data-family-retry="'+escape(pairOf(p))+'">Prøv AI-tolkning igjen</button>':'')+
-   '<button type="button" class="family-open sk-action sk-action--navigate" data-family-open="'+escape(p.id)+'">Åpne ukeplan →</button>'+ 
-   '<button type="button" class="family-mobile-more sk-action sk-action--disclosure" data-family-more="'+escape(p.id)+'" aria-expanded="'+String(mobileMoreOpen.has(p.id))+'">Flere</button>'+
-   (cloud&&childSetupInfo(childPairingUI.getStatus(p.id)).complete?
-    '<button type="button" class="family-child-invite sk-action sk-action--modal" data-family-pair="'+escape(p.id)+'">Administrer barneapp</button>':'')+
-   '<button type="button" class="family-soft sk-action sk-action--modal" data-family-edit="'+escape(p.id)+'">Endre</button>'+
-   '<button type="button" class="family-remove sk-action sk-action--danger" data-family-remove="'+escape(p.id)+'">Fjern</button>'+
-   '</div></article>';
+   (warning?'<p class="family-ai-label nordic-plan-warning" role="status">'+escape(aiLabel)+'</p>':'')+
+   details+
+   (nextHomework?'<p class="family-mobile-next-task">'+escape(nextHomeworkText)+'</p>':'')+
+   (plan?.aiStatus==='failed'?'<button type="button" class="family-soft nordic-retry sk-action sk-action--utility" data-family-retry="'+escape(pairOf(p))+'">Prøv AI-tolkning igjen</button>':'')+
+   '<div class="family-child-actions">'+
+   '<button type="button" class="family-open sk-action sk-action--navigate" data-family-open="'+escape(p.id)+'">Åpne ukeplan →</button>'+
+   childAppMenu(p)+'</div></article>';
  }
+
  function dismissFirstRunGuide(){
   firstRunFamilyId='';
   try{sessionStorage.removeItem(FIRST_RUN_KEY);}catch{}
@@ -884,6 +875,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const {now,summaries}=getSummaries();
   el('family-week').textContent='Uke '+now.week+' · '+now.year+(now.upcoming?' · neste uke':'');
   el('family-count').textContent=profiles.length+' barn';
+  el('family-children-context').textContent=profiles.length+' barn · Uke '+now.week+(now.upcoming?' · neste uke':'');
   el('family-mobile-week').textContent='Uke '+now.week;
   el('header-family-week').textContent='Uke '+now.week;
   el('family-storage-label').textContent=cloud?'☁ Synkronisert familie · lekser deles mellom foresatte':'🔒 Kun på denne enheten';
@@ -932,6 +924,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const presentCards=[...el('family-cards').querySelectorAll('.family-child[data-child-id]')];
   if(presentCards.length)mobileMoreOpen=new Set(presentCards.filter(card=>
    card.classList.contains('mobile-more-open')).map(card=>card.dataset.childId));
+  if(presentCards.length)childAppMenusOpen=new Set(presentCards.filter(card=>card.querySelector('.nordic-child-app-menu')?.open).map(card=>card.dataset.childId));
   if(presentCards.length)expandedChildren=new Set(presentCards.filter(card=>
    card.querySelector('.family-child-extra')?.open).map(card=>card.dataset.childId));
   if(presentCards.length)expandedPacking=new Set(presentCards.filter(card=>
@@ -1428,12 +1421,6 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  });
  el('family-add').addEventListener('click',()=>openForm());
  el('family-mobile-add').addEventListener('click',()=>openForm());
- el('family-mobile-admin-toggle').addEventListener('click',()=>{
-  const panel=el('family-mobile-admin-panel');
-  const expanded=panel.classList.toggle('is-open');
-  el('family-view').classList.toggle('family-mobile-managing',expanded);
-  el('family-mobile-admin-toggle').setAttribute('aria-expanded',String(expanded));
- });
  el('family-empty-add').addEventListener('click',()=>openForm());
  el('family-assistant-items').addEventListener('click',event=>{
   const target=event.target.closest('[data-assistant-child]');
@@ -1694,6 +1681,13 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   void updateBag(p,item,day,input.checked).catch(error=>{
    el('family-load-status').textContent='Pakkestatus ble ikke lagret: '+error.message;
   });
+ });
+ el('family-cards').addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  const card=e.target.closest('.nordic-child-card');if(!card)return;
+  const app=card.querySelector('.nordic-child-app-menu');
+  if(app?.open&&app.contains(e.target)){e.preventDefault();app.open=false;app.querySelector('summary').focus();return;}
+  if(card.classList.contains('mobile-more-open')){e.preventDefault();card.querySelector('[data-family-more]').click();card.querySelector('[data-family-more]').focus();}
  });
  el('family-cards').addEventListener('click',e=>{
   const more=e.target.closest('[data-family-more]');
