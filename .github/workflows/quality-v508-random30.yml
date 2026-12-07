@@ -1,0 +1,35 @@
+name: AI quality 5.0.8 random 30 benchmark
+on:
+  pull_request:
+    paths:
+      - 'scripts/quality-v508-select.mjs'
+      - 'scripts/quality_v508_random_benchmark.py'
+      - '.github/workflows/quality-v508-random30.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quality-v508-random-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r scripts/quality-v50-requirements.txt
+      - run: node scripts/quality-v508-select.mjs
+      - run: python scripts/quality_v508_random_benchmark.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-v508-random30-report
+          path: quality-v508-results/report.json
+          if-no-files-found: warn
+          retention-days: 14
