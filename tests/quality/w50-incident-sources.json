@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "year": 2026,
+  "week": 50,
+  "verification": "Official PDF fetched, SHA matched production cached plan; source geometry inspected. Not visually reviewed goldens.",
+  "sources": [
+    {
+      "school": "fagerholt",
+      "grade": "7",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/854-fagerholt-ukeplan-uke-50-6525f8a5-6934.pdf",
+      "sha256": "ca043b6f469ad7cce7cf60fa16ec4fb28519fcea7b71fe8dcaf853c2970fbcbe",
+      "pages": 2,
+      "baselineIssues": 11,
+      "source": "https://www.minskole.no/fagerholt/seksjon/22640"
+    },
+    {
+      "school": "justvik",
+      "grade": "6",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/846-justvik-Uke-50-fc1b474e-2bcf.pdf",
+      "sha256": "a50b2379070535d75a651cff4a4fe47684f0667aa3bfc8e33b5bd9b0252a09cc",
+      "pages": 2,
+      "baselineIssues": 6,
+      "source": "https://www.minskole.no/justvik/seksjon/21684"
+    },
+    {
+      "school": "nygaard",
+      "grade": "5",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/882-nygaard-Uke-50-09390e5a-79cd.pdf",
+      "sha256": "d5b27119a6d1b5f2daa51fe1a91db0f8fd971016c7d83880bc73b17105a0402b",
+      "pages": 2,
+      "baselineIssues": 10,
+      "source": "https://www.minskole.no/nygaard/seksjon/21775"
+    },
+    {
+      "school": "nygaard",
+      "grade": "6",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/882-nygaard-Uke-50-37a928ee-f272.pdf",
+      "sha256": "031cd8f9824dcd6c7fc34cbad61da84b7245cac69bd5e83d4a596aed96b23ca8",
+      "pages": 2,
+      "baselineIssues": 10,
+      "source": "https://www.minskole.no/nygaard/seksjon/21776"
+    },
+    {
+      "school": "sjostrand",
+      "grade": "2",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/866-Sjostrand-Ukebrev-uke-50-f2a89a17-7504.pdf",
+      "sha256": "27097654b0a1248477595bef59525ec2bef80a6c487d6cd3de2d25280a5394d9",
+      "pages": 2,
+      "baselineIssues": 5,
+      "source": "https://www.minskole.no/sjostrand/seksjon/22169"
+    },
+    {
+      "school": "sjostrand",
+      "grade": "5A",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/866-Sjostrand-Ukebrev-uke-50-(2)-9ad52446-56e9.pdf",
+      "sha256": "ff9b47e88c95adf995d4108c581c71d35d3e936bd0a5128746fad1b9d62bc79a",
+      "pages": 1,
+      "baselineIssues": 4,
+      "source": "https://www.minskole.no/sjostrand/seksjon/22175"
+    },
+    {
+      "school": "wildsminne",
+      "grade": "3",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/870-wildsminne-uke-50-c5b12732-5b29.pdf",
+      "sha256": "7df08a95f9c0e7c917450a346dd5f1184934d10df7745c904ea41860d79d55e5",
+      "pages": 2,
+      "baselineIssues": 6,
+      "source": "https://www.minskole.no/wildsminne/seksjon/22338"
+    }
+  ]
+}
