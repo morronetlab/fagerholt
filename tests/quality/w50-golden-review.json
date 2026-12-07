@@ -1,0 +1,269 @@
+{
+  "version": 2,
+  "year": 2026,
+  "week": 50,
+  "status": "pending_visual_review",
+  "notes": "Source hashes are inherited from the original benchmark manifest. No fact is verified until the original PDF has been visually reviewed. Review all pages and categories; record explicit absences. Never copy AI predictions as goldens.",
+  "cases": [
+    {
+      "school": "fagerholt",
+      "grade": "7",
+      "sha256": "ca043b6f469ad7cce7cf60fa16ec4fb28519fcea7b71fe8dcaf853c2970fbcbe",
+      "sourceUrl": "https://www.minskole.no/DynamicContent//Documents/854-fagerholt-ukeplan-uke-50-6525f8a5-6934.pdf",
+      "status": "pending",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "pages": [
+        {
+          "page": 1,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        },
+        {
+          "page": 2,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        }
+      ],
+      "categoryCoverage": {
+        "homework": "pending",
+        "events": "pending",
+        "packing": "pending",
+        "notices": "pending",
+        "dayNotes": "pending",
+        "attendance": "pending",
+        "vocabulary": "pending",
+        "learningGoals": "pending",
+        "subjects": "pending",
+        "weekTheme": "pending",
+        "optionalMission": "pending",
+        "specialContent": "pending"
+      },
+      "facts": []
+    },
+    {
+      "school": "justvik",
+      "grade": "6",
+      "sha256": "a50b2379070535d75a651cff4a4fe47684f0667aa3bfc8e33b5bd9b0252a09cc",
+      "sourceUrl": "https://www.minskole.no/DynamicContent//Documents/846-justvik-Uke-50-fc1b474e-2bcf.pdf",
+      "status": "pending",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "pages": [
+        {
+          "page": 1,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        },
+        {
+          "page": 2,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        }
+      ],
+      "categoryCoverage": {
+        "homework": "pending",
+        "events": "pending",
+        "packing": "pending",
+        "notices": "pending",
+        "dayNotes": "pending",
+        "attendance": "pending",
+        "vocabulary": "pending",
+        "learningGoals": "pending",
+        "subjects": "pending",
+        "weekTheme": "pending",
+        "optionalMission": "pending",
+        "specialContent": "pending"
+      },
+      "facts": []
+    },
+    {
+      "school": "nygaard",
+      "grade": "5",
+      "sha256": "d5b27119a6d1b5f2daa51fe1a91db0f8fd971016c7d83880bc73b17105a0402b",
+      "sourceUrl": "https://www.minskole.no/DynamicContent//Documents/882-nygaard-Uke-50-09390e5a-79cd.pdf",
+      "status": "pending",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "pages": [
+        {
+          "page": 1,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        },
+        {
+          "page": 2,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        }
+      ],
+      "categoryCoverage": {
+        "homework": "pending",
+        "events": "pending",
+        "packing": "pending",
+        "notices": "pending",
+        "dayNotes": "pending",
+        "attendance": "pending",
+        "vocabulary": "pending",
+        "learningGoals": "pending",
+        "subjects": "pending",
+        "weekTheme": "pending",
+        "optionalMission": "pending",
+        "specialContent": "pending"
+      },
+      "facts": []
+    },
+    {
+      "school": "nygaard",
+      "grade": "6",
+      "sha256": "031cd8f9824dcd6c7fc34cbad61da84b7245cac69bd5e83d4a596aed96b23ca8",
+      "sourceUrl": "https://www.minskole.no/DynamicContent//Documents/882-nygaard-Uke-50-37a928ee-f272.pdf",
+      "status": "pending",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "pages": [
+        {
+          "page": 1,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        },
+        {
+          "page": 2,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        }
+      ],
+      "categoryCoverage": {
+        "homework": "pending",
+        "events": "pending",
+        "packing": "pending",
+        "notices": "pending",
+        "dayNotes": "pending",
+        "attendance": "pending",
+        "vocabulary": "pending",
+        "learningGoals": "pending",
+        "subjects": "pending",
+        "weekTheme": "pending",
+        "optionalMission": "pending",
+        "specialContent": "pending"
+      },
+      "facts": []
+    },
+    {
+      "school": "sjostrand",
+      "grade": "2",
+      "sha256": "27097654b0a1248477595bef59525ec2bef80a6c487d6cd3de2d25280a5394d9",
+      "sourceUrl": "https://www.minskole.no/DynamicContent//Documents/866-Sjostrand-Ukebrev-uke-50-f2a89a17-7504.pdf",
+      "status": "pending",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "pages": [
+        {
+          "page": 1,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        },
+        {
+          "page": 2,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        }
+      ],
+      "categoryCoverage": {
+        "homework": "pending",
+        "events": "pending",
+        "packing": "pending",
+        "notices": "pending",
+        "dayNotes": "pending",
+        "attendance": "pending",
+        "vocabulary": "pending",
+        "learningGoals": "pending",
+        "subjects": "pending",
+        "weekTheme": "pending",
+        "optionalMission": "pending",
+        "specialContent": "pending"
+      },
+      "facts": []
+    },
+    {
+      "school": "sjostrand",
+      "grade": "5A",
+      "sha256": "ff9b47e88c95adf995d4108c581c71d35d3e936bd0a5128746fad1b9d62bc79a",
+      "sourceUrl": "https://www.minskole.no/DynamicContent//Documents/866-Sjostrand-Ukebrev-uke-50-(2)-9ad52446-56e9.pdf",
+      "status": "pending",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "pages": [
+        {
+          "page": 1,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        }
+      ],
+      "categoryCoverage": {
+        "homework": "pending",
+        "events": "pending",
+        "packing": "pending",
+        "notices": "pending",
+        "dayNotes": "pending",
+        "attendance": "pending",
+        "vocabulary": "pending",
+        "learningGoals": "pending",
+        "subjects": "pending",
+        "weekTheme": "pending",
+        "optionalMission": "pending",
+        "specialContent": "pending"
+      },
+      "facts": []
+    },
+    {
+      "school": "wildsminne",
+      "grade": "3",
+      "sha256": "7df08a95f9c0e7c917450a346dd5f1184934d10df7745c904ea41860d79d55e5",
+      "sourceUrl": "https://www.minskole.no/DynamicContent//Documents/870-wildsminne-uke-50-c5b12732-5b29.pdf",
+      "status": "pending",
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "pages": [
+        {
+          "page": 1,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        },
+        {
+          "page": 2,
+          "status": "pending",
+          "sections": [],
+          "notes": null
+        }
+      ],
+      "categoryCoverage": {
+        "homework": "pending",
+        "events": "pending",
+        "packing": "pending",
+        "notices": "pending",
+        "dayNotes": "pending",
+        "attendance": "pending",
+        "vocabulary": "pending",
+        "learningGoals": "pending",
+        "subjects": "pending",
+        "weekTheme": "pending",
+        "optionalMission": "pending",
+        "specialContent": "pending"
+      },
+      "facts": []
+    }
+  ]
+}
