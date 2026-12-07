@@ -64,7 +64,7 @@ def check_layout(layout,ref):
         raise ValueError("page count mismatch")
     checks=[]
     for p,r in zip(pages,ref["pages"]):
-        checks.append({"page":p["page"],"expectedBlank":bool(r.get("blank")),"state":p["state"],"blankMatch":bool(r.get("blank"))==(p["state"]=="blank"),"words":len(p["words"]),"lines":len(p["lines"]),"blocks":len(p["blocks"]),"headingCandidates":len(p["headings"]),"tableCandidates":len(p["tables"]),"cells":sum(len(t["cells"]) for t in p["tables"]),"mergedCellCandidates":sum(c["rowSpan"]>1 or c["columnSpan"]>1 for t in p["tables"] for c in t["cells"]),"weekdayBands":len(p["weekdayBands"]),"groupLegendAB":p["groupLegendAB"]})
+        checks.append({"page":p["page"],"expectedBlank":bool(r.get("blank")),"state":p["state"],"blankMatch":bool(r.get("blank"))==(p["state"]=="blank"),"words":len(p["words"]),"lines":len(p["lines"]),"blocks":len(p["blocks"]),"headingCandidates":len(p["headings"]),"tableCandidates":len(p["tables"]),"cells":sum(len(t["cells"]) for t in p["tables"]),"mergedCellCandidates":sum(c["rowSpan"]>1 or c["columnSpan"]>1 for t in p["tables"] for c in t["cells"]),"weekdayBands":len(p["weekdayBands"]),"groupLegendAB":p["groupLegendAB"],"sectionCandidates":len(p["sectionCandidates"]),"scopeCandidates":len(p["scopeCandidates"]),"deadlineRowCandidates":sum(s["kind"]=="deadline_row" for s in p["scopeCandidates"]),"groupCellCandidates":sum(len(s["groupCells"]) for s in p["scopeCandidates"])})
     anchors=[{"id":f["id"],"page":f["page"],"category":f["category"],"anchor":page_anchor(pages[f["page"]-1],f["sourceQuote"])} for f in ref["facts"]]
     return {"pages":checks,"anchors":dict(Counter(a["anchor"] for a in anchors)),"anchorDetails":anchors}
 def main():
