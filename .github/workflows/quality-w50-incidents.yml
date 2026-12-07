@@ -1,0 +1,29 @@
+name: W50 quality incident sources
+on:
+  pull_request:
+    paths:
+      - 'scripts/quality-w50-incidents.mjs'
+      - 'lib/quality-*.mjs'
+      - 'lib/homework-*.mjs'
+      - 'lib/packing-*.mjs'
+      - '.github/workflows/quality-w50-incidents.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/quality-w50-incidents.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w50-incident-source-report
+          path: quality-w50-results/report.json
+          retention-days: 7
