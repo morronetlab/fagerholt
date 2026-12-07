@@ -162,7 +162,7 @@ def interpret_other(layout,year,week):
 
 def extract_notices(p,year,week,emit,pending):
     """Only explicit notice types; uncertain prose remains pending."""
-    n=p['page']
+    n=p['page'];dated_regions=[]
     for table in p['tables']:
         cs=table['cells']
         for row in sorted({c['row'] for c in cs}):
@@ -172,6 +172,7 @@ def extract_notices(p,year,week,emit,pending):
             dt,dd,scope=date_scope(left['text'],year,week)
             if scope=='future' and dd and not CONTACT.search(right['text']):
                 emit('notices',right['text'],right['id'],right['box'],day=dd,date=dt,scope=scope,additionalEvidence=[{'page':n,'sourceId':left['id'],'region':left['box']}])
+                dated_regions.append((dt,[min(left['box'][0],right['box'][0]),min(left['box'][1],right['box'][1]),max(left['box'][2],right['box'][2]),max(left['box'][3],right['box'][3])]))
     for b in p['blocks']:
         raw=b['text'];t=clean(raw)
         if not t:continue
@@ -190,6 +191,28 @@ def extract_notices(p,year,week,emit,pending):
                 if len(follow)==1:txt=clean(follow[0]['text'])
             if txt:emit('notices',txt,b['id'],b['box'],scope='past')
             continue
+        # Respect blank lines and explicit headings in long narrative blocks.
+        # Preserve the entire headed paragraph, not only its first sentence.
+        handled=[]
+        for pi,para in enumerate(re.split(r'\n\s*\n',raw)):
+            para=clean(para)
+            m=re.match(r'^([^:]{2,45}):\s*(.+)$',para)
+            if not m:continue
+            title,body=m.groups()
+            if re.search(r'\butviklingssamtal(?:er|ene)\b',title,re.I) and re.search(r'\bgjennomført\b',body,re.I):
+                emit('notices',body,b['id']+':paragraph:'+str(pi),b['box'])
+                handled.append(para)
+            elif re.search(r'\b(?:nissefest|julefrokost|juleverksted|tur)\b',title,re.I) and len(weekdays(body))==1:
+                emit('dayNotes',body,b['id']+':paragraph:'+str(pi),b['box'],day=weekdays(body)[0])
+                handled.append(para)
+        for para in handled:t=t.replace(para,' ',1)
+        t=clean(t)
+        # Parent request is a single notice even if a prior sentence explains
+        # why help is needed. Explicit request outranks explanatory context.
+        parent_request=re.search(r'\bHar dere mulighet til å (?:lage|bake)\b.+?\b(?:Visma|Flyt foresatt)\b',t,re.I)
+        if parent_request:
+            dt,dd,scope=date_scope(t,year,week);ds=weekdays(t)
+            emit('notices',parent_request.group(),b['id']+':parent_request',b['box'],audience='parents',requirement='optional',day=dd or (ds[0] if len(ds)==1 else None),**({'date':dt} if scope=='current' else {}))
         # Split narrative into explicit paragraphs and clauses, not words
         # associated with unrelated instructions elsewhere on the page.
         parts=re.split(r'(?<=[!?])\s+|(?<=[a-zæøå])\.\s+(?=[A-ZÆØÅ])',t)
@@ -197,6 +220,10 @@ def extract_notices(p,year,week,emit,pending):
             s=clean(s);src=b['id']+':notice:'+str(i)
             dt,dd,scope=date_scope(s,year,week)
             if scope=='future' and dd:
+                # The exact dated row was already emitted from its table.
+                # Suppress only a block on that same physical row.
+                br=b['box']
+                if any(dt==d and r[0]-3<=br[0] and r[1]-3<=br[1] and br[2]<=r[2]+3 and br[3]<=r[3]+3 for d,r in dated_regions):continue
                 tm=clock(s)
                 m=re.search(r'\bkl\.?\s*(\d{4})(?:\s*[-–]\s*(\d{4}))?',s,re.I)
                 if m:tm=clock(m[1])+('–'+clock(m[2]) if m[2] else '')
@@ -207,7 +234,7 @@ def extract_notices(p,year,week,emit,pending):
                 emit('notices',s,src,b['box'],kind='prohibition')
             elif re.search(r'\bleksemappa mandager\b.*\btorsdager\b',s,re.I):
                 emit('notices',s,src,b['box'],kind='standing_rule')
-            elif re.search(r'\b(?:har dere mulighet til å lage|hjelp av dere hjemme til å bake)\b',s,re.I):
+            elif not parent_request and re.search(r'\b(?:har dere mulighet til å lage|hjelp av dere hjemme til å bake)\b',s,re.I):
                 emit('notices',s,src,b['box'],audience='parents',requirement='optional',day=dd or (weekdays(t)[0] if len(weekdays(t))==1 else None),**({'date':date_scope(t,year,week)[0]} if date_scope(t,year,week)[2]=='current' else {}))
             elif re.search(r'\b(?:må dusje etterpå|møter på skolen, så går vi sammen)\b',s,re.I):
                 ds=weekdays(t)
