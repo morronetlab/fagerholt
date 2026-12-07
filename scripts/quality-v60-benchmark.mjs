@@ -76,9 +76,10 @@ async function main(){
    let bytes,layout,file;
    try{
     bytes=await original(src,a['pdf-dir']);file=join(tmp,'original.pdf');await writeFile(file,bytes);
-    const p=await exec('python',['scripts/quality_v60_layout.py',file],{maxBuffer:32*1024*1024,timeout:90000});
-    layout=JSON.parse(p.stdout);if(layout.sha256!==src.sha256||layout.pages.length!==src.pages)throw Error('layout_mismatch');
-   }catch(e){row.status='source_failed';row.errorType=e.name;continue;}
+    const layoutFile=join(tmp,'layout.json');await rm(layoutFile,{force:true});
+    await exec('python',['scripts/quality_v60_layout.py',file,layoutFile],{maxBuffer:32*1024*1024,timeout:90000});
+    layout=JSON.parse(await readFile(layoutFile,'utf8'));if(layout.sha256!==src.sha256||layout.pages.length!==src.pages)throw Error('layout_mismatch');
+   }catch(e){row.status='source_failed';row.errorType=e.name;row.errorCode=/^[a-z_]+$/.test(e.message)?e.message:'source_preparation_failed';console.log('V60_SOURCE_FAILED '+JSON.stringify(row));continue;}
    // Deterministic rotation reduces evaluation-order bias without revealing engine name to judge.
    const rotation=(offset+report.cases.length-1)%engines.length;
    const order=engines.slice(rotation).concat(engines.slice(0,rotation));
@@ -96,9 +97,10 @@ async function main(){
       facts=projectLegacy(final);internal={parserStatus:final.status,qualityStatus:final.qualityReview?.status??null};
       if(final.qualityReview?.usage?.known)usage.push({input_tokens:final.qualityReview.usage.inputTokens,output_tokens:final.qualityReview.usage.outputTokens,cached:final.qualityReview.usage.cachedInputTokens});
      }else if(e==='B'){
-      const code='import json,sys;sys.path.insert(0,sys.argv[1]);from quality_v50_unified import interpret;from pathlib import Path;print(json.dumps(interpret(Path(sys.argv[2]).read_bytes(),int(sys.argv[3]),int(sys.argv[4]))))';
-      const p=await exec('python',['-c',code,join(rulesDir,'scripts'),file,String(manifest.year),String(manifest.week)],{maxBuffer:32*1024*1024,timeout:90000});
-      const x=JSON.parse(p.stdout);if(x.sha256!==src.sha256)throw Error('rules_hash_mismatch');
+      const code='import json,sys;sys.path.insert(0,sys.argv[1]);from quality_v50_unified import interpret;from pathlib import Path;Path(sys.argv[5]).write_text(json.dumps(interpret(Path(sys.argv[2]).read_bytes(),int(sys.argv[3]),int(sys.argv[4]))),encoding="utf-8")';
+      const rulesFile=join(tmp,'rules.json');await rm(rulesFile,{force:true});
+      await exec('python',['-c',code,join(rulesDir,'scripts'),file,String(manifest.year),String(manifest.week),rulesFile],{maxBuffer:32*1024*1024,timeout:90000});
+      const x=JSON.parse(await readFile(rulesFile,'utf8'));if(x.sha256!==src.sha256)throw Error('rules_hash_mismatch');
       facts=projectFacts(x.facts);internal={issues:x.issues.length,quarantined:x.quarantined.length};
      }else{
       const r=await interpretV60(bytes,{...opts,layout,model,reviewModel,mode:e==='C'?'direct':'specialized',maxRepairs});
