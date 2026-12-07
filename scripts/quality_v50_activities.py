@@ -10,7 +10,7 @@ SHORT_RANGE = re.compile(r'\bkl\.?\s*([01]?\d|2[0-3])\s*[-–]\s*([01]?\d|2[0-3]
 DATE_RE = re.compile(r'\b(\d{1,2})\.\s*(januar|februar|mars|april|mai|juni|juli|august|september|oktober|november|desember|des)\b',re.I)
 MONTHS={m:i for i,m in enumerate('januar februar mars april mai juni juli august september oktober november desember'.split(),1)}
 MONTHS['des']=12
-EVENT = re.compile(r'\b(?:juleverksted|nissefest|julefrokost|julegrøt|rød dag|tur til|markere lucia|ukas test|leksehjelp|øve til julespill|adventsamlinger|glossary test|julefilm|juleavslutning|julegudstjeneste|fellessamling)\b',re.I)
+EVENT = re.compile(r'\b(?:juleverksted|nissefest|julefrokost|julegrøt|rød dag|tur til|markere lucia|luciamarkering|ukas test|leksehjelp|øve til julespill(?:et)?|adventsamlinger|glossary test|julefilm|juleavslutning|julegudstjeneste|fellessamling)\b',re.I)
 PAST = re.compile(r'\b(?:forrige|gjennomført|hadde|var på|har hatt|god innsats)\b',re.I)
 FOOTER = re.compile(r'^(?:slutt\b|ferdig\b|skolestart\b|kl\.?\s*\d|venstre kolonne|høyre kolonne|god helg|kontakt|lekser\b|ukelekse\b)',re.I)
 def clean(s):return ' '.join(str(s or '').split())
@@ -144,7 +144,7 @@ def timed_band_fallback(layout,p):
             for j,d in enumerate(DAYS):
                 # Use line centers; require actual geometry near time labels.
                 # A broad prose region or inferred blank/merged cell is not an event.
-                ls=[l for l in p['lines'] if y0-5<=(l['box'][1]+l['box'][3])/2<=y1+5 and edges[j]<=(l['box'][0]+l['box'][2])/2<edges[j+1] and l['box'][0]>=edges[j]-6 and l['box'][2]<=edges[j+1]+6]
+                ls=[l for l in p['lines'] if y0-5<=(l['box'][1]+l['box'][3])/2<=y1+5 and edges[j]<=(l['box'][0]+l['box'][2])/2<edges[j+1] and max(0,min(l['box'][2],edges[j+1])-max(l['box'][0],edges[j]))>=.60*(l['box'][2]-l['box'][0])]
                 ls.sort(key=lambda l:(l['box'][1],l['box'][0]))
                 if not ls:continue
                 label=clean(' '.join(l['text'] for l in ls))
@@ -179,11 +179,55 @@ def practical_events(layout,page,year,week):
                 pending.append({'page':n,'sourceId':block['id'],'reason':'multiple_days_in_event'});continue
             if re.search(r'\b(?:gruppe|klasse)\s+[a-z0-9]+\b',s,re.I):
                 pending.append({'page':n,'sourceId':block['id'],'reason':'group_event_requires_review'});continue
+            # A time in the next sentence can describe the same activity,
+            # but only when explicitly introduced as its continuation.
+            evidence=s
+            tm=clock(s)
+            if tm is None and i+1<len(sentences):
+                follow=clean(sentences[i+1])
+                if re.match(r'^(?:Det blir|Vi skal ha|Aktivitetene (?:varer|foregår))\b',follow,re.I) and not EVENT.search(follow) and not weekdays(follow) and not DATE_RE.search(follow) and re.search(r'\bkl\.?\s*\d',follow,re.I):
+                    tm=clock(follow);evidence+=' '+follow
+            name=clean(m.group())
+            # Keep the source expression of an event, including its destination
+            # when it is an explicit "tur til" or rehearsal instruction.
+            if re.match(r'^(?:tur til|øve til julespill)',name,re.I):
+                name=clean(s[m.start():].rstrip('.!'))
+            if name.casefold()=='markere lucia':
+                name='Luciamarkering'
             for j,d in enumerate(ds or [None]):
                 extra={'repeatDays':DAYS.copy()} if d is None else {}
                 if dt:extra['date']=dt
                 if re.search(r'\bpåmeldt\b',s,re.I):extra['condition']='påmeldt'
-                facts.append(make_fact(layout,n,'events',m.group(),block['id']+f':event:{i}:{j}',block['box'],sourceQuote=s,day=d,time=clock(s),kind='practical',**extra))
+                facts.append(make_fact(layout,n,'events',name,block['id']+f':event:{i}:{j}',block['box'],sourceQuote=evidence,day=d,time=tm,kind='practical',scopeMode='explicit_narrative',**extra))
+    # Dated rows in a future-events table can supply the exact date
+    # for a current-week activity. Never emit events in a different week.
+    for table in page['tables']:
+        cells=table['cells']
+        for row in sorted({c['row'] for c in cells}):
+            line=sorted([c for c in cells if c['row']==row and clean(c['text'])],key=lambda c:c['column'])
+            if len(line)!=2:continue
+            left,right=line
+            if not DATE_RE.search(left['text']) or not re.fullmatch(r'(?:\w+\s+)?\d{1,2}\.\s*(?:januar|februar|mars|april|mai|juni|juli|august|september|oktober|november|desember|des)\.?',clean(left['text']),re.I):continue
+            dt,dd,scope=date_scope(left['text'],year,week)
+            m=EVENT.search(right['text'])
+            if scope!='current' or not dd or not m:continue
+            facts.append(make_fact(layout,n,'events',m.group(),right['id']+':dated_event',right['box'],sourceQuote=right['text'],day=dd,date=dt,time=None,kind='practical',scopeMode='dated_row',additionalEvidence=[{'page':n,'sourceId':left['id'],'region':left['box'],'sourceQuote':clean(left['text'])}]))
+    # A test explicitly written in a homework day column is an activity,
+    # not itself a homework assignment. Only use the physical day header.
+    for table in page['tables']:
+        cells=table['cells']
+        for h in cells:
+            first=clean(h['text'].splitlines()[0]) if h['text'].strip() else ''
+            dm=re.match(r'^lekser til\s+(\w+)\b',first,re.I)
+            if not dm or dm[1].lower() not in DAY:continue
+            peers=[c for c in cells if c['row']==h['row'] and re.match(r'^lekser til\s+\w+',clean(c['text']),re.I)]
+            if len(peers)<4:continue
+            day=DAY[dm[1].lower()]
+            x0,y0,x1,y1=h['box']
+            below=[c for c in cells if c['row']>h['row'] and c['box'][0]>=x0-2 and c['box'][2]<=x1+2]
+            for cell in [h]+below:
+                mt=re.search(r'\bGlossary test today!',clean(cell['text']),re.I)
+                if mt:facts.append(make_fact(layout,n,'events','Glossary test',cell['id']+':test',cell['box'],sourceQuote=mt.group(),day=day,time=None,kind='practical',scopeMode='explicit_day_test'))
     return facts,pending
 def interpret_activities(layout,year,week):
     facts=[];pending=[]
@@ -195,4 +239,5 @@ def interpret_activities(layout,year,week):
         if not f:
             f,q=timed_band_fallback(layout,p);facts.extend(f);pending.extend(q)
         f,q=practical_events(layout,p,year,week);facts.extend(f);pending.extend(q)
-    return {'facts':deduplicate(facts),'pending':pending}
+    from quality_v50_reconcile import reconcile_activities
+    return {'facts':reconcile_activities(deduplicate(facts),pending),'pending':pending}
