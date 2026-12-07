@@ -4,6 +4,29 @@ export function qualityCases(summary){
  return (summary?.schools||[]).flatMap(s=>(s.grades||[]).filter(g=>g.qualityReview?.status==='partial'||g.packingAudit?.status==='attention'||g.status==='partial'||g.status==='ai_failed'||['grade_missing','source_error','pdf_download_failed','pdf_parse_failed','unreadable'].includes(g.status)).map(g=>({school:s.id,schoolName:s.name,grade:g.grade,year:g.year,week:g.week,status:g.status,stale:g.stale===true,lastCheckedAt:g.lastCheckedAt,qualityReview:g.qualityReview||null,packingAudit:g.packingAudit||null}))).sort((a,b)=>Number(a.stale)-Number(b.stale)||b.year-a.year||b.week-a.week||a.schoolName.localeCompare(b.schoolName,'nb-NO')||a.grade.localeCompare(b.grade,'nb-NO'));
 }
 export const exportQuality=summary=>({schemaVersion:1,exportedAt:new Date().toISOString(),checkedAt:summary?.checkedAt||null,scope:'Latest observed school/grade records; not all historical PDFs',count:qualityCases(summary).length,cases:qualityCases(summary)});
+export async function exportQualityDetails(summary,request,active=()=>true){
+ const report=exportQuality(summary);
+ const rows=report.cases.slice(0,500);
+ for(let i=0;i<rows.length;i+=3){
+  if(!active())throw Error('Export cancelled');
+  await Promise.all(rows.slice(i,i+3).map(async c=>{
+   try{
+    const data=await request({school:c.school,grade:c.grade,year:c.year,week:c.week},null);
+    if(!active())return;
+    if(!data.selected){c.detailState=data.versions?.length>1?'ambiguous_pdf_version':'no_cached_version';return;}
+    const x=data.selected;
+    c.detailState=x.details?'available':'legacy_or_stale_details';
+    c.pdf=x.pdf;
+    c.currentQuality=x.quality;
+    c.sourceAudit=x.sourceAudit||null;
+    c.observed=Array.isArray(x.observed)?x.observed.map(({category,text,day})=>({category,text,day})):[];
+    c.details=x.details?{checkedAt:x.details.checkedAt,initial:x.details.initial,final:x.details.final,rejected:x.details.rejected}:null;
+    if(x.proposal)c.proposal={changes:x.proposal.changes,quality:x.proposal.quality,safePartial:x.proposal.safePartial};
+   }catch{c.detailState='read_failed';}
+  }));
+ }
+ return {...report,schemaVersion:2,detailScope:'Authenticated stored source excerpts and AI assessments only; no new model calls. Ambiguous or unavailable sources are identified.'};
+}
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node;};
 const add=(target,tag,text,cls)=>{const node=el(tag,text,cls);target.append(node);return node;};
 const time=x=>x?new Intl.DateTimeFormat('nb-NO',{dateStyle:'short',timeStyle:'short'}).format(new Date(x)):'–';
@@ -68,9 +91,11 @@ export function renderQualityCases({target,summary,request,active=()=>true,onCha
     };
     if(x.proposal){
      add(detail,'h4','Kildeverifisert forslag · må godkjennes');
-     for(const v of x.proposal.changes)add(detail,'p',label(v.category)+(v.day?' · '+v.day:'')+': '+v.text);
+     for(const v of x.proposal.changes)add(detail,'p',(v.operation==='remove'?'Før / fjernes: ':'Etter / legges til: ')+label(v.category)+(v.day?' · '+v.day:'')+': '+v.text);
+     if(x.proposal.safePartial)add(detail,'p','Kontrollen viser en avgrenset forbedring, men det gjenstår avvik. Advarselen beholdes.','hint');
+     if(x.proposal.changes.some(v=>v.operation==='remove'&&['homework','packing'].includes(v.category)))add(detail,'p','Endrede lekser eller pakkelistedager kan få ny avkrysningsnøkkel. Eksisterende progresjon slettes ikke, men en rettet oppgave kan måtte krysses av på nytt.','hint');
      renderIssues(detail,x.proposal.details?.initial,'Grunnlag for foreslått rettelse');
-     const approve=add(controls,'button','Godkjenn rettelse');approve.type='button';approve.disabled=!data.writable||working;approve.onclick=()=>{if(confirm('Godkjenn de viste tilleggene? Original-PDF og cacheversjon kontrolleres på nytt.'))action('approve',x.proposal.id);};
+     const approve=add(controls,'button','Godkjenn rettelse');approve.type='button';approve.disabled=!data.writable||working;approve.onclick=()=>{if(confirm('Godkjenn de viste rettelsene? Original-PDF og cacheversjon kontrolleres på nytt. Endrede avkrysningsnøkler kan kreve ny avkryssing.'))action('approve',x.proposal.id);};
     }
     if(x.quality.status!=='approved'){
      const review=add(controls,'button','Kjør kvalitetskontroll på nytt');review.type='button';review.disabled=!data.writable||working;review.onclick=()=>action('review');

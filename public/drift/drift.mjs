@@ -1,5 +1,5 @@
 /** This admin-only page does not persist tokens, expose them in URLs or log data. */
-import {qualityCases,exportQuality,renderQualityCases} from './quality-cases.mjs';
+import {qualityCases,exportQuality,exportQualityDetails,renderQualityCases} from './quality-cases.mjs';
 const $=id=>document.getElementById(id);
 const words={
  ready:'Ukeplan klar',ai_ready:'AI ferdig',pdf_found:'PDF-lenke funnet',
@@ -70,7 +70,7 @@ function render(){
     const row=document.createElement('tr');
     for(const value of [grade.grade,(grade.stale?'Utdatert: ':'')+(words[grade.status]||grade.status),time(grade.lastCheckedAt),
      time(grade.lastSourceOkAt),time(grade.lastPdfFoundAt),time(grade.lastPlanReadyAt),time(grade.lastAIReadyAt),
-     grade.packingAudit?(grade.packingAudit.status==='unverified'?'Ikke verifisert':grade.packingAudit.missing+' mangler · '+grade.packingAudit.unresolved+' uten sikker dag · '+grade.packingAudit.ambiguous+' uklare · '+grade.packingAudit.recovered+' gjenopprettet')+' · '+time(grade.packingCheckedAt):'Ikke kontrollert',grade.qualityReview?(grade.qualityReview.status==='approved'?'Godkjent'+(grade.qualityReview.repaired?' etter rettelse':''):grade.qualityReview.status==='partial'?'Delvis · '+grade.qualityReview.issues+' registrerte avvik':'Ikke kontrollert')+' · '+(grade.qualityReview.revision===1?'3.1':'3.0')+' · '+(grade.qualityReview.modelCalls||0)+' AI-kall · '+(grade.qualityReview.applied||0)+' rettelser · '+(grade.qualityReview.rejected||0)+' avvist · '+(grade.qualityReview.usage?.known?grade.qualityReview.usage.inputTokens+' inn / '+grade.qualityReview.usage.outputTokens+' ut tokens':'tokenbruk ukjent')+(grade.qualityReview.finalIssues?.length?' · '+grade.qualityReview.finalIssues.map(i=>i.category+'/'+i.type+(i.sourcePage?' s. '+i.sourcePage:'')).join(', '):'')+(grade.qualityReview.rejectedIssues?.length?' · Avvist kandidat: '+grade.qualityReview.rejectedIssues.map(i=>i.category+'/'+i.type).join(', '):''):'Ikke kontrollert',grade.consecutiveFailures||'0'])cell(row,value);
+     grade.packingAudit?(grade.packingAudit.status==='unverified'?'Ikke verifisert':grade.packingAudit.missing+' mangler · '+grade.packingAudit.unresolved+' uten sikker dag · '+grade.packingAudit.ambiguous+' uklare · '+grade.packingAudit.recovered+' gjenopprettet')+' · '+time(grade.packingCheckedAt):'Ikke kontrollert',grade.qualityReview?(grade.qualityReview.status==='approved'?'Godkjent'+(grade.qualityReview.repaired?' etter rettelse':''):grade.qualityReview.status==='partial'?'Delvis · '+grade.qualityReview.issues+' registrerte avvik':'Ikke kontrollert')+' · '+('3.'+(grade.qualityReview.revision||0))+' · '+(grade.qualityReview.modelCalls||0)+' AI-kall · '+(grade.qualityReview.applied||0)+' rettelser · '+(grade.qualityReview.rejected||0)+' avvist · '+(grade.qualityReview.usage?.known?grade.qualityReview.usage.inputTokens+' inn / '+grade.qualityReview.usage.outputTokens+' ut tokens':'tokenbruk ukjent')+(grade.qualityReview.finalIssues?.length?' · '+grade.qualityReview.finalIssues.map(i=>i.category+'/'+i.type+(i.sourcePage?' s. '+i.sourcePage:'')).join(', '):'')+(grade.qualityReview.rejectedIssues?.length?' · Avvist kandidat: '+grade.qualityReview.rejectedIssues.map(i=>i.category+'/'+i.type).join(', '):''):'Ikke kontrollert',grade.consecutiveFailures||'0'])cell(row,value);
     body.append(row);
    }
    table.append(body);scroll.append(table);details.append(scroll);
@@ -91,11 +91,10 @@ function clearExport(){
  $('quality-export-json').value='';$('quality-export-panel').hidden=true;
  text('quality-export-status','');
 }
-$('export-quality').addEventListener('click',()=>{
- if(!secret||!summary){text('quality-export-status','Logg inn og hent driftsstatus først.');return;}
+function showExport(data){
  clearExport();
  try{
-  const data=exportQuality(summary),json=JSON.stringify(data,null,2);
+  const json=JSON.stringify(data,null,2);
   // Always present the report as selectable text. Blob download is only an
   // optional enhancement; browsers may silently block synthetic downloads.
   $('quality-export-json').value=json;
@@ -110,6 +109,14 @@ $('export-quality').addEventListener('click',()=>{
    link.click();
   }catch{text('quality-export-status','Nedlasting er ikke tilgjengelig. Kopier rapporten nedenfor.');}
  }catch{text('quality-export-status','Kunne ikke klargjøre rapporten. Oppdater driftsstatus og prøv igjen.');}
+}
+$('export-quality').addEventListener('click',()=>{if(!secret||!summary){text('quality-export-status','Logg inn og hent driftsstatus først.');return;}showExport(exportQuality(summary));});
+$('export-quality-details').addEventListener('click',async()=>{
+ if(!secret||!summary)return;const current=session,snapshot=summary,button=$('export-quality-details');button.disabled=true;
+ clearExport();text('quality-export-status','Henter lagrede kildedetaljer …');
+ try{const data=await exportQualityDetails(snapshot,qualityRequest,()=>Boolean(secret)&&current===session&&snapshot===summary);if(current===session&&snapshot===summary)showExport(data);}
+ catch{if(current===session&&snapshot===summary)text('quality-export-status','Detaljeksporten kunne ikke fullføres. Prøv vanlig eksport.');}
+ finally{button.disabled=false;}
 });
 $('quality-copy').addEventListener('click',async()=>{
  const field=$('quality-export-json'),value=field.value,current=session;
