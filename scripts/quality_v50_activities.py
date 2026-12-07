@@ -88,6 +88,19 @@ def table_events(layout,page):
                     if timed:
                         tc=[t for t in cells if t['box'][2]<=left+2 and t['box'][1]<=c['box'][1]+2 and t['box'][3]>c['box'][1]+1 and clock(t['text'])]
                         tm=clock(tc[0]['text']) if len(tc)==1 else None
+                        prev=result[-1] if result else None
+                        if prev and prev.get('kind')=='timetable' and prev['page']==n and prev['day']==day and prev.get('group')==group and prev.get('time') and (tm is None or tm==prev['time']):
+                            pr=prev['sourceRegion'];cr=c['box']
+                            same_column=abs(pr[0]-cr[0])<=2 and abs(pr[2]-cr[2])<=2 and abs(pr[3]-cr[1])<=2
+                            continuation=re.search(r'\b(?:og|med|til|i|på|eller)\s*$',prev['text'],re.I) or (norm(prev['text'])=='spising' and norm(raw)=='friminutt')
+                            if same_column and continuation:
+                                # Adjacent fragments of one interval, not new
+                                # activities or a new invented time.
+                                prev['text']=clean(prev['text']+' '+raw)
+                                prev['sourceQuote']=clean(prev['sourceQuote']+' '+raw)
+                                prev['sourceRegion']=[min(pr[0],cr[0]),pr[1],max(pr[2],cr[2]),cr[3]]
+                                prev.setdefault('additionalEvidence',[]).append({'page':n,'sourceId':c['id'],'region':cr,'sourceQuote':clean(raw)})
+                                continue
                         if tm is None:pending.append({'page':n,'sourceId':c['id'],'reason':'unknown_slot_time'})
                         result.append(make_fact(layout,n,'events',raw,c['id'],c['box'],day=day,group=group,time=tm,kind='timetable'))
                     elif compact:
