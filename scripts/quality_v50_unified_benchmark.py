@@ -29,7 +29,7 @@ def summarize(ref,engine):
     count['fallbackPages']=len(engine['fallback']['jobs'])
     count['deferredIssues']=len(engine['fallback']['deferredIssueIds'])
     # Redacted diagnostics: identifiers, geometry and reasons only.
-    return {'metrics':dict(count),'sourceStatus':dict(Counter(f['sourceStatus'] for f in facts)),'issues':dict(Counter(x['reason'] for x in engine['issues'])),'moduleCounts':engine['moduleCounts'],'reviewQueue':engine['issues'],'fallback':engine['fallback'],'audit':engine['audit'],'links':engine['links'],'homework':hw,'activities':ap,'other':ot}
+    return {'metrics':dict(count),'sourceStatus':dict(Counter(f['sourceStatus'] for f in facts)),'issues':dict(Counter(x['reason'] for x in engine['issues'])),'moduleCounts':engine['moduleCounts'],'accounting':engine['accounting'],'reviewQueue':engine['issues'],'fallback':engine['fallback'],'audit':engine['audit'],'links':engine['links'],'homework':hw,'activities':ap,'other':ot}
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--pdf-dir',type=Path)
