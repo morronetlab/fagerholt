@@ -1,5 +1,7 @@
 /** Read-only diagnosis: statusOnly does not dispatch AI jobs.
  * Log aggregate findings and coordinates, never full PDF or plan content. */
+import {schoolCalendar} from '../lib/calendar.mjs';
+import {weekRelation,reportUnavailable} from './historical-source-status.mjs';
 import {packingFingerprint} from '../public/shared/packing-fingerprint.mjs';
 import {pdfPages} from '../netlify/functions/plan.mjs';
 import {genericPackingFromPages,reconcilePacking,literalPackingInstructions,PACKING_CONSISTENCY_VERSION} from '../lib/packing-consistency.mjs';
@@ -7,6 +9,13 @@ const get=async url=>{
  const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(45000),headers:{'User-Agent':'Ukeplanen/production-verification'}});
  if(!r.ok)throw Error('HTTP '+r.status);return r;
 };
+const current=schoolCalendar(new Date(),'Europe/Oslo');
+const relation=weekRelation(current,{year:2026,week:49});
+if(relation!=='current'){
+ if(process.env.REQUIRE_LIVE_PACKING==='true')throw Error('Historical live cache unavailable outside target week 49');
+ reportUnavailable('Fagerholt week 49 live cache','outside_target_week; deterministic fixture check runs separately');
+ process.exit(0);
+}
 const plan=await (await get('https://www.skoleuka.no/api/plan?school=fagerholt&grade=3&statusOnly=1')).json();
 const glass=s=>/syltetøyglass|gjennomsiktig glass/iu.test(s||'');
 const packing=plan.days?.Torsdag?.bring||[];

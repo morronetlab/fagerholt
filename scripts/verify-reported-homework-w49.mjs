@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {historicalSourceUnavailable,reportUnavailable,sourceError} from './historical-source-status.mjs';
 import {pdfPages} from '../netlify/functions/plan.mjs';
 import {refreshCachedEvidence} from '../lib/plan-cache-evidence.mjs';
 import {extractHomeworkEvidenceCells} from '../lib/homework-source-truth.mjs';
@@ -6,8 +7,9 @@ import {schoolCalendar} from '../lib/calendar.mjs';
 import {analyzePdfPages} from '../lib/plan-core.mjs';
 import {quizItems,buildQuizRounds} from '../public/shared/word-quiz-core.mjs';
 const targets=[['fagerholt','3','https://www.minskole.no/DynamicContent//Documents/854-fagerholt-Ukeplan-uke-49-e6318908-e61e.pdf'],['finsland','6','https://www.minskole.no/DynamicContent//Documents/874-finsland-Uke-49-58bde125-b29e.pdf']];
-async function get(url){const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(45000),headers:{'User-Agent':'Ukeplanen/production-verification'}});if(!r.ok)throw Error('HTTP '+r.status);return r;}
-let failed=false;
+async function get(url){const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(45000),headers:{'User-Agent':'Ukeplanen/production-verification'}});if(!r.ok)throw sourceError(r.status);return r;}
+let failed=false;const unavailable=[];const current=schoolCalendar(new Date(),'Europe/Oslo');
+const strict=process.env.REQUIRE_HISTORICAL_PDFS==='true';
 for(const [school,grade,pdf] of targets){
  try{
  const now=schoolCalendar(new Date(),'Europe/Oslo');
@@ -34,7 +36,7 @@ for(const [school,grade,pdf] of targets){
    console.log(JSON.stringify({sourceCells:extractHomeworkEvidenceCells(pages).filter(x=>/Les minst|valgfri bok/iu.test(x.text)),sourceTokens:pages.flatMap((p,i)=>p.items.filter(t=>i===0&&t.y>=480&&t.y<=650).map(t=>({page:i+1,text:t.text,x:t.x,y:t.y,width:t.width}))),matchingHomework:original.homework.filter(x=>/Les minst|valgfri bok/iu.test(x.text))}));failed=true;
   }
  }
- }catch(e){console.error(school,e.message);failed=true;}
+ }catch(e){if(historicalSourceUnavailable(e,current,{year:2026,week:49},{strict})){unavailable.push(school+' W49');reportUnavailable(school+' W49','HTTP '+e.status);}else{console.error(school,e.message);failed=true;}}
 }
 // The reported week-50 source remains a fixed, independently verified original.
 try{
@@ -59,5 +61,6 @@ try{
  assert.equal(gear('Mandag',/varme klær/i).length,1);
  assert.equal(gear('Tirsdag',/varme klær/i).length,1);
  console.log(JSON.stringify({school:'fagerholt',grade:'3',week:50,sourcePairs:items.length,quizRounds:10,cacheRepair:true,packingVerified:true,packingAudit:p.packingAudit}));
-}catch(e){console.error('Fagerholt W50:',e.message);failed=true;}
+}catch(e){if(historicalSourceUnavailable(e,current,{year:2026,week:50},{strict})){unavailable.push('Fagerholt W50');reportUnavailable('Fagerholt W50','HTTP '+e.status);}else{console.error('Fagerholt W50:',e.message);failed=true;}}
+console.log('SOURCE_COVERAGE '+JSON.stringify({state:failed?'failed':unavailable.length?'incomplete':'verified',unavailable}));
 if(failed)throw Error('Original PDF acceptance failed');

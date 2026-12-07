@@ -3,11 +3,19 @@ on:
   pull_request:
     paths:
       - 'scripts/quality-w50-incidents.mjs'
+      - 'scripts/historical-source-status.mjs'
+      - 'tests/historical-source-status.test.mjs'
+      - 'tests/quality/w50-incident-sources.json'
       - 'lib/quality-*.mjs'
       - 'lib/homework-*.mjs'
       - 'lib/packing-*.mjs'
       - '.github/workflows/quality-w50-incidents.yml'
   workflow_dispatch:
+    inputs:
+      require_historical:
+        description: 'Require every original PDF even after the target week'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -20,7 +28,12 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
-      - run: node scripts/quality-w50-incidents.mjs
+      - name: Required source-shaped fixtures
+        run: node --test tests/quality-source-repair-v33.test.mjs tests/historical-source-status.test.mjs
+      - name: Exact original PDF verification
+        env:
+          REQUIRE_HISTORICAL_PDFS: ${{ inputs.require_historical || false }}
+        run: node scripts/quality-w50-incidents.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
