@@ -55,7 +55,10 @@ export function coverageCheck(rows,categories,cat){
   if(!cat.pages.has(r.page)||!categories.includes(r.category)||seen.has(key))throw Error('coverage_invalid');
   seen.set(key,r);
  }
- for(const p of cat.pages.keys())for(const c of categories)if(!seen.has(p+':'+c))throw Error('coverage_missing');
+ // Incomplete model coverage is evidence of uncertainty, not absence.
+ for(const p of cat.pages.keys())for(const c of categories)if(!seen.has(p+':'+c))
+  seen.set(p+':'+c,{page:p,category:c,state:'uncertain',reason:'missing_model_coverage'});
+
  return seen;
 }
 export function validateStructure(raw,cat){
@@ -76,7 +79,7 @@ export function validateStructure(raw,cat){
 export function reconcile(parts,cat,meta){
  const accepted=[],quarantine=[],issues=[],audit=[],coverage=[];
  for(const p of parts){
-  coverageCheck(p.coverage,p.categories,cat);coverage.push(...p.coverage);
+  coverage.push(...coverageCheck(p.coverage,p.categories,cat).values());
   for(const f of p.facts){
    const reasons=[];
    if(!p.categories.includes(f.category)||!f.text.trim())reasons.push('category_or_text');
@@ -124,5 +127,5 @@ export function checkReview(raw,candidate,cat){
   if(!cat.pages.has(i.page)||i.factIds.some(id=>!ids.has(id))||i.evidence.some(e=>checkEvidence(e,cat)==='invalid'))throw Error('review_issue_invalid');
  }
  const pass=raw.verdict==='pass'&&raw.issues.length===0&&[...rows.values()].every(x=>['complete','absent'].includes(x.state))&&candidate.quarantine.length===0&&candidate.issues.length===0;
- return {...raw,pass};
+ return {...raw,checks:[...rows.values()],coverageMissing:[...rows.values()].filter(x=>x.reason==='missing_model_coverage').length,pass};
 }
