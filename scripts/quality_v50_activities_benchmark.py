@@ -67,7 +67,14 @@ def compare(ref,candidate):
     for p in ('practical','timetable','packing'):
         fs=[f for f in findings if f['partition']==p]
         summary[p]={'references':sum('reference' in f for f in fs),'candidates':sum(partition(c)==p for c in actual),'counts':dict(Counter(f['status'] for f in fs)),'linkedWithFieldDifferences':sum(bool(f.get('fields')) for f in fs),'fieldDifferences':dict(Counter(k for f in fs for k in f.get('fields',[])))}
-    return {'summary':summary,'findings':findings,'pending':candidate['pending'],'accuracyClaim':None}
+    # Expose source coordinates and structured scope for every unmatched or
+    # discrepant candidate, without publishing raw PDF text or contacts.
+    diagnostics=[]
+    for finding in findings:
+        if 'candidate' not in finding or finding['status']=='exact_text_and_fields':continue
+        i=finding['candidate'];a=actual[i]
+        diagnostics.append({'candidate':i,'partition':partition(a),'status':finding['status'],'reference':finding.get('reference'),'page':a['page'],'sourceId':a.get('sourceId'),'sourceRegion':a.get('sourceRegion'),'scopeMode':a.get('scopeMode'),'fields':{k:a.get(k) for k in FIELDS if k in a},'expectedFields':{k:next((r.get(k) for r in refs if r['id']==finding.get('reference')),None) for k in finding.get('fields',[])},'additionalEvidence':[{'page':e.get('page'),'sourceId':e.get('sourceId'),'region':e.get('region')} for e in a.get('additionalEvidence',[])]})
+    return {'summary':summary,'findings':findings,'diagnostics':diagnostics,'pending':candidate['pending'],'accuracyClaim':None}
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--pdf-dir',type=Path);ap.add_argument('--output',type=Path,default=Path('quality-v504-results/report.json'));args=ap.parse_args()
     manifest=read_json(ROOT/'tests/quality/w50-incident-sources.json');golden=read_json(ROOT/'tests/quality/w50-golden-review.json')
