@@ -36,7 +36,7 @@ async function original(src,dir){
 }
 const countBy=(xs,k)=>xs.reduce((a,x)=>(a[x[k]]=(a[x[k]]||0)+1,a),{});
 const sumUsage=rows=>({callsWithUsage:rows.length,input:rows.reduce((n,x)=>n+(x.input_tokens??x.input??0),0),output:rows.reduce((n,x)=>n+(x.output_tokens??x.output??0),0),cached:rows.reduce((n,x)=>n+(x.input_tokens_details?.cached_tokens??x.cached??0),0)});
-const countReview=r=>({pass:r.pass,issues:r.issues,issueCounts:r.issueCounts,checks:countBy(r.checks,'state'),cleanup:r.fileCleanup});
+const countReview=r=>({pass:r.pass,issues:r.issues,issueCounts:r.issueCounts,checks:countBy(r.checks,'state'),coverageMissing:r.coverageMissing,fullyChecked:r.checks.every(x=>x.state!=='uncertain'),cleanup:r.fileCleanup});
 async function main(){
  const {values:a}=parseArgs({options:{live:{type:'boolean',default:false},'prepare-only':{type:'boolean',default:false},dataset:{type:'string',default:'random30'},cases:{type:'string',default:'1'},start:{type:'string',default:'0'},engines:{type:'string',default:'A,B,C,D'},'pdf-dir':{type:'string'},'rules-dir':{type:'string'},output:{type:'string',default:'quality-v60-results/report.json'},'max-calls':{type:'string',default:'20'},'max-repairs':{type:'string',default:'1'}},strict:true});
  if(!['random30','w50'].includes(a.dataset))throw Error('invalid_dataset');
@@ -119,7 +119,7 @@ async function main(){
       facts=projectFacts(x.facts);internal={issues:x.issues.length,quarantined:x.quarantined.length};
      }else{
       const r=await interpretV60(bytes,{...opts,layout,model,reviewModel,mode:e==='C'?'direct':'specialized',maxRepairs});
-      facts=projectFacts(r.candidate.facts);internal={reviewPass:r.review.pass,reviewIssues:r.review.issues.length,localIssues:r.candidate.issues.length,quarantined:r.candidate.quarantine.length,repairs:r.repairs,cleanup:r.fileCleanup,sourceStatus:countBy(r.candidate.facts.flatMap(f=>f.sourceStatus.map(status=>({status}))),'status')};
+      facts=projectFacts(r.candidate.facts);internal={reviewPass:r.review.pass,reviewIssues:r.review.issues.length,reviewCoverageMissing:r.review.coverageMissing,extractionCoverageMissing:r.candidate.coverage.filter(x=>x.reason==='missing_model_coverage').length,quarantineReasons:countBy(r.candidate.quarantine.flatMap(f=>f.reasons.map(reason=>({reason}))),'reason'),localIssues:r.candidate.issues.length,quarantined:r.candidate.quarantine.length,repairs:r.repairs,cleanup:r.fileCleanup,sourceStatus:countBy(r.candidate.facts.flatMap(f=>f.sourceStatus.map(status=>({status}))),'status')};
      }
      stage.extractionSeconds=Math.round(performance.now()-t)/1000;stage.categories=countBy(facts,'category');stage.candidates=facts.length;stage.internal=internal;
      const review=await evaluateBlind(bytes,facts,{...opts,pageCount:src.pages,model:judgeModel,onUsage:u=>judgeUsage.push(u)});
