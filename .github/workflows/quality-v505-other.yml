@@ -1,0 +1,37 @@
+name: AI quality 5.0.5 remaining content benchmark
+on:
+  pull_request:
+    paths:
+      - 'scripts/quality_v50_*.py'
+      - 'scripts/test_quality_v505.py'
+      - 'scripts/quality-v50-requirements.txt'
+      - 'tests/quality/w50-*.json'
+      - '.github/workflows/quality-v505-other.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quality-v505-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/quality-v50-requirements.txt
+      - run: python -m pip install -r scripts/quality-v50-requirements.txt
+      - run: python -m unittest discover -s scripts -p test_quality_v505.py -v
+      - run: node scripts/check-w50-golden.mjs --structure-only
+      - run: python scripts/quality_v50_other_benchmark.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-v505-other-report
+          path: quality-v505-results/report.json
+          if-no-files-found: warn
+          retention-days: 14
