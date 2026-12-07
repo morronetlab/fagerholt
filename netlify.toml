@@ -93,6 +93,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/quality-operations"
+  to = "/.netlify/functions/quality-operations"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/operations-health"
   to = "/.netlify/functions/operations-health"
   status = 200

@@ -1,3 +1,4 @@
+import {queueQualityReview,isProduction} from '../../lib/quality-operations.mjs';
 import {siteConfig} from '../../public/site-config.mjs';
 import {schoolCalendar} from '../../lib/calendar.mjs';
 import {findPdfLinks,choosePdf,analyzePdfPages,pdfItemsFromTextContent} from '../../lib/plan-core.mjs';
@@ -49,7 +50,7 @@ export async function pdfPages(bytes){
 /** Dependency injection is used only for local tests; no sample data in live API. */
 export function createPlanHandler({fetchImpl=fetch,parsePdfPages=pdfPages,now=()=>new Date(),
     storeFactory=openAIStore,queueJob=queueAIJob,env=process.env}={}){
-  return async function handler(request){
+  return async function handler(request,context){
     if(request.method&&request.method!=='GET')return reply({error:'Kun GET støttes'},405);
     const started=performance.now();
     const metrics={};
@@ -109,7 +110,8 @@ export function createPlanHandler({fetchImpl=fetch,parsePdfPages=pdfPages,now=()
           const hash=digestPdf(bytes);
           const key=cacheKey({school:school.id,grade,year,week,hash,model:env.OPENAI_MODEL||'gpt-4.1-mini'});
           const store=await storeFactory();
-          const cached=await store.get(key,{type:'json',consistency:'strong'});
+          const entry=typeof store.getWithMetadata==='function'?await store.getWithMetadata(key,{type:'json',consistency:'strong'}):null;
+          const cached=entry?entry.data:await store.get(key,{type:'json',consistency:'strong'});
           if(cached?.parser==='ai'&&(cached.schoolId===school.id||(school.id==='fagerholt'&&!cached.schoolId))&&cached.grade===grade&&cached.week===week&&cached.year===year&&cached.pdf===pdf.url){
             // Signed proof for a separate, cached ranking of this exact PDF.
             // It does not permit the browser to submit text to OpenAI.
@@ -128,11 +130,12 @@ export function createPlanHandler({fetchImpl=fetch,parsePdfPages=pdfPages,now=()
                 const refreshed=refreshCachedEvidence(cached,pageLayouts);
                 if(refreshed.changed){
                   ready=refreshed.plan;
-                  try{await store.setJSON(key,ready);}
+                  try{const saved=await store.setJSON(key,ready,entry?.etag?{onlyIfMatch:entry.etag}:{});if(entry?.etag&&!saved.modified)ready=await store.get(key,{type:'json',consistency:'strong'})||cached;}
                   catch(error){console.warn('Could not persist corrected source evidence:',error?.message);}
                 }
               }catch(error){console.warn('Could not refresh cached source evidence:',error?.message);}
             }
+            if(ready.qualityReview?.status==='partial'&&ready.qualityReview.reason==='review_failed'&&isProduction(context,env)&&typeof context?.waitUntil==='function')context.waitUntil(queueQualityReview({store,request,target:{school:school.id,grade,year,week},key,automatic:true,env}).catch(()=>{}));
             return monitoredReply({...base,...ready,pdfSizeBytes:bytes.length,publishedWeek:pdf.week,aiStatus:'ready',practicalPriorityToken});
           }
           if(statusOnly){
