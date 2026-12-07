@@ -96,6 +96,88 @@ def table_events(layout,page):
                             result.append(make_fact(layout,n,'events',label,c['id']+':'+str(i),c['box'],day=day,group=group,time=clock(label) if re.search(r'\bkl\b',label,re.I) else None,kind='timetable',order=order))
             if not result:pending.append({'page':n,'reason':'empty_timetable_candidates'})
     return result,pending
+def timed_band_fallback(layout,p):
+    """Recover explicit timed rows even if table finder splits the header
+    and body. Strict five-day band + left time column; never infer groups."""
+    if p['groupLegendAB']:return [],[]
+    words={w['id']:w for w in p['words']}
+    bands=[b for b in p['weekdayBands'] if b['days']==DAYS]
+    candidates=[]
+    for band in bands:
+        hs=[words[x] for x in band['wordIds']]
+        centers=[(w['box'][0]+w['box'][2])/2 for w in hs]
+        step=min(b-a for a,b in zip(centers,centers[1:]))
+        if step<30:continue
+        left=centers[0]-step*.5;edges=[left]+[(a+b)/2 for a,b in zip(centers,centers[1:])]+[centers[-1]+step*.5]
+        top=max(w['box'][3] for w in hs)
+        ls=sorted([l for l in p['lines'] if l['box'][0]<left-5 and l['box'][1]>top and l['box'][2]<=left+2 and clock(l['text'])],key=lambda l:l['box'][1])
+        rows=[];i=0
+        while i<len(ls):
+            a=ls[i];t=clean(a['text']);tm=clock(t);end=a['box'][3]
+            if '–' not in tm and re.search(r'[-–]\s*
+    facts=[];pending=[];n=page['page']
+    for block in page['blocks']:
+        # Paragraph line wrapping is preserved by layout, not page-wide joins.
+        raw=clean(block['text'])
+        if not raw or PAST.search(raw) and not re.search(r'\bskal\b',raw,re.I):continue
+        # Sentence boundaries after lowercase/word punctuation; avoid dates,
+        # abbreviations and decimals. Only explicit day or daily recurrence.
+        sentences=re.split(r'(?<=[!?])\s+|(?<=[a-zæøå])\.\s+(?=[A-ZÆØÅ])',raw)
+        for i,s in enumerate(sentences):
+            s=clean(s);m=EVENT.search(s)
+            if not m or PAST.search(s):continue
+            ds=weekdays(s);dt,dd,scope=date_scope(s,year,week)
+            if scope in ('future','past','invalid_date','ambiguous_date'):continue
+            if dd and ds and dd not in ds:
+                pending.append({'page':n,'sourceId':block['id'],'reason':'date_day_conflict'});continue
+            if dd:ds=[dd]
+            if not ds and not re.search(r'\b(?:daglige|hver dag)\b',s,re.I):continue
+            if len(ds)>1 and not re.search(r'\bleksehjelp\b',s,re.I):
+                pending.append({'page':n,'sourceId':block['id'],'reason':'multiple_days_in_event'});continue
+            if re.search(r'\b(?:gruppe|klasse)\s+[a-z0-9]+\b',s,re.I):
+                pending.append({'page':n,'sourceId':block['id'],'reason':'group_event_requires_review'});continue
+            for j,d in enumerate(ds or [None]):
+                extra={'repeatDays':DAYS.copy()} if d is None else {}
+                if dt:extra['date']=dt
+                if re.search(r'\bpåmeldt\b',s,re.I):extra['condition']='påmeldt'
+                facts.append(make_fact(layout,n,'events',m.group(),block['id']+f':event:{i}:{j}',block['box'],sourceQuote=s,day=d,time=clock(s),kind='practical',**extra))
+    return facts,pending
+def interpret_activities(layout,year,week):
+    facts=[];pending=[]
+    for p in layout['pages']:
+        if p['state']=='blank':continue
+        if p['requiresVisualReview']:pending.append({'page':p['page'],'reason':'visual_section_review'})
+        if p['rotation']:continue
+        f,q=table_events(layout,p);facts.extend(f);pending.extend(q)
+        if not f:
+            f,q=timed_band_fallback(layout,p);facts.extend(f);pending.extend(q)
+        f,q=practical_events(layout,p,year,week);facts.extend(f);pending.extend(q)
+    return {'facts':deduplicate(facts),'pending':pending}
+,t) and i+1<len(ls):
+                b=ls[i+1];bt=clean(b['text']);gap=b['box'][1]-a['box'][3]
+                if re.fullmatch(r'\d{1,2}[:.]\d{2}',bt) and -2<=gap<=30:
+                    tm+='–'+clock(bt);end=b['box'][3];i+=1
+            if '–' in tm:rows.append((a['box'][1],end,tm,a['id']))
+            i+=1
+        if len(rows)<3:continue
+        facts=[]
+        for y0,y1,tm,rowid in rows:
+            for j,d in enumerate(DAYS):
+                # Use line centers; require actual geometry near time labels.
+                # A broad prose region or inferred blank/merged cell is not an event.
+                ls=[l for l in p['lines'] if y0-5<=(l['box'][1]+l['box'][3])/2<=y1+5 and edges[j]<=(l['box'][0]+l['box'][2])/2<edges[j+1] and l['box'][0]>=edges[j]-6 and l['box'][2]<=edges[j+1]+6]
+                ls.sort(key=lambda l:(l['box'][1],l['box'][0]))
+                if not ls:continue
+                label=clean(' '.join(l['text'] for l in ls))
+                if not label or FOOTER.match(label):continue
+                # Special events stay reviewable separately; a physical cell
+                # still records only its explicit row, not an inferred merged span.
+                region=[min(l['box'][0] for l in ls),min(l['box'][1] for l in ls),max(l['box'][2] for l in ls),max(l['box'][3] for l in ls)]
+                facts.append(make_fact(layout,p['page'],'events',label,rowid+':'+str(j),region,day=d,time=tm,kind='timetable',scopeMode='timed_band_candidate'))
+        if facts:candidates.append(facts)
+    if len(candidates)!=1:return [],[{'page':p['page'],'reason':'ambiguous_timed_band'}] if candidates else []
+    return candidates[0],[{'page':p['page'],'reason':'timed_band_merged_cells_review'}]
+
 def practical_events(layout,page,year,week):
     facts=[];pending=[];n=page['page']
     for block in page['blocks']:
