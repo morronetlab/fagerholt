@@ -1,7 +1,7 @@
 name: AI quality 6.0.6 live random30 comparison
 on:
   pull_request:
-    types: [opened, synchronize]
+    types: [opened]
     branches: [feature/quality-v60-ai-engine]
 permissions:
   contents: read
