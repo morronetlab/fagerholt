@@ -1,7 +1,7 @@
 import unittest
 import pymupdf as pdf
 from quality_v50_layout import analyse
-from quality_v50_activities import clock,date_scope,deduplicate,interpret_activities
+from quality_v50_activities import clock,date_scope,deduplicate,interpret_activities,timed_band_fallback
 from quality_v50_packing import interpret_packing
 from quality_v50_activities_benchmark import compare
 
@@ -47,4 +47,35 @@ class Tests(unittest.TestCase):
         self.assertFalse(any(f['text'] in ('nisselue','gymtøy') for f in fs))
         self.assertTrue(any(f['text']=='handlenett eller pose' and f['alternative'] for f in fs))
 
+    def test_equipment_heading_separate_evidence(self):
+        with pdf.open() as doc:
+            p=doc.new_page()
+            p.insert_text((40,50),'Det er viktig at alle elevene har med:',fontsize=11)
+            p.insert_text((58,75),'- Gymtøy på mandager',fontsize=11)
+            p.insert_text((58,100),'- Innesko på skolen',fontsize=11)
+            l=analyse(doc.tobytes())
+        fs=interpret_packing(l,2026,50)['facts'];by={f['text']:f for f in fs}
+        self.assertEqual(by['gymtøy']['day'],'Mandag')
+        self.assertTrue(by['innesko']['standing'])
+        self.assertEqual(by['gymtøy']['requirement'],'required')
+        self.assertIn('viktig at',by['gymtøy']['instructionEvidence']['sourceQuote'])
+        self.assertNotIn('Husk å ta med',by['gymtøy']['sourceQuote'])
+    def test_timed_band_without_table(self):
+        with pdf.open() as doc:
+            p=doc.new_page()
+            for j,d in enumerate(['Mandag','Tirsdag','Onsdag','Torsdag','Fredag']):
+                p.insert_text((100+j*90,40),d,fontsize=10)
+            for i,(start,end) in enumerate([('08:30','09:30'),('09:45','10:45'),('11:00','12:00')]):
+                y=80+i*65
+                p.insert_text((32,y),start+'-',fontsize=10)
+                p.insert_text((32,y+15),end,fontsize=10)
+                for j in range(5):p.insert_text((105+j*90,y+5),'Gym' if j==3 else 'Norsk',fontsize=10)
+            l=analyse(doc.tobytes())
+        l['pages'][0]['tables']=[]
+        fs,pending=timed_band_fallback(l,l['pages'][0])
+        self.assertEqual(len(fs),15)
+        self.assertTrue(any(f['day']=='Torsdag' and f['text']=='Gym' and f['time']=='09:45–10:45' for f in fs))
+        self.assertTrue(any(q['reason']=='timed_band_merged_cells_review' for q in pending))
+
 if __name__=='__main__':unittest.main()
+
