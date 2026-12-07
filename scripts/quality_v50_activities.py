@@ -66,6 +66,10 @@ def table_events(layout,page):
             ends=[c['box'][1] for c in cells if c['row']>row and re.match(r'^(?:lekser|ukelekse)\s*:',c['text'],re.I)]
             if ends:bottom=min(bottom,min(ends))
             timed=any(clock(c['text']) for c in cells if c['box'][2]<=left+2 and c['row']>row)
+            # A compact daily overview with end-time labels in each column
+            # is not the same as a full recurring timetable. Preserve its
+            # explicit practical activities separately.
+            compact=not timed and sum(any(c['row']>row and c['box'][0]>=h['box'][0]-2 and c['box'][2]<=h['box'][2]+2 and re.search(r'\bslutt\s*:?\s*\d',c['text'],re.I) and c['box'][1]<bottom for c in cells) for h in hs)>=4
             for h in hs:
                 day=DAY[norm(h['text'])];x0,y0,x1,y1=h['box']
                 cs=[c for c in cells if c['row']>row and c['box'][1]<bottom-1 and c['box'][0]>=x0-2 and c['box'][2]<=x1+2 and clean(c['text'])]
@@ -86,6 +90,20 @@ def table_events(layout,page):
                         tm=clock(tc[0]['text']) if len(tc)==1 else None
                         if tm is None:pending.append({'page':n,'sourceId':c['id'],'reason':'unknown_slot_time'})
                         result.append(make_fact(layout,n,'events',raw,c['id'],c['box'],day=day,group=group,time=tm,kind='timetable'))
+                    elif compact:
+                        # Separate capitalized labels; preserve lower-case
+                        # wrapped continuations. Strip only explicit gear cue
+                        # from event label, retaining source quote intact.
+                        labels=[]
+                        for line in lines:
+                            if FOOTER.match(line):break
+                            if labels and (line[0].islower() or labels[-1].endswith((' og',' -','/'))):
+                                labels[-1]+=' '+line
+                            else:labels.append(line)
+                        for i,label in enumerate(labels):
+                            name=re.split(r'\s*[-–]\s*husk\b',label,maxsplit=1,flags=re.I)[0].strip()
+                            if name:
+                                result.append(make_fact(layout,n,'events',name,c['id']+':'+str(i),c['box'],sourceQuote=label,day=day,time=clock(label),kind='practical',scopeMode='compact_day_overview'))
                     else:
                         # Short un-timed columns can have one line per lesson or
                         # wrapped prose. Split only for compact label lists.
