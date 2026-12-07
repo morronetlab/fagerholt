@@ -72,3 +72,20 @@ test('background rejects unsigned and preview requests before accessing blobs',a
  assert.equal((await handler(make(),{deploy:{context:'production'}})).status,401);assert.equal(calls,0);
  assert.equal(isProduction({deploy:{context:'deploy-preview'}},env),false);
 });
+
+test('a verified missing glossary is staged for manual approval, and only exact proposal is committed',async()=>{
+ const db=memory();await db.setJSON(key,base());let payload,clock=at,reviewCalls=0;
+ const dispatch=async(url,opts)=>{payload=JSON.parse(opts.body);return new Response(null,{status:202})};
+ const source={width:595,height:842,items:[{text:'Lekser uke 50 Engelsk: Øv på de høyfrekvente ordene must - må, new - ny.',x:50,y:100,width:450}]};
+ const issue={category:'vocabulary',type:'missing',sourcePage:1,sourceQuote:'must - må, new - ny',detail:'To gloser mangler'};
+ await queueQualityReview({store:db,request:request(null),target,key,env,dispatch,now:clock});
+ const execute=()=>executeQualityJob({store:db,payload,parsePages:async()=>[source],fetchImpl:fakePdf,review:async()=>++reviewCalls===1?{verdict:'changes_needed',pagesChecked:[1],issues:[issue]}:pass(),env,now:()=>clock,observe:async()=>{}});
+ assert.equal(await execute(),true);
+ const old=await db.get(key);assert.equal(old.qualityReview.status,'partial');assert.deepEqual(old.vocabulary,[]);
+ const detail=await readQualityCase(db,target,key,clock);assert.ok(detail.proposal);assert.match(detail.proposal.changes[0].text,/must/);
+ assert.equal((await queueQualityReview({store:db,request:request(null),target,key,action:'approve',proposalId:'wrong-id',env,dispatch,now:clock})).state,'stale');
+ clock+=1000;
+ assert.equal((await queueQualityReview({store:db,request:request(null),target,key,action:'approve',proposalId:detail.proposal.id,env,dispatch,now:clock})).state,'queued');
+ assert.equal(await execute(),true);
+ const updated=await db.get(key);assert.equal(updated.qualityReview.status,'approved');assert.equal(updated.vocabulary.length,1);assert.deepEqual(updated.days,old.days);assert.equal(reviewCalls,2);
+});

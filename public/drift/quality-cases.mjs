@@ -52,6 +52,7 @@ export function renderQualityCases({target,summary,request,active=()=>true,onCha
     const x=data.selected;selected=x.id;
     const link=add(detail,'a','Åpne original-PDF');link.href=x.pdf;link.target='_blank';link.rel='noopener noreferrer';
     if(x.sourceAudit?.status==='attention')add(detail,'p','Praktisk kildekontroll: '+(x.sourceAudit.missing||0)+' mangler, '+(x.sourceAudit.unsupported||0)+' uten kilde.');
+    if(x.observed?.length){add(detail,'h4','Nåværende tolkning · aktuelle kategorier');for(const item of x.observed)add(detail,'p',label(item.category)+(item.day?' · '+item.day:'')+': '+item.text);}
     if(x.details){renderIssues(detail,x.details.final,'Avvik i beholdt plan');renderIssues(detail,x.details.rejected,'Avvik i avvist kandidat');}
     else add(detail,'p','Detaljer fra eldre kontroll er ikke lagret. En ny kontroll kan gi konkrete kildeutdrag.','hint');
     if(x.job){add(detail,'p',jobLabels[x.job.state]||x.job.state);if(x.job.error)add(detail,'p',errors[x.job.error]||'Kontroll feilet.','error');}
@@ -67,6 +68,7 @@ export function renderQualityCases({target,summary,request,active=()=>true,onCha
     if(x.proposal){
      add(detail,'h4','Kildeverifisert forslag · må godkjennes');
      for(const v of x.proposal.changes)add(detail,'p',label(v.category)+(v.day?' · '+v.day:'')+': '+v.text);
+     renderIssues(detail,x.proposal.details?.initial,'Grunnlag for foreslått rettelse');
      const approve=add(controls,'button','Godkjenn rettelse');approve.type='button';approve.disabled=!data.writable||working;approve.onclick=()=>{if(confirm('Godkjenn de viste tilleggene? Original-PDF og cacheversjon kontrolleres på nytt.'))action('approve',x.proposal.id);};
     }
     if(x.quality.status!=='approved'){
