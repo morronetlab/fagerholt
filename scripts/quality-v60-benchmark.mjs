@@ -38,7 +38,7 @@ const countBy=(xs,k)=>xs.reduce((a,x)=>(a[x[k]]=(a[x[k]]||0)+1,a),{});
 const sumUsage=rows=>({callsWithUsage:rows.length,input:rows.reduce((n,x)=>n+(x.input_tokens??x.input??0),0),output:rows.reduce((n,x)=>n+(x.output_tokens??x.output??0),0),cached:rows.reduce((n,x)=>n+(x.input_tokens_details?.cached_tokens??x.cached??0),0)});
 const countReview=r=>({pass:r.pass,issues:r.issues,issueCounts:r.issueCounts,checks:countBy(r.checks,'state'),cleanup:r.fileCleanup});
 async function main(){
- const {values:a}=parseArgs({options:{live:{type:'boolean',default:false},dataset:{type:'string',default:'random30'},cases:{type:'string',default:'1'},start:{type:'string',default:'0'},engines:{type:'string',default:'A,B,C,D'},'pdf-dir':{type:'string'},'rules-dir':{type:'string'},output:{type:'string',default:'quality-v60-results/report.json'},'max-calls':{type:'string',default:'16'},'max-repairs':{type:'string',default:'1'}},strict:true});
+ const {values:a}=parseArgs({options:{live:{type:'boolean',default:false},dataset:{type:'string',default:'random30'},cases:{type:'string',default:'1'},start:{type:'string',default:'0'},engines:{type:'string',default:'A,B,C,D'},'pdf-dir':{type:'string'},'rules-dir':{type:'string'},output:{type:'string',default:'quality-v60-results/report.json'},'max-calls':{type:'string',default:'20'},'max-repairs':{type:'string',default:'1'}},strict:true});
  if(!['random30','w50'].includes(a.dataset))throw Error('invalid_dataset');
  const n=Number(a.cases),offset=Number(a.start),maxCalls=Number(a['max-calls']),maxRepairs=Number(a['max-repairs']);
  const engines=[...new Set(a.engines.split(','))];
@@ -80,7 +80,8 @@ async function main(){
     layout=JSON.parse(p.stdout);if(layout.sha256!==src.sha256||layout.pages.length!==src.pages)throw Error('layout_mismatch');
    }catch(e){row.status='source_failed';row.errorType=e.name;continue;}
    // Deterministic rotation reduces evaluation-order bias without revealing engine name to judge.
-   const order=engines.slice(offset%engines.length).concat(engines.slice(0,offset%engines.length));offset_unused(order);
+   const rotation=(offset+report.cases.length-1)%engines.length;
+   const order=engines.slice(rotation).concat(engines.slice(0,rotation));
    for(const e of order){
     const stage={status:'failed'},before=used,t=performance.now(),usage=[],judgeUsage=[];
     row.engines[e]=stage;
@@ -120,10 +121,11 @@ async function main(){
   return [e,{completed:ok.length,failed:n-ok.length,judgePass:ok.filter(r=>r.judge.pass).length,judgeIssues:ok.reduce((s,r)=>s+r.judge.issues,0),modelCalls:rs.reduce((s,r)=>s+r.modelCalls,0),candidateCounts:ok.reduce((s,r)=>s+r.candidates,0)}];
  }));
  // Pairwise fairness: aggregate judge comparisons only on common completed documents.
- report.commonCompleted=report.cases.filter(r=>engines.every(e=>r.engines[e]?.status==='completed')).map(r=>r.school+':'+r.grade);
+ const common=report.cases.filter(r=>engines.every(e=>r.engines[e]?.status==='completed'));
+ report.commonCompleted=common.map(r=>r.school+':'+r.grade);
+ report.commonSummary=Object.fromEntries(engines.map(e=>[e,{documents:common.length,judgeIssues:common.reduce((s,r)=>s+r.engines[e].judge.issues,0),judgePass:common.filter(r=>r.engines[e].judge.pass).length}]));
  await mkdir(resolve(a.output,'..'),{recursive:true});await writeFile(a.output,JSON.stringify(report,null,2)+'\n');
  console.log('V60_SUMMARY '+JSON.stringify({summary:report.summary,commonCompleted:report.commonCompleted.length,modelCalls:used}));
  process.exitCode=report.commonCompleted.length===n?0:1;
 }
-function offset_unused(_){/* rotation is deterministic; no random selection */ }
 main().catch(e=>{console.error('V60 benchmark stopped:',e.message);process.exitCode=1;});
