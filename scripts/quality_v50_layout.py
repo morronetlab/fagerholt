@@ -126,5 +126,20 @@ def analyse(data):
             # don't extend a heading to unrelated neighboring columns.
             blocks=[{"id":identifier(sha,n,"block",i),"box":box(b[:4]),"text":b[4].strip(),"lineIds":[l["id"] for l in lines if pdf.Rect(b[:4]).contains(pdf.Rect(l["box"]))]} for i,b in enumerate(page.get_text("blocks")) if b[6]==0 and b[4].strip()]
             sections,scopes=structural_hints(sha,n,headings,blocks,tables,groupLegend)
-            result["pages"].append({"page":n,"width":page.rect.width,"height":page.rect.height,"rotation":page.rotation,"state":state,"words":words,"lines":lines,"blocks":blocks,"headings":headings,"tables":tables,"weekdayBands":weekdayBands,"groupLegendAB":groupLegend,"sectionCandidates":sections,"scopeCandidates":scopes,"requiresVisualReview":state=="visual_only" or page.rotation!=0})
+            # A large embedded raster may contain section labels absent from
+            # the text layer, even on a page with abundant extractable text.
+            visualRegions=[]
+            seenRegions=set()
+            for info in page.get_image_info():
+                rect=pdf.Rect(info["bbox"]) & page.rect
+                if rect.is_empty:
+                    continue
+                bounds=tuple(box(rect))
+                if bounds in seenRegions:
+                    continue
+                seenRegions.add(bounds)
+                coverage=rect.get_area()/max(1,page.rect.get_area())
+                visualRegions.append({"id":identifier(sha,n,"visual",len(visualRegions)),"box":list(bounds),"pageCoverage":round(coverage,4),"kind":"embedded_image","requiresVisualReview":coverage>=.20})
+            visualPending=state=="visual_only" or page.rotation!=0 or any(v["requiresVisualReview"] for v in visualRegions)
+            result["pages"].append({"page":n,"width":page.rect.width,"height":page.rect.height,"rotation":page.rotation,"state":state,"words":words,"lines":lines,"blocks":blocks,"headings":headings,"tables":tables,"weekdayBands":weekdayBands,"groupLegendAB":groupLegend,"sectionCandidates":sections,"scopeCandidates":scopes,"visualRegions":visualRegions,"requiresVisualReview":visualPending})
     return result
