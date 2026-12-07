@@ -162,4 +162,11 @@ def interpret(data,year,week):
     if hw['sha256']!=layout['sha256']:raise ValueError('extractor source mismatch')
     parts={'homework':hw,'activities':interpret_activities(layout,year,week),'packing':interpret_packing(layout,year,week),'other':interpret_other(layout,year,week)}
     merged=merge_candidates(layout,parts,year,week)
+    # Track every input candidate, including a merged or quarantined record.
+    # This is an invariant, independent of the W50 reference corpus.
+    input_count=sum(len(v['facts']) for v in parts.values())
+    accounted=len(merged['facts'])+len(merged['quarantined'])+len(merged['audit'])
+    if input_count!=accounted:raise ValueError('unaccounted candidate')
+    if len({f['id'] for f in merged['facts']})!=len(merged['facts']):raise ValueError('duplicate unified fact id')
+    merged['accounting']={'input':input_count,'retained':len(merged['facts']),'quarantined':len(merged['quarantined']),'merged':len(merged['audit']),'complete':True}
     return {'schemaVersion':1,'engineVersion':'5.0.6','sha256':layout['sha256'],'year':year,'week':week,'status':'candidate_only','pages':len(layout['pages']),'moduleCounts':{k:len(v['facts']) for k,v in parts.items()},'productionWrites':0,'modelCalls':0,'seconds':round(time.monotonic()-start,3),**merged}
