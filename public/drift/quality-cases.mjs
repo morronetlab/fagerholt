@@ -55,6 +55,7 @@ export function renderQualityCases({target,summary,request,active=()=>true,onCha
     if(x.observed?.length){add(detail,'h4','Nåværende tolkning · aktuelle kategorier');for(const item of x.observed)add(detail,'p',label(item.category)+(item.day?' · '+item.day:'')+': '+item.text);}
     if(x.details){renderIssues(detail,x.details.final,'Avvik i beholdt plan');renderIssues(detail,x.details.rejected,'Avvik i avvist kandidat');}
     else add(detail,'p','Detaljer fra eldre kontroll er ikke lagret. En ny kontroll kan gi konkrete kildeutdrag.','hint');
+    add(detail,'p','Gjeldende kvalitetsstatus: '+(x.quality.status==='approved'?'Godkjent':x.quality.status==='partial'?label(x.quality.reason):'Ikke kontrollert'));
     if(x.job){add(detail,'p',jobLabels[x.job.state]||x.job.state);if(x.job.error)add(detail,'p',errors[x.job.error]||'Kontroll feilet.','error');}
     const controls=add(detail,'div',null,'quality-controls');
     const refresh=add(controls,'button','Oppdater kontrollstatus','secondary');refresh.type='button';refresh.onclick=()=>load(selected);
