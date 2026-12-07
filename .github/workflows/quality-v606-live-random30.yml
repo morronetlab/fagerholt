@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/quality-v606-aggregate.test.mjs tests/quality-v60-engine.test.mjs
+      - run: node --test tests/quality-v606-aggregate.test.mjs tests/quality-v60-engine.test.mjs tests/quality-v606-pilot-gate.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
