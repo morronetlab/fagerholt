@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {aggregate,checkManifest} from '../scripts/quality-v606-aggregate.mjs';
+const m=JSON.parse(readFileSync(new URL('./quality/v60-random30-sources.json',import.meta.url),'utf8'));
+const empty=(i)=>({dataset:'random30',productionWrites:0,accuracyClaim:null,maxCalls:17,engines:['A','B','C','D'],modelCalls:0,models:{model:'test'},cases:[{...m.sources[i],status:'source_failed',engines:{}}]});
+test('manifest exactly matches original sample fingerprint',()=>assert.equal(checkManifest(m),'854a2bfab267edd0be92a0b5289b3363474620730766dc84a2a28b2fb9ac0e1c'));
+test('missing cases remain explicit and never count as completed',()=>{const r=aggregate(m,[empty(0)]);assert.equal(r.requested,30);assert.equal(r.reported,1);assert.equal(r.commonCompleted,0);assert.equal(r.summary.A.failedOrMissing,30);});
+test('duplicates and excess budget fail closed',()=>{assert.throws(()=>aggregate(m,[empty(0),empty(0)]),/duplicate/);assert.throws(()=>aggregate(m,[{...empty(0),modelCalls:18}]),/budget/);});
+test('paired comparison excludes incompletely evaluated documents',()=>{const a=empty(0);a.modelCalls=1;a.cases[0].engines.A={status:'completed',modelCalls:1,judge:{pass:true,issues:0}};const r=aggregate(m,[a]);assert.equal(r.summary.A.completed,1);assert.equal(r.summary.A.commonCompleted,0);});
