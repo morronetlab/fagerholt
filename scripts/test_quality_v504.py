@@ -107,6 +107,29 @@ class Tests(unittest.TestCase):
         b={**a,'group':'B','page':2,'sourceId':'b','scopeMode':'explicit_narrative'}
         self.assertEqual(len(reconcile_activities([a,b],[])),2)
 
+    def test_explicit_sequence_does_not_invent_later_times(self):
+        from quality_v50_activities import explicit_event_sequence
+        p={'page':1,'filledRegions':[{'id':'fill','box':[100,100,190,220]}],
+           'lines':[{'id':'a','text':'Grøt kl.11.30','box':[110,110,175,123]},
+                    {'id':'b','text':'+utvidet','box':[110,139,175,152]},
+                    {'id':'c','text':'friminutt','box':[110,154,175,167]},
+                    {'id':'d','text':'Julefilm','box':[110,190,175,203]}]}
+        old=[{'day':'Tirsdag','sourceRegion':[110,154,175,167]}]
+        fs=explicit_event_sequence({'sha256':'x'},p,[10,100,190,280,370,460],90,[(100,140,'11:00–12:00','a'),(180,220,'12:00–13:00','b')],old)
+        self.assertEqual([(f['text'],f['time']) for f in fs],[('Grøt kl.11.30','11:30'),('utvidet friminutt',None),('Julefilm',None)])
+        self.assertTrue(all(f['additionalEvidence'][0]['sourceId']=='fill' for f in fs))
+    def test_packing_block_across_cells_not_reread(self):
+        from quality_v50_packing import packing_units
+        cells=[]
+        for i,day in enumerate(['Mandag','Tirsdag','Onsdag','Torsdag','Fredag']):
+            cells.append({'id':'h'+str(i),'text':day,'box':[i*100,0,(i+1)*100,20],'row':0,'column':i})
+        cells.append({'id':'c','text':'Ta med gymsko.','box':[400,20,500,100],'row':1,'column':4})
+        p={'tables':[{'cells':cells,'box':[0,0,500,100]}],'groupLegendAB':False,'blocks':[{'id':'b','box':[301,30,480,60],'text':'Ta med gymsko.','lineIds':['l']}],'lines':[{'id':'l','text':'Ta med gymsko.','box':[410,30,480,45]}]}
+        units=packing_units(p)
+        self.assertEqual(len(units),1)
+        self.assertEqual(units[0][3],'Fredag')
+
 if __name__=='__main__':unittest.main()
+
 
 
