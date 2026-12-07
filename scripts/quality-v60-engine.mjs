@@ -58,8 +58,12 @@ export async function interpretV60(bytes,{layout,grade,year,week,apiKey,model='g
     const proposalParts=parts.map(p=>p.categories.join('|')===target.categories.join('|')?updated:p);
     const proposal=reconcile(proposalParts,cat,meta);
     // Preserve every unchallenged fact, even if the new AI would omit it.
-    const proposalKeys=new Set(proposal.facts.map(factKey));
-    const lost=candidate.facts.filter(f=>!challenged.has(f.id)&&!proposalKeys.has(factKey(f)));
+    const available=new Set(proposal.facts.map((_,i)=>i));
+    const lost=[];
+    for(const f of candidate.facts.filter(f=>!challenged.has(f.id))){
+     const i=proposal.facts.findIndex((p,j)=>available.has(j)&&factKey(p)===factKey(f)&&f.evidence.every(e=>p.evidence.some(n=>n.page===e.page&&(n.quote===e.quote||e.sourceIds.some(id=>n.sourceIds.includes(id))))));
+     if(i<0)lost.push(f);else available.delete(i);
+    }
     if(lost.length||proposal.quarantine.length>candidate.quarantine.length||proposal.issues.length>candidate.issues.length){
      repairs.push({partition:target.name,accepted:false,reason:'preservation_or_local_checks',lost:lost.length});break;
     }
