@@ -1,0 +1,218 @@
+{
+  "year": 2026,
+  "week": 50,
+  "sourceRun": 47828880224,
+  "status": "unadjudicated_diagnostic_corpus",
+  "sources": [
+    {
+      "school": "vagsbygd",
+      "grade": "4",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/844-vagsbygd-Ukeplan-uke-50-99909fff-387d.pdf",
+      "sha256": "6beab838909d4cce76c7a2f218fdf4f7703d277d4e9cac2171c20c870fc51058",
+      "pages": 2
+    },
+    {
+      "school": "krossen",
+      "grade": "4",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/853-krossen-_-4.trinn-uke-50.-0d2558b0-556a.pdf",
+      "sha256": "2a23173e5e64347d9d78d5313efcb9f36c92fc282df410b242e0d317e0dec51d",
+      "pages": 3
+    },
+    {
+      "school": "mosby",
+      "grade": "7",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/856-mosby-Ukebrev-uke-50-8548905a-48c5.pdf",
+      "sha256": "c3422fd7a7288bb301ec0050a2cd0e8b77a14b1f5c65ade6ab07b67bda1aa329",
+      "pages": 2
+    },
+    {
+      "school": "haanes",
+      "grade": "4",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/837-haanes-Ukeinfo-uke-50-39591957-7fa7.pdf",
+      "sha256": "60ca6e8b63d4a4a5fb84af2042bdda2f836fc71f3d8b8bf218cc8d68e18032bd",
+      "pages": 2
+    },
+    {
+      "school": "dvergsnes",
+      "grade": "5",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/876-dvergsnes-Ukeplan-uke-50-dbdd0a3f-30c8.pdf",
+      "sha256": "7e4cb93b8adf83f266043aa18e95d9719ebd3a9d97609749b7e1b01629157d94",
+      "pages": 2
+    },
+    {
+      "school": "stromme",
+      "grade": "6",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/849-stromme-Ukeplan-uke-50-(1)-1c8b29e9-e0da.pdf",
+      "sha256": "90b32c2d7b5148390b4b9a8bba38ec4d8a7d33f885490dfbb0040a4057789beb",
+      "pages": 2
+    },
+    {
+      "school": "slettheia",
+      "grade": "2",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/867-slettheia-Ukeplan-uke-50-4f90c922-7c81.pdf",
+      "sha256": "1ea3b31749f55a517143aae6b800e5bd0827eb4f89b3820f88f090bfb4df46c8",
+      "pages": 1
+    },
+    {
+      "school": "kjm",
+      "grade": "7",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/873-kjm-Uke-50-c1b542f0-2341.pdf",
+      "sha256": "212c8156305821ca64cdec1cc90daf1df70033442be9321dd6f6581184c8d8b6",
+      "pages": 2
+    },
+    {
+      "school": "stromme",
+      "grade": "7",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/849-stromme-Uke-50-114fe5ab-a25c.pdf",
+      "sha256": "3a8eb5e71b4b1c98f127ec3f1bb52b377d81c623e4346eb64ee92b194b49bd56",
+      "pages": 3
+    },
+    {
+      "school": "langenes",
+      "grade": "7",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/881-langenes-Ukeplan-50-a0d49935-a460.pdf",
+      "sha256": "36403518fa7d13067aef06bf07d9547076938b269e992b6cff35e8b26f458a8d",
+      "pages": 2
+    },
+    {
+      "school": "mosby",
+      "grade": "4",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/856-mosby-Ukebrev-uke-50-(3)-a58fd18e-0883.pdf",
+      "sha256": "e29ef4a2ed2777b335c26a4d3026579ce04a6e9e34fb87f8996c1d0d0df62beb",
+      "pages": 2
+    },
+    {
+      "school": "lundeskole",
+      "grade": "2",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/884-lundeskole-uke-50-170c98bd-438b.pdf",
+      "sha256": "b41c88dd055f9ffa79cf800fd0cf26c9284fef0360c4f75d398313445508bfe5",
+      "pages": 2
+    },
+    {
+      "school": "mosby",
+      "grade": "3",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/856-mosby-Uke-50-d666b0a6-614b.pdf",
+      "sha256": "d75534c7298942791f7c27a57686979fe62094a1e2af0bee4bd12d09c037cb01",
+      "pages": 2
+    },
+    {
+      "school": "vagsbygd",
+      "grade": "6",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/844-vagsbygd-Uke-50-9d8c5fb2-9d6b.pdf",
+      "sha256": "26b1f33fbf65617d436f1038ae1c33e12d36b66e0ca14e7f0433d4ff55250a01",
+      "pages": 3
+    },
+    {
+      "school": "karuss",
+      "grade": "2",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/869-karuss-2.klasse-uke-50-441659e1-3b13.pdf",
+      "sha256": "64d5abffd4597abe7994fc6d121aff33545ba39e64ba45cc1960120e6283f153",
+      "pages": 2
+    },
+    {
+      "school": "finsland",
+      "grade": "2",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/874-finsland-Ukeplan-uke-50-(1)-86f5f323-a0c9.pdf",
+      "sha256": "6a88d136ea3c89a622e685ae9f37b45de3edd84529bdc1245706640d6674135f",
+      "pages": 3
+    },
+    {
+      "school": "hellemyr",
+      "grade": "5",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/868-hellemyr-Ukeplan-uke-50-e052c02e-fc4b.pdf",
+      "sha256": "57e72511d49223c01f1518b0bd445f473a8ab12b661cc0051490b51032c21e1f",
+      "pages": 2
+    },
+    {
+      "school": "haanes",
+      "grade": "3",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/837-haanes-Arbeidsplan-uke-50-8c058c11-b70c.pdf",
+      "sha256": "cd225593382fdf408b06566bc15e2163a08fdcbf47ae731c9c760c6e595ac469",
+      "pages": 2
+    },
+    {
+      "school": "kringsja",
+      "grade": "1",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/843-kringsja-Uke-50-(3)-efbaf8d4-8015.pdf",
+      "sha256": "5da9696fd433092bf026948ef3dd129c689e0661486b50b98d9d6e3783813128",
+      "pages": 2
+    },
+    {
+      "school": "slettheia",
+      "grade": "1",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/867-slettheia-Ukebrev--uke-50-1A-og-!B-fca4128a-b489.pdf",
+      "sha256": "4f8c4cee19e5b056ffdc7b7e8e7db3b2fe7a11a4d0937204cf4201b3dd71d057",
+      "pages": 1
+    },
+    {
+      "school": "karuss",
+      "grade": "7",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/869-karuss-_Uke-50-(1)-6a0f4ab1-d70a.pdf",
+      "sha256": "1b9235db5cfc9320ada1d7b92911f98c212c86872a0812b3bb199d563071b79e",
+      "pages": 2
+    },
+    {
+      "school": "ve",
+      "grade": "6",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/862-ve-_Ukeplan-uke-50-00393bd2-1267.pdf",
+      "sha256": "23ab704f681f6e0ab87ada6a2e60ef981be85158bc0949b4bae78340a1aaa408",
+      "pages": 3
+    },
+    {
+      "school": "kringsja",
+      "grade": "4",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/843-kringsja-Uke-50-(1)-707b65e9-7f68.pdf",
+      "sha256": "b23a8558b9cdf5ad9f2b50e37df653a5d5ddca51c95bc39413cf7c6ac5e845e3",
+      "pages": 2
+    },
+    {
+      "school": "presteheia",
+      "grade": "4",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/860-presteheia-Uke-50-(3)-e531101e-7dad.pdf",
+      "sha256": "c7785a2145e55bf755d6cfa0dab9005dd78a5a25d4cd4626cf5b5d7c3cecf473",
+      "pages": 3
+    },
+    {
+      "school": "voiebyen",
+      "grade": "7",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/864-voiebyen-Uke-50-f2ddd98c-2792.pdf",
+      "sha256": "d3ec7e6905eedc6ecb6014c26583a2be34dd222df2bc54071f801fe5f1022e79",
+      "pages": 2
+    },
+    {
+      "school": "langenes",
+      "grade": "3",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/881-langenes-Uke-50.docx-(1)-3b70d8df-681c.pdf",
+      "sha256": "39c352fc40cc68ba4d2f46d4af979ba7e2df80cad7a386def58e1a6429b9a950",
+      "pages": 2
+    },
+    {
+      "school": "lovisenlund",
+      "grade": "4",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/858-lovisenlund-Uke-50-(1)-1bffd568-d984.pdf",
+      "sha256": "a3767a0897565bb5105fcb5e89e51465fc317408a139151b4d72f7ae075cce96",
+      "pages": 2
+    },
+    {
+      "school": "finsland",
+      "grade": "5",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/874-finsland-Uke-50-(1)-8065138a-34ce.pdf",
+      "sha256": "8704ea83c9f7e35e33b6271c3ef840d9b417017824971c3f4b9652b6a2a6412f",
+      "pages": 2
+    },
+    {
+      "school": "dvergsnes",
+      "grade": "1",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/876-dvergsnes-Uke-50-ead75831-0486.pdf",
+      "sha256": "1b0f558b1ddf54647de11ea585ef92f452f756159a577dcfa25b99424acf1e79",
+      "pages": 2
+    },
+    {
+      "school": "mosby",
+      "grade": "5",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/856-mosby-Uke-50-35ad299c-a1b4.pdf",
+      "sha256": "aa84c0ffd62e2923e63d60fd3c093da49da02125ddcd50750d1fcf8227cbb86f",
+      "pages": 5
+    }
+  ]
+}
