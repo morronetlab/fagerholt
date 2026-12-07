@@ -72,3 +72,35 @@ def reconcile_activities(facts,pending):
             else:f['time']=s['time']
             absorb(f,s)
     return out
+
+
+def reconcile_packing(facts,layout,year,week,pending):
+    from quality_v50_activities import date_scope,clean
+    out=[];buckets=defaultdict(list)
+    for f in facts:
+        # Do not collapse alternatives into mandatory individual items.
+        # Only identical equipment and requirement/scope are mergeable.
+        buckets[(norm(f['text']),f.get('day'),f.get('group'),f.get('requirement'),tuple(f.get('repeatDays',[])),f.get('standing'),f.get('condition'),f.get('alternative'))].append(f)
+    for fs in buckets.values():
+        primary=fs[0]
+        for f in fs[1:]:absorb(primary,f)
+        out.append(primary)
+    # A dated event row may explicitly offer festive clothing as an
+    # alternative to an optional Santa hat mentioned in a separate paragraph.
+    for f in out:
+        if norm(f['text'])!='nisselue' or f.get('requirement')!='optional' or not f.get('day') or f.get('group'):continue
+        rows=[]
+        for page in layout['pages']:
+            for table in page['tables']:
+                cells=table['cells']
+                for row in sorted({c['row'] for c in cells}):
+                    cs=sorted([c for c in cells if c['row']==row and clean(c['text'])],key=lambda c:c['column'])
+                    if len(cs)!=2:continue
+                    left,right=cs
+                    _,day,scope=date_scope(left['text'],year,week)
+                    if scope=='current' and day==f['day'] and re.search(r'\b(?:nissefest|juleverksted)\b',right['text'],re.I) and re.search(r'\bkle deg i noe julete hvis du har\b',right['text'],re.I):
+                        rows.append((page,left,right))
+        if len(rows)==1:
+            page,left,right=rows[0];f['alternative']=True;f['text']='Nisselue eller noe julete'
+            f.setdefault('additionalEvidence',[]).extend([{'page':page['page'],'sourceId':c['id'],'region':c['box'],'sourceQuote':clean(c['text'])} for c in (left,right)])
+    return out
