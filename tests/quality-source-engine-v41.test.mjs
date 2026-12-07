@@ -24,7 +24,7 @@ test('references distinguish text anchors, visual-only evidence, wrong page and 
  const row={sourceId:b.id,sourcePage:1,sourceQuote:'Les side 12 i leseboka'};
  const raw={homework:[row,{...row,sourcePage:2},{...row,sourceId:'fake'},{...row,sourceId:c.pageRefs[1].id,sourcePage:2},{...row,sourceQuote:'Les side 99'}]};
  assert.deepEqual(inspectInterpretationRefs(raw,c),{total:5,textAnchored:1,visualPending:1,unresolved:3});
- const p=prepareReferencedRaw(raw,c);assert.ok(!('sourceId' in p.homework[0]));assert.equal(raw.homework[0].sourceId,b.id);
+ const p=prepareReferencedRaw(raw,c);assert.equal(p.homework[0].sourceId,b.id);assert.equal(p.homework[0].sourceRefVerified,true);assert.ok(!('sourceId' in p.homework[1]));assert.ok(!('sourceId' in p.homework[3]));assert.equal(raw.homework[0].sourceId,b.id);
  assert.equal(p.homework[0].sourceQuote,row.sourceQuote);
 });
 test('direct deadline repair cannot use a forged or page-level ID',()=>{
