@@ -11,7 +11,7 @@ import {reconcilePacking} from '../lib/packing-consistency.mjs';
 import {reviewCandidate} from '../lib/ai-quality-gate.mjs';
 if(process.env.CONTEXT!=='deploy-preview'||process.env.HEAD!=='test/quality-v33-w50-live'||String(process.env.REVIEW_ID)!=='273')process.exit(0);
 const manifest=JSON.parse(readFileSync(new URL('../tests/quality/w50-incident-sources.json',import.meta.url),'utf8'));
-const report={state:'started',year:manifest.year,week:manifest.week,commit:process.env.COMMIT_REF||null,startedAt:new Date().toISOString(),maxModelCalls:14,modelCalls:0,productionWrites:0,cases:[]};
+const report={state:'started',year:manifest.year,week:manifest.week,commit:process.env.COMMIT_REF||null,startedAt:new Date().toISOString(),maxModelCalls:14,modelCalls:0,directProductionWrites:0,cacheReadMode:'statusOnly (normal server-side monitoring/evidence refresh may occur)',cases:[]};
 const emit=()=>{
  const json=JSON.stringify(report,null,2);
  writeFileSync('public/quality-v33-w50-report.json',json);
@@ -49,6 +49,7 @@ async function test(t){
  return row;
 }
 if(!process.env.OPENAI_API_KEY){report.state='missing_build_key';emit();process.exit(0);}
+emit();
 for(let i=0;i<manifest.sources.length;i+=3){
  report.cases.push(...await Promise.all(manifest.sources.slice(i,i+3).map(test)));
  emit();
