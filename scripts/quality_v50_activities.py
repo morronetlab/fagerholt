@@ -132,46 +132,7 @@ def timed_band_fallback(layout,p):
         rows=[];i=0
         while i<len(ls):
             a=ls[i];t=clean(a['text']);tm=clock(t);end=a['box'][3]
-            if '–' not in tm and re.search(r'[-–]\s*
-    facts=[];pending=[];n=page['page']
-    for block in page['blocks']:
-        # Paragraph line wrapping is preserved by layout, not page-wide joins.
-        raw=clean(block['text'])
-        if not raw or PAST.search(raw) and not re.search(r'\bskal\b',raw,re.I):continue
-        # Sentence boundaries after lowercase/word punctuation; avoid dates,
-        # abbreviations and decimals. Only explicit day or daily recurrence.
-        sentences=re.split(r'(?<=[!?])\s+|(?<=[a-zæøå])\.\s+(?=[A-ZÆØÅ])',raw)
-        for i,s in enumerate(sentences):
-            s=clean(s);m=EVENT.search(s)
-            if not m or PAST.search(s):continue
-            ds=weekdays(s);dt,dd,scope=date_scope(s,year,week)
-            if scope in ('future','past','invalid_date','ambiguous_date'):continue
-            if dd and ds and dd not in ds:
-                pending.append({'page':n,'sourceId':block['id'],'reason':'date_day_conflict'});continue
-            if dd:ds=[dd]
-            if not ds and not re.search(r'\b(?:daglige|hver dag)\b',s,re.I):continue
-            if len(ds)>1 and not re.search(r'\bleksehjelp\b',s,re.I):
-                pending.append({'page':n,'sourceId':block['id'],'reason':'multiple_days_in_event'});continue
-            if re.search(r'\b(?:gruppe|klasse)\s+[a-z0-9]+\b',s,re.I):
-                pending.append({'page':n,'sourceId':block['id'],'reason':'group_event_requires_review'});continue
-            for j,d in enumerate(ds or [None]):
-                extra={'repeatDays':DAYS.copy()} if d is None else {}
-                if dt:extra['date']=dt
-                if re.search(r'\bpåmeldt\b',s,re.I):extra['condition']='påmeldt'
-                facts.append(make_fact(layout,n,'events',m.group(),block['id']+f':event:{i}:{j}',block['box'],sourceQuote=s,day=d,time=clock(s),kind='practical',**extra))
-    return facts,pending
-def interpret_activities(layout,year,week):
-    facts=[];pending=[]
-    for p in layout['pages']:
-        if p['state']=='blank':continue
-        if p['requiresVisualReview']:pending.append({'page':p['page'],'reason':'visual_section_review'})
-        if p['rotation']:continue
-        f,q=table_events(layout,p);facts.extend(f);pending.extend(q)
-        if not f:
-            f,q=timed_band_fallback(layout,p);facts.extend(f);pending.extend(q)
-        f,q=practical_events(layout,p,year,week);facts.extend(f);pending.extend(q)
-    return {'facts':deduplicate(facts),'pending':pending}
-,t) and i+1<len(ls):
+            if '–' not in tm and re.search(r'[-–]\s*$',t) and i+1<len(ls):
                 b=ls[i+1];bt=clean(b['text']);gap=b['box'][1]-a['box'][3]
                 if re.fullmatch(r'\d{1,2}[:.]\d{2}',bt) and -2<=gap<=30:
                     tm+='–'+clock(bt);end=b['box'][3];i+=1
@@ -230,6 +191,8 @@ def interpret_activities(layout,year,week):
         if p['state']=='blank':continue
         if p['requiresVisualReview']:pending.append({'page':p['page'],'reason':'visual_section_review'})
         if p['rotation']:continue
-        for fn in (lambda:table_events(layout,p),lambda:practical_events(layout,p,year,week)):
-            f,q=fn();facts.extend(f);pending.extend(q)
+        f,q=table_events(layout,p);facts.extend(f);pending.extend(q)
+        if not f:
+            f,q=timed_band_fallback(layout,p);facts.extend(f);pending.extend(q)
+        f,q=practical_events(layout,p,year,week);facts.extend(f);pending.extend(q)
     return {'facts':deduplicate(facts),'pending':pending}
