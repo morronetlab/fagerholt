@@ -3,9 +3,8 @@
  * No tokens, family data, raw PDF text or personal identifiers in logs.
  */
 import {officialFetch} from './collect-quality-originals.mjs';
-import {getSchool,locateGradeSections,isSchoolSectionUrl} from '../lib/schools.mjs';
-import {siteConfig} from '../public/site-config.mjs';
-import {findPdfLinks,choosePdf,analyzePdfPages} from '../lib/plan-core.mjs';
+import {historicalSourceUnavailable,sourceError,reportUnavailable} from './historical-source-status.mjs';
+import {analyzePdfPages} from '../lib/plan-core.mjs';
 import {extractHomeworkEvidenceCells} from '../lib/homework-source-truth.mjs';
 import {genericPackingFromPages,reconcilePacking} from '../lib/packing-consistency.mjs';
 import {pdfPages} from '../netlify/functions/plan.mjs';
@@ -24,14 +23,13 @@ const rows=[];
 for(const [schoolId,grade] of targets){
  const row={school:schoolId,grade,year:2026,week:50,state:'error'};
  try{
-  const school=getSchool(schoolId),sections=await locateGradeSections(school,load),source=sections[grade];
-  if(!isSchoolSectionUrl(source,school,grade))throw Error('grade_not_found');
-  const chosen=choosePdf(findPdfLinks(await load(source),source,siteConfig.allowedSourceHosts),50);
-  if(!chosen)throw Error('week_not_linked');
-  const years=[...String(chosen.label).matchAll(/\b20\d{2}\b/g)].map(m=>m[0]);if(years.length&&!years.includes('2026'))throw Error('wrong_year');
   const expected=manifest.sources.find(t=>t.school===schoolId&&t.grade===grade);
-  const bytes=await officialFetch(chosen.url,{pdf:true}),hash=digestPdf(bytes),pages=await pdfPages(bytes.slice());
-  if(!expected||expected.sha256!==hash||expected.pages!==pages.length)throw Error('source_changed');
+  if(!expected)throw Error('missing_manifest_entry');
+  const chosen={url:expected.pdf},source=expected.source||'';
+  const bytes=await officialFetch(chosen.url,{pdf:true,fetchImpl:async(url,options)=>{
+   const response=await fetch(url,options);if(!response.ok)throw sourceError(response.status);return response;
+  }}),hash=digestPdf(bytes),pages=await pdfPages(bytes.slice());
+  if(expected.sha256!==hash||expected.pages!==pages.length)throw Error('source_changed');
   row.pdf=chosen.url;row.source=source;row.sha256=hash;row.pages=pages.length;row.state='downloaded';
   const rules=analyzePdfPages(pages,grade,chosen.url,50,2026,source);
   row.rules=summary(rules);
@@ -52,13 +50,14 @@ for(const [schoolId,grade] of targets){
     if(!response.ok)throw Error('http_'+response.status);
     const plan=await response.json();
     let info;try{info=JSON.parse(Buffer.from(String(plan.practicalPriorityToken||'').split('.')[0],'base64url').toString('utf8'));}catch{}
-    if(plan.parser==='ai'&&plan.aiStatus==='ready'&&plan.year===2026&&plan.week===50&&plan.pdf===chosen.url&&info?.hash===hash){
+    if(plan.parser==='ai'&&plan.aiStatus==='ready'&&plan.year===2026&&plan.week===50&&info?.hash===hash){
      row.cached=summary(plan);row.reconciledPacking=summary(reconcilePacking(plan,pages));row.cacheState='matched_hash';
     }else row.cacheState='no_matching_ready_cache';
    }catch{row.cacheState='read_failed';}
   }else row.cacheState='outside_target_week';
- }catch(e){row.error=['grade_not_found','week_not_linked','wrong_year','source_changed'].includes(e.message)?e.message:'source_unavailable';}
+ }catch(e){if(historicalSourceUnavailable(e,current,manifest,{strict:process.env.REQUIRE_HISTORICAL_PDFS==='true'})){row.state='not_verified';row.error='historical_http_'+e.status;reportUnavailable(schoolId+' '+grade+' W50',row.error);}else{row.state='error';row.error=['source_changed','missing_manifest_entry'].includes(e.message)?e.message:'source_unavailable';}}
  rows.push(row);console.log('W50_SOURCE '+JSON.stringify(row));
 }
 mkdirSync('quality-w50-results',{recursive:true});writeFileSync('quality-w50-results/report.json',JSON.stringify({targets:rows.length,downloaded:rows.filter(x=>x.state==='downloaded').length,rows},null,2));
-if(rows.some(x=>x.state!=='downloaded'||x.anchorPassed===false))process.exitCode=1;
+console.log('SOURCE_COVERAGE '+JSON.stringify({verified:rows.filter(x=>x.state==='downloaded'&&x.anchorPassed).length,notVerified:rows.filter(x=>x.state==='not_verified').length,failed:rows.filter(x=>x.state==='error'||x.anchorPassed===false).length}));
+if(rows.some(x=>x.state==='error'||x.anchorPassed===false))process.exitCode=1;

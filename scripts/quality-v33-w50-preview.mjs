@@ -9,7 +9,7 @@ import {pdfPages} from '../netlify/functions/plan.mjs';
 import {runQualityGate,reviewPdfWithAI} from '../lib/ai-quality-gate.mjs';
 import {reconcilePacking} from '../lib/packing-consistency.mjs';
 import {reviewCandidate} from '../lib/ai-quality-gate.mjs';
-if(process.env.CONTEXT!=='deploy-preview'||process.env.HEAD!=='test/quality-v33-w50-live')process.exit(0);
+if(process.env.CONTEXT!=='deploy-preview'||process.env.HEAD!=='test/quality-v33-w50-live'||String(process.env.REVIEW_ID)!=='273')process.exit(0);
 const manifest=JSON.parse(readFileSync(new URL('../tests/quality/w50-incident-sources.json',import.meta.url),'utf8'));
 const report={state:'started',year:manifest.year,week:manifest.week,commit:process.env.COMMIT_REF||null,startedAt:new Date().toISOString(),maxModelCalls:14,modelCalls:0,productionWrites:0,cases:[]};
 const emit=()=>{
@@ -44,7 +44,7 @@ async function test(t){
   row.after=q(result.qualityReview);
   row.stagedPartial=q(proposal?.candidate?.qualityReview);
   row.candidateDisposition=result.qualityReview.status==='approved'?'approved':proposal?'partial_proposal':'retained_original';
-  row.state='completed';
+  row.state=result.qualityReview.reason==='review_failed'?'review_failed':'completed';
  }catch(e){row.state=['source_changed','cache_read_failed','no_matching_cache'].includes(e.message)?e.message:'failed';}
  return row;
 }
@@ -53,5 +53,6 @@ for(let i=0;i<manifest.sources.length;i+=3){
  report.cases.push(...await Promise.all(manifest.sources.slice(i,i+3).map(test)));
  emit();
 }
-report.state=report.cases.every(x=>x.state==='completed')?'completed':'completed_with_unavailable_sources';
+report.state=report.cases.every(x=>x.state==='completed')?'completed':'incomplete';
+report.summary={completed:report.cases.filter(x=>x.state==='completed').length,approved:report.cases.filter(x=>x.state==='completed'&&x.candidateDisposition==='approved').length,partialProposals:report.cases.filter(x=>x.state==='completed'&&x.candidateDisposition==='partial_proposal').length,retained:report.cases.filter(x=>x.state==='completed'&&x.candidateDisposition==='retained_original').length,failed:report.cases.filter(x=>x.state!=='completed').length};
 report.finishedAt=new Date().toISOString();emit();

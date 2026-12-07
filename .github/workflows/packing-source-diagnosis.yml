@@ -2,11 +2,18 @@ name: Packing source diagnosis
 on:
   pull_request:
     paths:
+      - 'scripts/historical-source-status.mjs'
+      - 'tests/historical-source-status.test.mjs'
       - 'scripts/diagnose-packing-source.mjs'
       - 'lib/packing-consistency.mjs'
       - 'tests/packing-consistency.test.mjs'
       - '.github/workflows/packing-source-diagnosis.yml'
   workflow_dispatch:
+    inputs:
+      require_historical:
+        description: 'Fail if historical original or live cache is unavailable'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -19,4 +26,9 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
-      - run: node scripts/diagnose-packing-source.mjs
+      - name: Required offline regression fixtures
+        run: node --test tests/packing-consistency.test.mjs tests/historical-source-status.test.mjs
+      - name: Historical source check (unavailable is explicitly not verified)
+        env:
+          REQUIRE_LIVE_PACKING: ${{ inputs.require_historical || false }}
+        run: node scripts/diagnose-packing-source.mjs
