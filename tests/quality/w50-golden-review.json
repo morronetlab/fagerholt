@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "year": 2026,
+  "week": 50,
+  "sourceManifest": "w50-incident-sources.json",
+  "status": "pending_human_review",
+  "notes": "Source hashes and automated anchors are not a human-verified reference. Each case requires independent visual PDF review, exact source page, group, deadline and expected structured facts before scoring accuracy.",
+  "cases": [
+    {
+      "school": "fagerholt",
+      "grade": "7",
+      "status": "pending",
+      "facts": []
+    },
+    {
+      "school": "justvik",
+      "grade": "6",
+      "status": "pending",
+      "facts": []
+    },
+    {
+      "school": "nygaard",
+      "grade": "5",
+      "status": "pending",
+      "facts": []
+    },
+    {
+      "school": "nygaard",
+      "grade": "6",
+      "status": "pending",
+      "facts": []
+    },
+    {
+      "school": "sjostrand",
+      "grade": "2",
+      "status": "pending",
+      "facts": []
+    },
+    {
+      "school": "sjostrand",
+      "grade": "5A",
+      "status": "pending",
+      "facts": []
+    },
+    {
+      "school": "wildsminne",
+      "grade": "3",
+      "status": "pending",
+      "facts": []
+    }
+  ]
+}
