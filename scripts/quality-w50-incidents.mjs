@@ -32,6 +32,9 @@ for(const [schoolId,grade] of targets){
   const rules=analyzePdfPages(pages,grade,chosen.url,50,2026,source);
   row.rules=summary(rules);
   row.headings=pages.map((p,i)=>({page:i+1,width:p.width,height:p.height,headings:p.items.filter(t=>isHeading(norm(t.text))).slice(0,35).map(t=>({text:norm(t.text),x:Math.round(t.x),y:Math.round(t.y)}))}));
+  // Bounded source shape diagnostics: only public school instructions, not contacts.
+  const excerpt=(s)=>String(s).replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/gu,'[email]').replace(/(?:\+47\s*)?(?:\d{2}\s*){4}\b/gu,'[number]').slice(0,180);
+  row.instructionTokens=pages.map((p,i)=>({page:i+1,items:p.items.filter(t=>/\b(?:lekse[rn]?|hjemme|lese?|skriv|øv|oppgave[rn]?|matte|norsk|engelsk|husk|ta med|ha med|gymtøy|matpakke|niste|klær|utstyr|mandag|tirsdag|onsdag|torsdag|fredag)\b/iu.test(t.text)&&!/@|telefon|kontaktlærer|tlf\.?|foresatte.*kontakt/iu.test(t.text)).slice(0,50).map(t=>({text:excerpt(t.text),x:Math.round(t.x),y:Math.round(t.y),width:Math.round(t.width||0)}))}));
   row.homeworkEvidence=extractHomeworkEvidenceCells(pages).map(c=>({page:c.sourcePage,day:c.dueDay,subject:c.subject,length:c.text.length}));
   row.packingEvidence=genericPackingFromPages(pages).map(c=>({page:c.sourcePage,day:c.day||null,groupScoped:Boolean(c.group),every:c.every}));
   if(current.year===2026&&current.week===50){
