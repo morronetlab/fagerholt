@@ -141,5 +141,11 @@ def analyse(data):
                 coverage=rect.get_area()/max(1,page.rect.get_area())
                 visualRegions.append({"id":identifier(sha,n,"visual",len(visualRegions)),"box":list(bounds),"pageCoverage":round(coverage,4),"kind":"embedded_image","requiresVisualReview":coverage>=.20})
             visualPending=state=="visual_only" or page.rotation!=0 or any(v["requiresVisualReview"] for v in visualRegions)
-            result["pages"].append({"page":n,"width":page.rect.width,"height":page.rect.height,"rotation":page.rotation,"state":state,"words":words,"lines":lines,"blocks":blocks,"headings":headings,"tables":tables,"weekdayBands":weekdayBands,"groupLegendAB":groupLegend,"sectionCandidates":sections,"scopeCandidates":scopes,"visualRegions":visualRegions,"requiresVisualReview":visualPending})
+            filledRegions=[]
+            for drawing in page.get_drawings():
+                if not drawing.get('fill') or len(drawing.get('items',[]))!=1 or drawing['items'][0][0]!='re':continue
+                r=drawing['rect']
+                if r.width<20 or r.height<8:continue
+                filledRegions.append({'id':identifier(sha,n,'fill',len(filledRegions)),'box':box(r),'color':[round(v,4) for v in drawing['fill']]})
+            result["pages"].append({"filledRegions":filledRegions,"page":n,"width":page.rect.width,"height":page.rect.height,"rotation":page.rotation,"state":state,"words":words,"lines":lines,"blocks":blocks,"headings":headings,"tables":tables,"weekdayBands":weekdayBands,"groupLegendAB":groupLegend,"sectionCandidates":sections,"scopeCandidates":scopes,"visualRegions":visualRegions,"requiresVisualReview":visualPending})
     return result
