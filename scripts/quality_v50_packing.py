@@ -117,4 +117,5 @@ def interpret_packing(layout,year,week):
                         pending.append({'page':p['page'],'sourceId':source,'reason':'props_details_review'})
                     for k,d in enumerate(days):
                         facts.append(make_fact(layout,p['page'],'packing',label,source+f':packing:{i}:{j}:{k}',region,sourceQuote=s,day=d,group=group,requirement=req,**extra))
-    return {'facts':deduplicate(facts),'pending':pending}
+    from quality_v50_reconcile import reconcile_packing
+    return {'facts':reconcile_packing(deduplicate(facts),layout,year,week,pending),'pending':pending}
