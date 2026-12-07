@@ -64,7 +64,20 @@ def packing_units(page):
     list_headers=[b for b in page['blocks'] if re.search(r'\b(?:viktig at .+ har med|må ha med|husk å ta med)\s*:\s*$',clean(b['text']),re.I)]
     for b in page['blocks']:
         x0,y0,x1,y1=b['box']
+        # PDF text blocks can span several cells even though individual
+        # printed lines are correctly scoped. Do not re-read claimed cell
+        # lines as undated narrative instructions.
+        line_ids=set(b.get('lineIds',[]))
+        lines=[l for l in page.get('lines',[]) if l['id'] in line_ids]
+        def covered(l):
+            a,b,c,d=l['box']
+            return any(r[0]-2<=a and r[1]-2<=b and r[2]+2>=c and r[3]+2>=d for r in regions)
         if any(r[0]-2<=x0 and r[1]-2<=y0 and r[2]+2>=x1 and r[3]+2>=y1 for r in regions):continue
+        if lines and any(covered(l) for l in lines):
+            for l in lines:
+                if not covered(l):
+                    units.append((l['id'],l['box'],l['text'],None,None,False,None))
+            continue
         raw=b['text']
         heads=[h for h in list_headers if 0<=y0-h['box'][3]<=65 and h['box'][0]<=x0<=h['box'][0]+65]
         header=max(heads,key=lambda h:h['box'][3]) if heads and re.match(r'^\s*[•\-]\s*',raw) else None
