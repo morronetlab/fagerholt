@@ -23,7 +23,7 @@ export function projectLegacy(plan){
  for(const f of plan.everyday||[])add('packing',f,{scope:'standing'});
  for(const category of ['attendance','notices','learningGoals','subjects'])for(const f of plan[category]||[])add(category,f);
  for(const f of plan.vocabulary||[])add('vocabulary',f,{listCategory:f.category});
- for(const f of plan.specialContent||[])add('specialContent',f,{kind:f.kind,text:undefined,description:f.description});
+ for(const f of plan.specialContent||[])add('specialContent',{...f,text:[f.title,f.description].filter(Boolean).join(': ')},{kind:f.kind});
  for(const k of ['weekTheme','optionalMission'])if(plan[k])add(k,plan[k]);
  return facts;
 }
