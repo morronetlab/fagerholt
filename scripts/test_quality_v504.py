@@ -77,5 +77,36 @@ class Tests(unittest.TestCase):
         self.assertTrue(any(f['day']=='Torsdag' and f['text']=='Gym' and f['time']=='09:45–10:45' for f in fs))
         self.assertTrue(any(q['reason']=='timed_band_merged_cells_review' for q in pending))
 
+    def test_activity_time_in_continuation(self):
+        l=self.layout(['Onsdag er det rød dag på skolen. Det blir ulike aktiviteter fra kl. 09-11.'])
+        facts=interpret_activities(l,2026,50)['facts']
+        self.assertTrue(any(f['time']=='09:00–11:00' and f['day']=='Onsdag' for f in facts))
+    def test_cross_source_dates_and_conflicting_times(self):
+        from quality_v50_reconcile import reconcile_activities
+        a={'page':1,'category':'events','kind':'practical','text':'Nissefest med grøt','sourceQuote':'Nissefest med grøt','day':'Onsdag','group':None,'time':None,'sourceId':'a','sourceRegion':[0,0,10,10],'scopeMode':'compact_day_overview'}
+        b={**a,'page':2,'text':'Nissefest','sourceQuote':'Nissefest','sourceId':'b','date':'2026-12-09','scopeMode':'dated_row'}
+        facts=reconcile_activities([a.copy(),b.copy()],[])
+        self.assertEqual(len(facts),1)
+        self.assertEqual(facts[0]['date'],'2026-12-09')
+        self.assertEqual(facts[0]['additionalEvidence'][0]['sourceId'],'b')
+        p=[]
+        facts=reconcile_activities([{**a,'time':'09:00'},{**b,'time':'10:00'}],p)
+        self.assertEqual(len(facts),2)
+        self.assertTrue(p)
+    def test_identical_ab_pair_not_broadcast_without_geometry(self):
+        from quality_v50_reconcile import reconcile_activities
+        a={'page':1,'category':'events','kind':'timetable','text':'FYSAK','sourceQuote':'FYSAK','day':'Tirsdag','group':'A','time':'13:00','sourceId':'a','sourceRegion':[10,20,30,40]}
+        b={**a,'group':'B','sourceId':'b','sourceRegion':[30,20,50,40]}
+        fs=reconcile_activities([a.copy(),b.copy()],[])
+        self.assertEqual(len(fs),1)
+        self.assertEqual(fs[0]['groupCoverage'],['A','B'])
+        self.assertEqual(len(reconcile_activities([a.copy(),{**b,'sourceRegion':[100,20,120,40]}],[])),2)
+    def test_same_named_events_different_groups_preserved(self):
+        from quality_v50_reconcile import reconcile_activities
+        a={'page':1,'category':'events','kind':'practical','text':'Juleverksted','sourceQuote':'Juleverksted','day':'Onsdag','group':'A','time':'09:00','sourceId':'a','sourceRegion':[0,0,10,10],'scopeMode':'compact_day_overview'}
+        b={**a,'group':'B','page':2,'sourceId':'b','scopeMode':'explicit_narrative'}
+        self.assertEqual(len(reconcile_activities([a,b],[])),2)
+
 if __name__=='__main__':unittest.main()
+
 
