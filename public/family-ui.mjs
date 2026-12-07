@@ -1,3 +1,4 @@
+import {qualityWarning} from './shared/quality-warning.mjs';
 /** Device-local family UI; one source-grounded weekly plan per class. */
 import {siteConfig} from './site-config.mjs';
 import {initSchoolWeather} from './shared/school-weather-ui.mjs';
@@ -787,7 +788,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const school=siteConfig.schools[p.school],stored=plans.get(p.id);
   const plan=stored?.year===now.year&&stored?.week===now.week?stored:null;
   const availability=planAvailability({plan,error:errors.get(p.id),loading:loading.has(p.id)});
-  const aiLabel=plan?.qualityReview?.status==='partial'?'⚠ Kvalitetskontroll: sjekk original-PDF':plan?.qualityReview?.status==='approved'?'✓ AI-kvalitetskontroll godkjent':plan?.aiStatus==='ready'?'AI-tolket PDF · lagret':
+  const aiLabel=plan?.qualityReview?.status==='partial'?'⚠ '+qualityWarning(plan):plan?.qualityReview?.status==='approved'?'✓ AI-kvalitetskontroll godkjent':plan?.aiStatus==='ready'?'AI-tolket PDF · lagret':
    plan?.aiStatus==='processing'?'✦ AI tolker PDF automatisk …':
    plan?.aiStatus==='failed'?'⚠ AI-tolkingen feilet':
    plan?.aiStatus==='disabled'||plan?.aiStatus==='unavailable'?'Regelbasert PDF-lesing':null;

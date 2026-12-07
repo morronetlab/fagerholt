@@ -1,4 +1,5 @@
 /** Server-side asynchronous AI PDF processing. Only signed plan.mjs jobs are accepted. */
+import {saveQualityDiagnostics,isProduction} from '../../lib/quality-operations.mjs';
 import {siteConfig} from '../../public/site-config.mjs';
 import {pdfPages} from './plan.mjs';
 import {interpretPdfWithAI} from '../../lib/ai-plan.mjs';
@@ -18,7 +19,7 @@ function safePdfUrl(value){
  catch{return false;}
 }
 export function createAIBackgroundHandler({fetchImpl=fetch,storeFactory=openAIStore,interpret=interpretPdfWithAI,review=reviewPdfWithAI,parsePages=pdfPages,env=process.env}={}){
- return async request=>{
+ return async (request,context)=>{
    if(request.method!=='POST')return fail(405,'Method not allowed');
    if(!aiConfigured(env))return fail(503,'AI not configured');
    const body=await request.text();
@@ -60,7 +61,8 @@ export function createAIBackgroundHandler({fetchImpl=fetch,storeFactory=openAISt
      const prepare=async (input,opts)=>refreshCachedEvidence({...await interpret(input,opts),schoolId:school.id},pages).plan;
      const candidate=await prepare(aiPdfBytes,options);
      mark('aiCompleteMs');
-     const normalized=await runQualityGate(aiPdfBytes,{...candidate,schoolId:school.id},options,{review});
+     let diagnostics;
+     const normalized=await runQualityGate(aiPdfBytes,{...candidate,schoolId:school.id},{...options,onDiagnostics:x=>{diagnostics=x;}},{review});
      const quality=normalized.qualityReview;
      quality.modelCalls+=1;
      quality.usage={inputTokens:quality.usage.inputTokens+initialUsage.inputTokens,outputTokens:quality.usage.outputTokens+initialUsage.outputTokens,cachedInputTokens:quality.usage.cachedInputTokens+initialUsage.cachedInputTokens,known:quality.usage.known&&initialUsage.known};
@@ -71,10 +73,11 @@ export function createAIBackgroundHandler({fetchImpl=fetch,storeFactory=openAISt
          school:school.id,grade,year,week,...sourceAudit
        }));
      const digestPracticalHighlights=verifyPracticalDigestHighlights({...normalized,schoolId:school.id},pages);
-     await store.setJSON(key,{...normalized,sourceAudit,
+     const stored=await store.setJSON(key,{...normalized,sourceAudit,qualityCheckedAt:new Date().toISOString(),
        digestPracticalEvidenceVersion:DIGEST_PRACTICAL_EVIDENCE_VERSION,digestPracticalHighlights,
        schoolId:school.id,schoolName:school.name,createdAt:new Date().toISOString(),
        model:env.OPENAI_MODEL||'gpt-4.1-mini',pdfSizeBytes:aiPdfBytes.length,pdfPageCount:pages.length||null});
+     if(isProduction(context,env)&&stored?.etag)try{await saveQualityDiagnostics(store,key,diagnostics,pages,stored.etag);}catch{console.warn('Quality diagnostic storage unavailable');}
      // A source audit alert is diagnostic, not a fabricated user-facing notice.
      // Storage failures must not prevent the verified plan from being served.
      if(sourceAudit.status==='attention')try{

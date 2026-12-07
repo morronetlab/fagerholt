@@ -45,7 +45,7 @@ test('Private drift dashboard requires an in-memory token and displays only aggr
   assert.equal(await page.locator('#attention-count').innerText(),'1');
   assert.match(await page.locator('#calendar-status').innerText(),/verified/);
   assert.match(await page.locator('#alert-info').innerText(),/ikke konfigurert/);
-  await page.getByText('Fagerholt skole').click();
+  await page.locator('#school-list').getByText('Fagerholt skole').click();
   assert.match(await page.locator('#school-list').innerText(),/Feil på skolekilde/);
   await page.locator('#school-search').fill('Sjøstrand');
   assert.equal(await page.locator('#school-list .school').count(),1);
@@ -58,4 +58,24 @@ test('Private drift dashboard requires an in-memory token and displays only aggr
   assert.equal(await page.locator('#login').isVisible(),true);
   assert.deepEqual(errors,[]);
  }
+});
+
+test('quality dashboard exports all observations and opens a protected PDF case on desktop/mobile',async t=>{
+ const context=await browser.newContext({viewport:{width:390,height:900},locale:'nb-NO',acceptDownloads:true});t.after(()=>context.close());
+ const page=await context.newPage(),calls=[];
+ const row={grade:'3',year:2026,week:50,status:'partial',qualityReview:{version:3,revision:1,status:'partial',reason:'remaining_issues',finalIssues:[{category:'packing',type:'missing',sourcePage:2}]},lastCheckedAt:'2026-12-07T08:00:00Z'};
+ const mock={...response,schools:[{id:'fagerholt',name:'Fagerholt skole',status:'attention',grades:[row]}]};
+ await page.route('**/api/operations-health',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(mock)}));
+ await page.route('**/api/quality-operations?*',route=>{calls.push(route.request().headers().authorization);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({versions:[{id:'v21/fagerholt/3/2026-50/mock.json'}],selected:{id:'v21/fagerholt/3/2026-50/mock.json',pdf:'https://www.minskole.no/test.pdf',quality:row.qualityReview,details:{final:[{category:'packing',type:'missing',sourcePage:2,quoteVerified:true,sourceQuote:'Ta med en pose.',detail:'Pose mangler.'}]}},writable:false})});});
+ await page.goto(server.baseURL+'/drift/',{waitUntil:'domcontentloaded'});
+ await page.locator('#ops-token').fill(secret);await page.locator('#credentials button').click();await page.locator('#dashboard').waitFor({state:'visible'});
+ await page.locator('#school-search').fill('Sjøstrand');
+ const downloadPromise=page.waitForEvent('download');await page.locator('#export-quality').click();const download=await downloadPromise;
+ assert.match(download.suggestedFilename(),/^skoleuka-kvalitetsavvik-.*\.json$/);
+ const stream=await download.createReadStream(),chunks=[];for await(const chunk of stream)chunks.push(chunk);
+ const data=JSON.parse(Buffer.concat(chunks).toString());assert.equal(data.count,1);assert.equal(data.cases[0].week,50);assert.doesNotMatch(JSON.stringify(data),new RegExp(secret));
+ await page.locator('#quality-list summary').click();
+ await page.getByText('Original-PDF (verifisert tekst): Ta med en pose.').waitFor();
+ assert.deepEqual(calls,['Bearer '+secret]);assert.equal(await page.getByRole('button',{name:'Kjør kvalitetskontroll på nytt'}).isDisabled(),true);
+ await page.locator('#logout').click();assert.equal(await page.locator('#quality-list').innerText(),'');
 });

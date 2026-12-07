@@ -1,4 +1,5 @@
 /** This admin-only page does not persist tokens, expose them in URLs or log data. */
+import {qualityCases,exportQuality,renderQualityCases} from './quality-cases.mjs';
 const $=id=>document.getElementById(id);
 const words={
  ready:'Ukeplan klar',ai_ready:'AI ferdig',pdf_found:'PDF-lenke funnet',
@@ -8,7 +9,7 @@ const words={
  ai_processing:'AI analyserer',ai_failed:'AI-analyse feilet',
  partial:'Delvis tolket'
 };
-let secret='',summary=null;
+let secret='',summary=null,session=0;
 const time=x=>x?new Intl.DateTimeFormat('nb-NO',{dateStyle:'medium',timeStyle:'short'}).format(new Date(x)):'–';
 const text=(id,value)=>{$(id).textContent=value;};
 function cell(row,value){
@@ -23,6 +24,9 @@ function indicator(kind){
 function render(){
  if(!summary)return;
  text('last-update','Sist hentet: '+time(summary.checkedAt));
+ const current=session;
+ const count=renderQualityCases({target:$('quality-list'),summary,active:()=>Boolean(secret)&&current===session,request:qualityRequest});
+ text('quality-list-count',count+' observerte trinn med avvik');
  text('schools-count',summary.totalSchools);
  text('grades-count',summary.observedGrades);
  text('attention-count',summary.attentionGrades);
@@ -75,16 +79,24 @@ function render(){
  }
  if(!schools.length){const p=document.createElement('p');p.textContent='Ingen skoler matcher søket.';target.append(p);}
 }
+async function qualityRequest(target,key,action){
+ const current=session;
+ const response=await fetch('/api/quality-operations'+(action?'':'?'+new URLSearchParams({...target,...(key?{key}:{})})),{method:action?'POST':'GET',headers:{Authorization:'Bearer '+secret,...(action?{'Content-Type':'application/json'}:{})},...(action?{body:JSON.stringify({...target,key,...action})}:{}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+ const data=await response.json();if(current!==session)throw Error('Oversikten er låst');
+ if(!response.ok)throw Error(data.error||({busy:'Kontroll pågår allerede',cooldown:'Vent minst to minutter mellom kontrollforsøk',stale:'Forslaget er ikke lenger gyldig',not_needed:'Planen er allerede godkjent'}[data.state])||'Kunne ikke starte kontrollen');return data;
+}
+$('export-quality').addEventListener('click',()=>{if(!secret||!summary)return;const data=exportQuality(summary);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='skoleuka-kvalitetsavvik-'+data.exportedAt.slice(0,10)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 async function load(){
+ const current=session;
  const response=await fetch('/api/operations-health',{method:'GET',
   headers:{Authorization:'Bearer '+secret},cache:'no-store',credentials:'omit',
   referrerPolicy:'no-referrer'});
  if(response.status===401)throw Error('Feil eller manglende tilgangsnøkkel.');
  if(!response.ok)throw Error('Kunne ikke hente driftsstatus ('+response.status+').');
- summary=await response.json();render();
+ const data=await response.json();if(current!==session)return;summary=data;render();
 }
 $('credentials').addEventListener('submit',async event=>{
- event.preventDefault();secret=$('ops-token').value;$('ops-token').value='';
+ event.preventDefault();session++;secret=$('ops-token').value;$('ops-token').value='';
  try{await load();$('login').hidden=true;$('dashboard').hidden=false;text('auth-error','');}
  catch(error){secret='';text('auth-error',error.message);}
 });
@@ -93,6 +105,6 @@ $('refresh').addEventListener('click',async()=>{
 });
 $('school-search').addEventListener('input',render);
 $('logout').addEventListener('click',()=>{
- secret='';summary=null;$('dashboard').hidden=true;$('login').hidden=false;
+ session++;secret='';summary=null;$('quality-list').replaceChildren();$('dashboard').hidden=true;$('login').hidden=false;
  $('school-list').replaceChildren();$('ops-token').focus();
 });

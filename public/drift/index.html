@@ -37,6 +37,12 @@
         <article class="metric"><span>AI-kvalitet</span><strong id="quality-count">–</strong><small id="quality-detail"></small></article>
         <article class="metric"><span>Pakkeliste · avvik</span><strong id="packing-attention-count">–</strong><small id="packing-unverified-count"></small></article>
       </div>
+      <section class="panel" aria-labelledby="quality-heading">
+        <div class="sectionhead quality-head"><div><h2 id="quality-heading">Kvalitetsavvik</h2><p class="hint">Alle observerte trinn med avvik. Eldre rapporter kan mangle detaljer.</p></div>
+          <button id="export-quality" class="sk-action sk-action--utility" type="button">Eksporter alle avvik (JSON)</button></div>
+        <p id="quality-list-count" role="status"></p>
+        <div id="quality-list"></div>
+      </section>
       <section class="panel" aria-labelledby="calendar-heading">
         <h2 id="calendar-heading">Kommunal skolerute</h2>
         <p id="calendar-status"></p>

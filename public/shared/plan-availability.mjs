@@ -1,3 +1,4 @@
+import {qualityWarning} from './quality-warning.mjs';
 /** A common interpretation of school-plan availability across guardian/child UIs.
  * Only "unpublished" means no PDF link was found on the official grade page.
  * Never translate a timeout, 5xx, invalid PDF, or AI failure into that claim.
@@ -26,7 +27,7 @@ export function planAvailability({plan=null,error=null,loading=false}={}){
   detail:'PDF-en ble funnet, men inneholder ikke et lesbart tekstlag. Kontroller original-PDF-en.'};
  if(plan.aiStatus==='failed')return {kind:'analysis_failed',label:'AI-tolkningen feilet',
   detail:'AI-tolkningen ble ikke fullført. Prøv igjen eller kontroller original-PDF-en.'};
- if(plan.qualityReview?.status==='partial')return {kind:'partial',label:'Ukeplan ikke fullt verifisert',detail:'Kvalitetskontrollen fant avvik. Be en foresatt sjekke original-PDF-en.'};
+ if(plan.qualityReview?.status==='partial')return {kind:'partial',label:'Ukeplan ikke fullt verifisert',detail:qualityWarning(plan)+'. Be en foresatt sjekke original-PDF-en.'};
  if(plan.status==='partial')return {kind:'partial',label:'Ukeplan delvis tolket',
   detail:'Noe informasjon kan mangle. Kontroller original-PDF-en.'};
  return {kind:'ready',label:'Ukeplan tilgjengelig',detail:''};
