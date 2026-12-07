@@ -52,3 +52,14 @@ test('review API uploads original PDF, uses a separate schema and deletes tempor
  }});
  assert.deepEqual(result,pass);assert.deepEqual(calls.map(x=>x[1]),['POST','POST','DELETE']);
 });
+
+test('strictly improved partial candidate may be staged, never auto-published; new issue cannot be staged',async()=>{
+ const remaining={category:'events',type:'missing',sourcePage:1,sourceQuote:'Norsk',detail:'Unresolved event'};
+ let proposed=null,calls=0;
+ const original=plan();
+ const result=await runQualityGate(bytes,original,{...glossaryOpts,onProposal:x=>{proposed=x;}},{review:async()=>({verdict:'changes_needed',pagesChecked:[1],issues:++calls===1?[issue,remaining]:[remaining]})});
+ assert.equal(result.status,'partial');assert.deepEqual(result.vocabulary,original.vocabulary);assert.ok(proposed);assert.equal(proposed.candidate.qualityReview.status,'partial');assert.equal(proposed.candidate.qualityReview.issues,1);assert.equal(proposed.candidate.vocabulary.length,1);
+ calls=0;proposed=null;
+ await runQualityGate(bytes,original,{...glossaryOpts,onProposal:x=>{proposed=x;}},{review:async()=>({verdict:'changes_needed',pagesChecked:[1],issues:++calls===1?[issue,remaining]:[{...remaining,type:'wrong_day'}]})});
+ assert.equal(proposed,null);
+});

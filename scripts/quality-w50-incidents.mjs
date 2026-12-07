@@ -11,7 +11,9 @@ import {genericPackingFromPages,reconcilePacking} from '../lib/packing-consisten
 import {pdfPages} from '../netlify/functions/plan.mjs';
 import {digestPdf} from '../lib/ai-runtime.mjs';
 import {schoolCalendar,DAYS} from '../lib/calendar.mjs';
-import {writeFileSync,mkdirSync} from 'node:fs';
+import {writeFileSync,mkdirSync,readFileSync} from 'node:fs';
+import {homeworkFacts,eventFacts} from '../lib/quality-source-evidence.mjs';
+const manifest=JSON.parse(readFileSync(new URL('../tests/quality/w50-incident-sources.json',import.meta.url),'utf8'));
 export const targets=[['fagerholt','7'],['justvik','6'],['nygaard','5'],['nygaard','6'],['sjostrand','2'],['sjostrand','5A'],['wildsminne','3']];
 const norm=s=>String(s||'').normalize('NFKC').replace(/\s+/gu,' ').trim();
 const summary=p=>({status:p?.status,homework:p?.homework?.length||0,events:DAYS.map(d=>p?.days?.[d]?.events?.length||0),packing:DAYS.map(d=>p?.days?.[d]?.bring?.length||0),everyday:p?.everyday?.length||0,quality:p?.qualityReview?{status:p.qualityReview.status,issues:p.qualityReview.issues,revision:p.qualityReview.revision}:null,packingAudit:p?.packingAudit?{status:p.packingAudit.status,missing:p.packingAudit.missing,unresolved:p.packingAudit.unresolved,ambiguous:p.packingAudit.ambiguous}:null});
@@ -27,14 +29,21 @@ for(const [schoolId,grade] of targets){
   const chosen=choosePdf(findPdfLinks(await load(source),source,siteConfig.allowedSourceHosts),50);
   if(!chosen)throw Error('week_not_linked');
   const years=[...String(chosen.label).matchAll(/\b20\d{2}\b/g)].map(m=>m[0]);if(years.length&&!years.includes('2026'))throw Error('wrong_year');
+  const expected=manifest.sources.find(t=>t.school===schoolId&&t.grade===grade);
   const bytes=await officialFetch(chosen.url,{pdf:true}),hash=digestPdf(bytes),pages=await pdfPages(bytes.slice());
+  if(!expected||expected.sha256!==hash||expected.pages!==pages.length)throw Error('source_changed');
   row.pdf=chosen.url;row.source=source;row.sha256=hash;row.pages=pages.length;row.state='downloaded';
   const rules=analyzePdfPages(pages,grade,chosen.url,50,2026,source);
   row.rules=summary(rules);
   row.headings=pages.map((p,i)=>({page:i+1,width:p.width,height:p.height,headings:p.items.filter(t=>isHeading(norm(t.text))).slice(0,35).map(t=>({text:norm(t.text),x:Math.round(t.x),y:Math.round(t.y)}))}));
-  // Bounded source shape diagnostics: only public school instructions, not contacts.
-  const excerpt=(s)=>String(s).replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/gu,'[email]').replace(/(?:\+47\s*)?(?:\d{2}\s*){4}\b/gu,'[number]').slice(0,180);
-  row.instructionTokens=pages.map((p,i)=>({page:i+1,items:p.items.filter(t=>/\b(?:lekse[rn]?|hjemme|lese?|skriv|øv|oppgave[rn]?|matte|norsk|engelsk|husk|ta med|ha med|gymtøy|matpakke|niste|klær|utstyr|mandag|tirsdag|onsdag|torsdag|fredag)\b/iu.test(t.text)&&!/@|telefon|kontaktlærer|tlf\.?|foresatte.*kontakt/iu.test(t.text)).slice(0,50).map(t=>({text:excerpt(t.text),x:Math.round(t.x),y:Math.round(t.y),width:Math.round(t.width||0)}))}));
+  row.newHomeworkFacts=homeworkFacts(pages).map(x=>({page:x.sourcePage,day:x.dueDay,subject:x.subject,evidence:x.evidence,length:x.text.length}));
+  row.eventFacts=eventFacts(pages).reduce((counts,x)=>(counts[x.day]=(counts[x.day]||0)+1,counts),{});
+  const gear=genericPackingFromPages(pages);
+  row.anchorChecks={};
+  if(schoolId==='fagerholt'&&grade==='7')row.anchorChecks.separateThursdayGymGear=['gymtøy','innesko'].every(label=>gear.some(x=>x.day==='Torsdag'&&x.label.toLowerCase()===label));
+  if(schoolId==='nygaard'&&grade==='6')row.anchorChecks.sharedThursdayDeadline=homeworkFacts(pages).some(x=>x.dueDay==='Torsdag'&&/oppgavearket du fikk utdelt på mandag/i.test(x.text));
+  if(schoolId==='sjostrand'&&grade==='5A')row.anchorChecks.splitThursdayHeader=extractHomeworkEvidenceCells(pages).some(x=>x.dueDay==='Torsdag');
+  row.anchorPassed=Object.values(row.anchorChecks).every(Boolean);
   row.homeworkEvidence=extractHomeworkEvidenceCells(pages).map(c=>({page:c.sourcePage,day:c.dueDay,subject:c.subject,length:c.text.length}));
   row.packingEvidence=genericPackingFromPages(pages).map(c=>({page:c.sourcePage,day:c.day||null,groupScoped:Boolean(c.group),every:c.every}));
   if(current.year===2026&&current.week===50){
@@ -48,8 +57,8 @@ for(const [schoolId,grade] of targets){
     }else row.cacheState='no_matching_ready_cache';
    }catch{row.cacheState='read_failed';}
   }else row.cacheState='outside_target_week';
- }catch(e){row.error=['grade_not_found','week_not_linked','wrong_year'].includes(e.message)?e.message:'source_unavailable';}
+ }catch(e){row.error=['grade_not_found','week_not_linked','wrong_year','source_changed'].includes(e.message)?e.message:'source_unavailable';}
  rows.push(row);console.log('W50_SOURCE '+JSON.stringify(row));
 }
 mkdirSync('quality-w50-results',{recursive:true});writeFileSync('quality-w50-results/report.json',JSON.stringify({targets:rows.length,downloaded:rows.filter(x=>x.state==='downloaded').length,rows},null,2));
-if(rows.some(x=>x.state!=='downloaded'))process.exitCode=1;
+if(rows.some(x=>x.state!=='downloaded'||x.anchorPassed===false))process.exitCode=1;

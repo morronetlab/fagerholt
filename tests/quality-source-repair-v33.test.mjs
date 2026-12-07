@@ -51,3 +51,8 @@ test('detailed export distinguishes legacy, unavailable and ambiguous cases, doe
  const report=await exportQualityDetails(summary,async(t,key,action)=>{calls++;assert.equal(action,undefined);if(t.grade==='1')return {versions:[{},{}],selected:null};if(t.grade==='2')throw Error('unavailable');return {versions:[{}],selected:{pdf:'https://www.minskole.no/x.pdf',quality:{status:'partial'},details:{final:[{category:'homework',type:'wrong_day',sourceQuote:'Les side 12',quoteVerified:true}]},observed:[]}};});
  assert.equal(report.count,3);assert.equal(calls,3);assert.equal(report.cases[0].detailState,'ambiguous_pdf_version');assert.equal(report.cases[1].detailState,'read_failed');assert.equal(report.cases[2].detailState,'available');
 });
+
+test('fixed week 50 regression manifest contains the seven hash-verified original sources',async()=>{
+ const fs=await import('node:fs/promises');const m=JSON.parse(await fs.readFile(new URL('./quality/w50-incident-sources.json',import.meta.url),'utf8'));
+ assert.equal(m.sources.length,7);assert.equal(new Set(m.sources.map(x=>x.school+'/'+x.grade)).size,7);assert.equal(m.sources.reduce((n,x)=>n+x.baselineIssues,0),52);assert.ok(m.sources.every(x=>/^[a-f0-9]{64}$/.test(x.sha256)));
+});
