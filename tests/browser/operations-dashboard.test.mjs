@@ -73,9 +73,28 @@ test('quality dashboard exports all observations and opens a protected PDF case 
  const downloadPromise=page.waitForEvent('download');await page.locator('#export-quality').click();const download=await downloadPromise;
  assert.match(download.suggestedFilename(),/^skoleuka-kvalitetsavvik-.*\.json$/);
  const stream=await download.createReadStream(),chunks=[];for await(const chunk of stream)chunks.push(chunk);
- const data=JSON.parse(Buffer.concat(chunks).toString());assert.equal(data.count,1);assert.equal(data.cases[0].week,50);assert.doesNotMatch(JSON.stringify(data),new RegExp(secret));
+ const data=JSON.parse(Buffer.concat(chunks).toString());assert.equal(data.count,1);assert.equal(data.cases[0].week,50);assert.deepEqual(JSON.parse(await page.locator('#quality-export-json').inputValue()),data);assert.equal(await page.locator('#quality-download').isVisible(),true);assert.doesNotMatch(JSON.stringify(data),new RegExp(secret));
  await page.locator('#quality-list summary').click();
  await page.getByText('Original-PDF (verifisert tekst): Ta med en pose.').waitFor();
  assert.deepEqual(calls,['Bearer '+secret]);assert.equal(await page.getByRole('button',{name:'Kjør kvalitetskontroll på nytt'}).isDisabled(),true);
  await page.locator('#logout').click();assert.equal(await page.locator('#quality-list').innerText(),'');
+});
+
+test('export remains visible and copyable when browser refuses Blob download',async t=>{
+ const context=await browser.newContext({viewport:{width:1280,height:900}});t.after(()=>context.close());
+ const page=await context.newPage();
+ await page.addInitScript(()=>{URL.createObjectURL=()=>{throw Error('Blob blocked');};Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('Denied');}}});});
+ await page.route('**/api/operations-health',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(response)}));
+ await page.goto(server.baseURL+'/drift/',{waitUntil:'domcontentloaded'});
+ await page.locator('#ops-token').fill(secret);await page.locator('#credentials button').click();await page.locator('#dashboard').waitFor({state:'visible'});
+ await page.locator('#export-quality').click();
+ assert.equal(await page.locator('#quality-export-panel').isVisible(),true);
+ assert.equal(JSON.parse(await page.locator('#quality-export-json').inputValue()).count,1);
+ assert.match(await page.locator('#quality-export-status').innerText(),/Kopier rapporten/);
+ await page.locator('#quality-copy').click();
+ await page.getByText(/Rapporten er markert/).waitFor();
+ assert.equal(await page.locator('#quality-export-json').evaluate(el=>el.selectionEnd-el.selectionStart), (await page.locator('#quality-export-json').inputValue()).length);
+ await page.locator('#logout').click();
+ assert.equal(await page.locator('#quality-export-json').inputValue(),'');
+ assert.equal(await page.locator('#quality-export-panel').isVisible(),false);
 });
