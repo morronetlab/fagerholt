@@ -20,7 +20,7 @@ export async function exportQualityDetails(summary,request,active=()=>true){
     c.currentQuality=x.quality;
     c.sourceAudit=x.sourceAudit||null;
     c.observed=Array.isArray(x.observed)?x.observed.map(({category,text,day})=>({category,text,day})):[];
-    c.details=x.details?{checkedAt:x.details.checkedAt,initial:x.details.initial,final:x.details.final,rejected:x.details.rejected}:null;
+    c.details=x.details?{checkedAt:x.details.checkedAt,initial:x.details.initial,final:x.details.final,rejected:x.details.rejected,repairDecisions:x.details.repairDecisions||[],repairTruncated:x.details.repairTruncated||0}:null;
     if(x.proposal)c.proposal={changes:x.proposal.changes,quality:x.proposal.quality,safePartial:x.proposal.safePartial};
    }catch{c.detailState='read_failed';}
   }));
@@ -76,7 +76,7 @@ export function renderQualityCases({target,summary,request,active=()=>true,onCha
     const link=add(detail,'a','Åpne original-PDF');link.href=x.pdf;link.target='_blank';link.rel='noopener noreferrer';
     if(x.sourceAudit?.status==='attention')add(detail,'p','Praktisk kildekontroll: '+(x.sourceAudit.missing||0)+' mangler, '+(x.sourceAudit.unsupported||0)+' uten kilde.');
     if(x.observed?.length){add(detail,'h4','Nåværende tolkning · aktuelle kategorier');for(const item of x.observed)add(detail,'p',label(item.category)+(item.day?' · '+item.day:'')+': '+item.text);}
-    if(x.details){renderIssues(detail,x.details.final,'Avvik i beholdt plan');renderIssues(detail,x.details.rejected,'Avvik i avvist kandidat');}
+    if(x.details){renderIssues(detail,x.details.final,'Avvik i beholdt plan');renderIssues(detail,x.details.rejected,'Avvik i avvist kandidat');if(x.details.repairDecisions?.length){add(detail,'h4','Reparasjonsdiagnostikk');for(const d of x.details.repairDecisions)add(detail,'p',label(d.category)+' · '+label(d.type)+' · '+d.reason+(d.sourcePage?' · side '+d.sourcePage:''));if(x.details.repairTruncated)add(detail,'p',x.details.repairTruncated+' avvik utenfor reparasjonsgrensen.','hint');}}
     else add(detail,'p','Detaljer fra eldre kontroll er ikke lagret. En ny kontroll kan gi konkrete kildeutdrag.','hint');
     add(detail,'p','Gjeldende kvalitetsstatus: '+(x.quality.status==='approved'?'Godkjent':x.quality.status==='partial'?label(x.quality.reason):'Ikke kontrollert'));
     if(x.job){add(detail,'p',jobLabels[x.job.state]||x.job.state);if(x.job.error)add(detail,'p',errors[x.job.error]||'Kontroll feilet.','error');}
