@@ -33,4 +33,15 @@ class Tests(unittest.TestCase):
         r=compare({'sha256':'x','facts':[f]},{'sha256':'x','facts':[],'pending':[]})
         self.assertEqual(r['summary']['notices']['counts'],{'reference_review':1})
         self.assertIsNone(r['accuracyClaim'])
+    def test_group_attendance_and_mission(self):
+        f=interpret_other(self.layout(['Gruppe A møter kl. 09.15 på tirsdag.','Ukas frivillige oppdrag: Tegn et bilde.']),2026,50)['facts']
+        self.assertTrue(any(x['category']=='attendance' and x['group']=='A' and x['day']=='Tirsdag' and x['time']=='09:15' for x in f))
+        self.assertTrue(any(x['category']=='optionalMission' and x['text']=='Tegn et bilde.' for x in f))
+    def test_parent_request_not_duplicated(self):
+        f=interpret_other(self.layout(['Fredag 11. desember er Lucia. Har dere mulighet til å lage boller, gi beskjed på Visma.']),2026,50)['facts']
+        p=[x for x in f if x.get('audience')=='parents']
+        self.assertEqual(len(p),1)
+        self.assertEqual(p[0]['day'],'Fredag')
+        self.assertEqual(p[0]['date'],'2026-12-11')
 if __name__=='__main__':unittest.main()
+
