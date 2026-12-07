@@ -52,6 +52,20 @@ def reconcile_activities(facts,pending):
         else:
             out.extend(fs)
             if len(fs)>1 and not compatible:pending.append({'page':fs[0]['page'],'sourceId':fs[0]['sourceId'],'reason':'conflicting_event_scope_review'})
+    # A/B legend and two physically adjacent identical half-cells prove
+    # both groups have the same activity. Keep coverage and both citations.
+    paired=set()
+    for i,a in enumerate(out):
+        if a.get('kind')!='timetable' or a.get('group')!='A' or not a.get('time'):continue
+        candidates=[]
+        for j,b in enumerate(out):
+            if b.get('kind')!='timetable' or b.get('group')!='B' or a['page']!=b['page'] or a['day']!=b['day'] or a['time']!=b.get('time') or norm(a['text'])!=norm(b['text']):continue
+            ar,br=a['sourceRegion'],b['sourceRegion']
+            if abs(ar[2]-br[0])<=2 and abs(ar[1]-br[1])<=2 and abs(ar[3]-br[3])<=2:candidates.append(j)
+        if len(candidates)==1 and candidates[0] not in paired:
+            j=candidates[0];b=out[j]
+            a['group']=None;a['groupCoverage']=['A','B'];absorb(a,b);paired.add(j)
+    out=[f for i,f in enumerate(out) if i not in paired]
     # Transfer an explicit time from a unique matching schedule label.
     # No merging lesson cells into events, no inferred continuous spans.
     slots=[f for f in out if f.get('kind')=='timetable']
