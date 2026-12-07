@@ -9,7 +9,7 @@ const words={
  ai_processing:'AI analyserer',ai_failed:'AI-analyse feilet',
  partial:'Delvis tolket'
 };
-let secret='',summary=null,session=0;
+let secret='',summary=null,session=0,exportUrl=null;
 const time=x=>x?new Intl.DateTimeFormat('nb-NO',{dateStyle:'medium',timeStyle:'short'}).format(new Date(x)):'–';
 const text=(id,value)=>{$(id).textContent=value;};
 function cell(row,value){
@@ -85,7 +85,40 @@ async function qualityRequest(target,key,action){
  const data=await response.json();if(current!==session)throw Error('Oversikten er låst');
  if(!response.ok)throw Error(data.error||({busy:'Kontroll pågår allerede',cooldown:'Vent minst to minutter mellom kontrollforsøk',stale:'Forslaget er ikke lenger gyldig',not_needed:'Planen er allerede godkjent'}[data.state])||'Kunne ikke starte kontrollen');return data;
 }
-$('export-quality').addEventListener('click',()=>{if(!secret||!summary)return;const data=exportQuality(summary);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='skoleuka-kvalitetsavvik-'+data.exportedAt.slice(0,10)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+function clearExport(){
+ if(exportUrl){URL.revokeObjectURL(exportUrl);exportUrl=null;}
+ const link=$('quality-download');link.removeAttribute('href');link.hidden=true;
+ $('quality-export-json').value='';$('quality-export-panel').hidden=true;
+ text('quality-export-status','');
+}
+$('export-quality').addEventListener('click',()=>{
+ if(!secret||!summary){text('quality-export-status','Logg inn og hent driftsstatus først.');return;}
+ clearExport();
+ try{
+  const data=exportQuality(summary),json=JSON.stringify(data,null,2);
+  // Always present the report as selectable text. Blob download is only an
+  // optional enhancement; browsers may silently block synthetic downloads.
+  $('quality-export-json').value=json;
+  $('quality-export-panel').hidden=false;
+  text('quality-export-status',data.count+' trinn med avvik er klare for eksport. Bruk lenken eller kopier JSON.');
+  try{
+   exportUrl=URL.createObjectURL(new Blob([json],{type:'application/json;charset=utf-8'}));
+   const link=$('quality-download');
+   link.href=exportUrl;link.download='skoleuka-kvalitetsavvik-'+data.exportedAt.slice(0,10)+'.json';link.hidden=false;
+   // This anchor is attached to the live document, and its URL remains
+   // valid for manual retry until a new export or logout.
+   link.click();
+  }catch{text('quality-export-status','Nedlasting er ikke tilgjengelig. Kopier rapporten nedenfor.');}
+ }catch{text('quality-export-status','Kunne ikke klargjøre rapporten. Oppdater driftsstatus og prøv igjen.');}
+});
+$('quality-copy').addEventListener('click',async()=>{
+ const field=$('quality-export-json'),value=field.value,current=session;
+ if(!secret||!value)return;
+ try{await navigator.clipboard.writeText(value);if(current===session)text('quality-export-status','JSON kopiert.');}
+ catch{if(current!==session)return;field.focus();field.select();text('quality-export-status','Rapporten er markert. Trykk Ctrl+C (Cmd+C på Mac) for å kopiere.');}
+});
+$('quality-close-export').addEventListener('click',clearExport);
+window.addEventListener('pagehide',clearExport);
 async function load(){
  const current=session;
  const response=await fetch('/api/operations-health',{method:'GET',
@@ -93,7 +126,7 @@ async function load(){
   referrerPolicy:'no-referrer'});
  if(response.status===401)throw Error('Feil eller manglende tilgangsnøkkel.');
  if(!response.ok)throw Error('Kunne ikke hente driftsstatus ('+response.status+').');
- const data=await response.json();if(current!==session)return;summary=data;render();
+ const data=await response.json();if(current!==session)return;clearExport();summary=data;render();
 }
 $('credentials').addEventListener('submit',async event=>{
  event.preventDefault();session++;secret=$('ops-token').value;$('ops-token').value='';
@@ -105,6 +138,6 @@ $('refresh').addEventListener('click',async()=>{
 });
 $('school-search').addEventListener('input',render);
 $('logout').addEventListener('click',()=>{
- session++;secret='';summary=null;$('quality-list').replaceChildren();$('dashboard').hidden=true;$('login').hidden=false;
+ session++;secret='';summary=null;clearExport();$('quality-list').replaceChildren();$('dashboard').hidden=true;$('login').hidden=false;
  $('school-list').replaceChildren();$('ops-token').focus();
 });
