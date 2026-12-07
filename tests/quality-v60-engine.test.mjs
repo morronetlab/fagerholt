@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {CATEGORIES,PARTS,extractionSchema,validate} from '../scripts/quality-v60-schema.mjs';
 import {interpretV60} from '../scripts/quality-v60-engine.mjs';
+import {evaluateBlind} from '../scripts/quality-v60-blind.mjs';
 import {catalogue,checkEvidence,reconcile,checkReview} from '../scripts/quality-v60-evidence.mjs';
 const bytes=Buffer.from('%PDF-1.7\nsynthetic API test fixture only\n%%EOF');
 const sha256=createHash('sha256').update(bytes).digest('hex');
@@ -40,9 +41,9 @@ test('direct mode only two calls',async()=>{
  const m=mock((name,d)=>name==='v60_direct'?extraction(CATEGORIES,[f]):review(d.candidate));
  assert.equal((await run(m,{mode:'direct'})).modelCalls,2);
 });
-test('missing coverage row fails closed and deletes upload',async()=>{
+test('missing extraction coverage keeps evidence-backed candidate but blocks approval',async()=>{
  const m=mock((name,d)=>name==='v60_direct'?{facts:[f],coverage:[]}:review([]));
- await assert.rejects(run(m,{mode:'direct'}),/coverage_missing/);assert.equal(m.calls.at(-1),'delete');
+ const r=await run(m,{mode:'direct'});assert.equal(r.candidate.facts.length,1);assert.equal(r.candidate.coverage.filter(x=>x.state==='uncertain').length,CATEGORIES.length);assert.equal(r.review.pass,false);assert.equal(m.calls.at(-1),'delete');
 });
 test('forged source id and wrong page quarantined',()=>{
  const a={...f,evidence:[{...evidence,sourceIds:['fake']}]};
@@ -60,7 +61,7 @@ test('scope-sensitive duplicate handling and date validation',()=>{
 test('independent reviewer cannot pass with missing coverage or unverified source',()=>{
  const r=reconcile([{categories:CATEGORIES,...extraction(CATEGORIES,[{...f,evidence:[{...evidence,sourceIds:[],quote:'image-only words'}]}])}],catalogue(layout),meta);
  assert.equal(checkReview(review(r.facts),r,catalogue(layout)).pass,false);
- assert.throws(()=>checkReview({...review(r.facts),checks:[]},r,catalogue(layout)),/coverage_missing/);
+ const partial=checkReview({...review(r.facts),checks:[]},r,catalogue(layout));assert.equal(partial.pass,false);assert.equal(partial.coverageMissing,CATEGORIES.length);assert.equal(partial.checks.every(x=>x.state==='uncertain'),true);
 });
 test('targeted repair recovers missing fact after fresh review',async()=>{
  let extractionCount=0,reviewCount=0;
@@ -87,3 +88,14 @@ test('targeted repair cannot remove an unchallenged existing task',async()=>{
  assert.equal(r.repairs[0].accepted,false);assert.equal(r.candidate.facts.length,1);assert.equal(r.modelCalls,7);
 });
 test('schema rejects unknown fields',()=>assert.throws(()=>validate({...extraction(CATEGORIES),extra:true},extractionSchema(CATEGORIES)),/schema_extra/));
+
+test('blind reviewer omissions are counted as uncertain, never complete',async()=>{
+ const m=mock(()=>({checks:[{page:1,category:'homework',state:'complete'}],issues:[]}));
+ const r=await evaluateBlind(bytes,[f],{...meta,pageCount:1,model:'fake',apiKey:'fake-test-key',fetchImpl:m.fetchImpl});
+ assert.equal(r.coverageMissing,CATEGORIES.length-1);assert.equal(r.checks.filter(x=>x.state==='uncertain').length,CATEGORIES.length-1);assert.equal(r.pass,false);assert.equal(r.modelCalls,1);
+});
+test('invalid page or duplicate coverage remains an explicit error',()=>{
+ const r=reconcile([{categories:CATEGORIES,...extraction(CATEGORIES,[f])}],catalogue(layout),meta);
+ assert.throws(()=>checkReview({...review(r.facts),checks:[{page:2,category:'homework',state:'complete'}]},r,catalogue(layout)),/coverage_invalid/);
+ const checks=review(r.facts).checks;assert.throws(()=>checkReview({...review(r.facts),checks:[...checks,checks[0]]},r,catalogue(layout)),/coverage_invalid/);
+});
