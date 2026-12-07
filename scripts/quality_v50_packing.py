@@ -22,7 +22,7 @@ ITEMS=[
  ('badetøy',r'\bbadetøy\b',False),('håndkle',r'\bhåndkle\b',False),
  ('sykkelhjelm',r'\bsykkelhjelm\b',False),
 ]
-CUE=re.compile(r'\b(?:ta med|tar med|ha med|ha på|ha\s+(?:skiftetøy|gymtøy|gymsko|innesko|hvit overdel|vinterbukse)|husk|lurt å bruke|fint om|gøy hvis|tar den på|skal ligge i sekken)\b',re.I)
+CUE=re.compile(r'\b(?:ta med|tar med|ha med|ha gjerne med|ha på|ha\s+(?:skiftetøy|gymtøy|gymsko|innesko|hvit overdel|vinterbukse)|husk|lurt å bruke|fint om|gøy hvis|tar den på|skal ligge i sekken)\b',re.I)
 NEG=re.compile(r'\b(?:ikke ta med|ikke ha med|skal ligge igjen hjemme|trenger ikke|ikke nødvendig|skal ikke ha med|unngå)\b',re.I)
 PARENT=re.compile(r'\b(?:foreldre|foresatte|dere hjemme)\b.{0,120}\b(?:bake|lage|kjøpe|betale)\b',re.I)
 def requirement(s):
@@ -59,6 +59,63 @@ def packing_units(page):
                 units.append((c['id'],c['box'],c['text'],day,group,False));claimed.add(c['id'])
     # Narrative paragraphs only when not physically inside a claimed cell.
     regions=[b for _,b,_,_,_,_ in units]
+    # A clearly labelled equipment list may distribute the instruction over
+    # a heading and several separately positioned bullet blocks.
+    list_headers=[b for b in page['blocks'] if re.search(r'\b(?:viktig at .+ har med|må ha med|husk å ta med)\s*:\s*
+        x0,y0,x1,y1=b['box']
+        if any(r[0]-2<=x0 and r[1]-2<=y0 and r[2]+2>=x1 and r[3]+2>=y1 for r in regions):continue
+        raw=b['text']
+        if re.match(r'^\s*[•\-]\s*',raw) and any(0<=y0-h['box'][3]<=65 and h['box'][0]<=x0<=h['box'][0]+65 for h in list_headers):
+            raw='Husk å ta med '+re.sub(r'^\s*[•\-]\s*','',raw)
+        units.append((b['id'],b['box'],raw,None,None,False))
+    return units
+def interpret_packing(layout,year,week):
+    facts=[];pending=[]
+    for p in layout['pages']:
+        if p['state']=='blank' or p['rotation']:continue
+        for source,region,raw,inherited,group,ambiguous in packing_units(p):
+            raw=clean(raw)
+            if not raw:continue
+            sentences=re.split(r'(?<=[!?])\s+|(?<=[a-zæøå])\.\s+(?=[A-ZÆØÅ])',raw)
+            context=inherited
+            for i,s in enumerate(sentences):
+                ds=weekdays(s);dt,dd,scope=date_scope(s,year,week)
+                if scope in ('future','past','invalid_date','ambiguous_date'):
+                    context=None;continue
+                if dd and ds and dd not in ds:
+                    pending.append({'page':p['page'],'sourceId':source,'reason':'date_day_conflict'});context=None;continue
+                if dd:ds=[dd]
+                if len(ds)==1:context=ds[0]
+                elif len(ds)>1:context=None
+                if NEG.search(s) or PARENT.search(s):continue
+                matches=[(label,m,alt) for label,pattern,alt in ITEMS if (m:=re.search(pattern,s,re.I))]
+                if not matches:continue
+                # A bare noun may be equipment but is not sufficient evidence.
+                if not CUE.search(s):
+                    pending.append({'page':p['page'],'sourceId':source,'reason':'equipment_without_instruction'});continue
+                if ambiguous or re.search(r'\b(?:gruppe|klasse)\s+[a-z0-9]+\b',s,re.I):
+                    pending.append({'page':p['page'],'sourceId':source,'reason':'packing_group_scope_review'});continue
+                # Do not inherit a day from a distant paragraph or force a
+                # standing instruction onto the closest day in the narrative.
+                every=bool(re.search(r'\b(?:hver dag|daglig)\b',s,re.I))
+                standing=bool(re.search(r'\b(?:på skolen|skiftetøy|vinterbukse|regntøy)\b',s,re.I) and not ds and not inherited and not every)
+                days=[None] if every or standing else ds or [context]
+                req=requirement(s)
+                for j,(label,m,alt) in enumerate(matches):
+                    extra={}
+                    if every:extra.update(every=True,repeatDays=DAYS.copy())
+                    if standing:extra['standing']=True
+                    if alt or label=='nisselue' and re.search(r'\be\.l\b|\beller\b|\bgøy hvis\b',s,re.I) or label=='hvit overdel' and re.search(r'\be\.l\b|\beller\b',s,re.I):extra['alternative']=True
+                    if label.startswith('lesebøker'):extra['condition']='bøker som skal leveres'
+                    if label=='rekvisitter':
+                        # Keep request as one instruction, not mandatory items
+                        # for every pupil. Follow-up details require review.
+                        extra['detailsPending']=True
+                        pending.append({'page':p['page'],'sourceId':source,'reason':'props_details_review'})
+                    for k,d in enumerate(days):
+                        facts.append(make_fact(layout,p['page'],'packing',label,source+f':packing:{i}:{j}:{k}',region,sourceQuote=s,day=d,group=group,requirement=req,**extra))
+    return {'facts':deduplicate(facts),'pending':pending}
+,clean(b['text']),re.I)]
     for b in page['blocks']:
         x0,y0,x1,y1=b['box']
         if any(r[0]-2<=x0 and r[1]-2<=y0 and r[2]+2>=x1 and r[3]+2>=y1 for r in regions):continue
