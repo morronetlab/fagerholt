@@ -127,6 +127,41 @@ def table_events(layout,page):
                             result.append(make_fact(layout,n,'events',label,c['id']+':'+str(i),c['box'],day=day,group=group,time=clock(label) if re.search(r'\bkl\b',label,re.I) else None,kind='timetable',order=order))
             if not result:pending.append({'page':n,'reason':'empty_timetable_candidates'})
     return result,pending
+def explicit_event_sequence(layout,p,edges,step,rows,facts):
+    """Use an actual filled cell to distinguish explicitly timed events
+    from following activities with no specified clock. Never fill gaps."""
+    out=list(facts)
+    used=set()
+    for r in p.get('filledRegions',[]):
+        x0,y0,x1,y1=r['box']
+        if x1-x0<step*.75 or y0<rows[0][0]-40 or y1>rows[-1][1]+40:continue
+        cols=[j for j in range(5) if edges[j]-12<=x0 and x1<=edges[j+1]+12 and edges[j]<(x0+x1)/2<edges[j+1]]
+        if len(cols)!=1:continue
+        day=DAYS[cols[0]]
+        lines=[l for l in p['lines'] if x0-1<=l['box'][0] and l['box'][2]<=x1+1 and y0-1<=l['box'][1] and l['box'][3]<=y1+1]
+        lines.sort(key=lambda l:(l['box'][1],l['box'][0]))
+        groups=[]
+        for l in lines:
+            if not groups or l['box'][1]-groups[-1][-1]['box'][3]>.55*max(1,l['box'][3]-l['box'][1]):
+                groups.append([l])
+            else:groups[-1].append(l)
+        labels=[clean(' '.join(l['text'] for l in g)) for g in groups]
+        if len(labels)<2 or not re.search(r'\bkl\.?\s*\d',labels[0],re.I) or not clock(labels[0]):continue
+        if not re.search(r'\b(?:grøt|julegrøt|julefilm|film|tur|verksted|samling|friminutt|test)\b',labels[0],re.I):continue
+        if any(not s or len(s)>100 or FOOTER.match(s) for s in labels[1:]):continue
+        if any(not re.search(r'\b(?:friminutt|film|julefilm|samling|verksted|tur|test)\b',s,re.I) for s in labels[1:]):continue
+        if any(l['id'] in used for g in groups for l in g):continue
+        affected=[f for f in out if f['day']==day and x0-2<=f['sourceRegion'][0] and f['sourceRegion'][2]<=x1+2 and y0-2<=f['sourceRegion'][1] and f['sourceRegion'][3]<=y1+2]
+        if not affected:continue
+        out=[f for f in out if f not in affected]
+        for i,(g,label) in enumerate(zip(groups,labels)):
+            name=re.sub(r'^\s*\+\s*','',label)
+            region=[min(l['box'][0] for l in g),min(l['box'][1] for l in g),max(l['box'][2] for l in g),max(l['box'][3] for l in g)]
+            tm=clock(name) if re.search(r'\bkl\.?\s*\d',name,re.I) else None
+            out.append(make_fact(layout,p['page'],'events',name,r['id']+f':sequence:{i}',region,sourceQuote=label,day=day,time=tm,kind='timetable',scopeMode='explicit_event_sequence',additionalEvidence=[{'page':p['page'],'sourceId':r['id'],'region':r['box']}]))
+            used.update(l['id'] for l in g)
+    return out
+
 def timed_band_fallback(layout,p):
     """Recover explicit timed rows even if table finder splits the header
     and body. Strict five-day band + left time column; never infer groups."""
@@ -166,7 +201,7 @@ def timed_band_fallback(layout,p):
                 # still records only its explicit row, not an inferred merged span.
                 region=[min(l['box'][0] for l in ls),min(l['box'][1] for l in ls),max(l['box'][2] for l in ls),max(l['box'][3] for l in ls)]
                 facts.append(make_fact(layout,p['page'],'events',label,rowid+':'+str(j),region,day=d,time=tm,kind='timetable',scopeMode='timed_band_candidate'))
-        if facts:candidates.append(facts)
+        if facts:candidates.append(explicit_event_sequence(layout,p,edges,step,rows,facts))
     if len(candidates)!=1:return [],[{'page':p['page'],'reason':'ambiguous_timed_band'}] if candidates else []
     return candidates[0],[{'page':p['page'],'reason':'timed_band_merged_cells_review'}]
 
