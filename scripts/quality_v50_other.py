@@ -182,6 +182,22 @@ def extract_notices(p,year,week,emit,pending):
         if m:
             emit('notices',m.group(),b['id']+':absence',b['box'],kind='standing_rule')
         if CONTACT.search(t):continue
+        # Explicit group-specific attendance; ordinary school starts are
+        # dayNotes, and a deadline for absence reporting is never attendance.
+        for pi,para in enumerate(re.split(r'\n\s*\n',raw)):
+            para=clean(para)
+            gm=re.search(r'\bgruppe\s+([A-Za-z0-9]+|rød|blå|grønn|gul)\b',para,re.I)
+            ds=weekdays(para)
+            tm=re.search(r'\b(?:møter|møt|oppmøte)\s+(?:opp\s+)?(?:kl\.?\s*)?(\d{1,2}[:.]\d{2}|\d{4})\b',para,re.I)
+            if gm and tm and len(ds)==1 and not re.search(r'\b(?:ikke|eventuelt|eller|fravær)\b',para,re.I) and len(re.findall(r'\bgruppe\s+',para,re.I))==1:
+                d,_,scope=date_scope(para,year,week)
+                if scope not in ('future','past','invalid_date','ambiguous_date'):
+                    emit('attendance',para,b['id']+':attendance:'+str(pi),b['box'],group=gm[1],day=ds[0],time=clock(tm[1]))
+            # Only a genuinely labelled optional mission; ordinary optional
+            # homework or optional equipment belongs to its own category.
+            mission=re.match(r'^(?:ukas frivillige oppdrag|frivillig oppdrag|valgfritt oppdrag)\s*:\s*(.+)$',para,re.I)
+            if mission and not gm:
+                emit('optionalMission',mission[1],b['id']+':mission:'+str(pi),b['box'])
         if re.match(r'^Fravær og spørsmål\b',t,re.I):
             emit('notices',t,b['id'],b['box'],kind='standing_rule');continue
         if re.match(r'^Ukas skryt:',t,re.I):
