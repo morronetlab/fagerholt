@@ -1,0 +1,135 @@
+"""5.0.4 offline activities; no golden access or production imports."""
+import re
+from datetime import date, timedelta
+from quality_v50_layout import norm, DAY, DAYS, identifier
+
+DAY_RE = re.compile(r'\b(mandag|tirsdag|onsdag|torsdag|fredag)(?:er|en)?\b',re.I)
+CLOCK = re.compile(r'\b([01]?\d|2[0-3])[:.]([0-5]\d)\b')
+RANGE = re.compile(r'\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*[-–]\s*([01]?\d|2[0-3])[:.]([0-5]\d)\b')
+SHORT_RANGE = re.compile(r'\bkl\.?\s*([01]?\d|2[0-3])\s*[-–]\s*([01]?\d|2[0-3])\b',re.I)
+DATE_RE = re.compile(r'\b(\d{1,2})\.\s*(januar|februar|mars|april|mai|juni|juli|august|september|oktober|november|desember|des)\b',re.I)
+MONTHS={m:i for i,m in enumerate('januar februar mars april mai juni juli august september oktober november desember'.split(),1)}
+MONTHS['des']=12
+EVENT = re.compile(r'\b(?:juleverksted|nissefest|julefrokost|julegrøt|rød dag|tur til|markere lucia|ukas test|leksehjelp|øve til julespill|adventsamlinger|glossary test|julefilm|juleavslutning|julegudstjeneste|fellessamling)\b',re.I)
+PAST = re.compile(r'\b(?:forrige|gjennomført|hadde|var på|har hatt|god innsats)\b',re.I)
+FOOTER = re.compile(r'^(?:slutt\b|ferdig\b|skolestart\b|kl\.?\s*\d|venstre kolonne|høyre kolonne|god helg|kontakt|lekser\b|ukelekse\b)',re.I)
+def clean(s):return ' '.join(str(s or '').split())
+def weekdays(s):return list(dict.fromkeys(DAY[m.lower()] for m in DAY_RE.findall(s)))
+def clock(s):
+    s=clean(s)
+    r=RANGE.search(s)
+    if r:return f'{int(r[1]):02}:{r[2]}–{int(r[3]):02}:{r[4]}'
+    r=SHORT_RANGE.search(s)
+    if r:return f'{int(r[1]):02}:00–{int(r[2]):02}:00'
+    r=CLOCK.search(s)
+    if r:return f'{int(r[1]):02}:{r[2]}'
+    if re.fullmatch(r'\d{4}',s) and int(s[:2])<24 and int(s[2:])<60:return s[:2]+':'+s[2:]
+    return None
+def date_scope(text,year,week):
+    m=DATE_RE.search(text)
+    if not m:return None,None,None
+    start=date.fromisocalendar(year,week,1)
+    month=MONTHS[m[2].lower()]
+    choices=[]
+    for y in (start.year-1,start.year,start.year+1):
+        try:choices.append(date(y,month,int(m[1])))
+        except ValueError:pass
+    if not choices:return None,None,'invalid_date'
+    d=min(choices,key=lambda x:abs((x-start).days))
+    if abs((d-start).days)>180:return None,None,'ambiguous_date'
+    return d.isoformat(),DAYS[d.weekday()] if d.weekday()<5 else None,'current' if start<=d<=start+timedelta(days=6) else 'future' if d>start else 'past'
+def make_fact(layout,page,category,text,source,region,**attrs):
+    return {'id':identifier(layout['sha256'],page,category,source),'category':category,'page':page,'text':clean(text),'sourceQuote':clean(attrs.pop('sourceQuote',text)),'sourceId':source,'sourceRegion':region,'day':None,'group':None,**attrs}
+def deduplicate(facts):
+    # Only exact identity + identical scope; keep repeated lessons in separate
+    # slots, unknown times and different group/requirement scopes distinct.
+    seen={};out=[]
+    for f in facts:
+        key=(f['category'],f.get('kind'),norm(f['text']),f.get('day'),f.get('group'),f.get('date'),f.get('time'),f.get('requirement'),tuple(f.get('repeatDays',[])),f.get('condition'),f.get('order'),f.get('standing'),f.get('alternative'))
+        # Timetable occurrences without a clock/order cannot be safely merged.
+        if f.get('kind')=='timetable' and f.get('time') is None and f.get('order') is None:key+= (f['sourceId'],)
+        if key in seen:
+            seen[key].setdefault('additionalEvidence',[]).append({'page':f['page'],'sourceId':f['sourceId'],'region':f['sourceRegion']});continue
+        seen[key]=f;out.append(f)
+    return out
+def table_events(layout,page):
+    result=[];pending=[];n=page['page']
+    for table in page['tables']:
+        cells=table['cells'];headers=[]
+        for c in cells:
+            if norm(c['text']) in DAY:headers.append(c)
+        for row in sorted({c['row'] for c in headers}):
+            hs=sorted([c for c in headers if c['row']==row],key=lambda c:c['box'][0])
+            if len(hs)!=5 or [DAY[norm(c['text'])] for c in hs]!=DAYS:continue
+            left=hs[0]['box'][0];bottom=table['box'][3]
+            # Stop at an explicit homework heading, never treat homework grid as timetable.
+            ends=[c['box'][1] for c in cells if c['row']>row and re.match(r'^(?:lekser|ukelekse)\s*:',c['text'],re.I)]
+            if ends:bottom=min(bottom,min(ends))
+            timed=any(clock(c['text']) for c in cells if c['box'][2]<=left+2 and c['row']>row)
+            for h in hs:
+                day=DAY[norm(h['text'])];x0,y0,x1,y1=h['box']
+                cs=[c for c in cells if c['row']>row and c['box'][1]<bottom-1 and c['box'][0]>=x0-2 and c['box'][2]<=x1+2 and clean(c['text'])]
+                order=0
+                for c in sorted(cs,key=lambda c:(c['box'][1],c['box'][0])):
+                    raw=c['text'];lines=[clean(x) for x in raw.splitlines() if clean(x)]
+                    if not lines or FOOTER.match(lines[0]):continue
+                    group=None
+                    if page['groupLegendAB']:
+                        pair=[p for p in cs if p['row']==c['row'] and p['id']!=c['id'] and abs(p['box'][1]-c['box'][1])<2 and abs(p['box'][3]-c['box'][3])<2]
+                        if len(pair)==1:
+                            a,b=sorted([c,pair[0]],key=lambda p:p['box'][0])
+                            if abs(a['box'][0]-x0)<2 and abs(b['box'][2]-x1)<2 and abs(a['box'][2]-b['box'][0])<2:group='A' if a['id']==c['id'] else 'B'
+                        if group is None and c['box'][2]-c['box'][0]<(x1-x0)*.75:
+                            pending.append({'page':n,'sourceId':c['id'],'reason':'ambiguous_group_cell'});continue
+                    if timed:
+                        tc=[t for t in cells if t['box'][2]<=left+2 and t['box'][1]<=c['box'][1]+2 and t['box'][3]>c['box'][1]+1 and clock(t['text'])]
+                        tm=clock(tc[0]['text']) if len(tc)==1 else None
+                        if tm is None:pending.append({'page':n,'sourceId':c['id'],'reason':'unknown_slot_time'})
+                        result.append(make_fact(layout,n,'events',raw,c['id'],c['box'],day=day,group=group,time=tm,kind='timetable'))
+                    else:
+                        # Short un-timed columns can have one line per lesson or
+                        # wrapped prose. Split only for compact label lists.
+                        labels=lines if len(lines)>=5 and all(len(s)<32 for s in lines) else [clean(' '.join(s for s in lines if not FOOTER.match(s)))]
+                        for i,label in enumerate(labels):
+                            if not label:continue
+                            order+=1
+                            result.append(make_fact(layout,n,'events',label,c['id']+':'+str(i),c['box'],day=day,group=group,time=clock(label) if re.search(r'\bkl\b',label,re.I) else None,kind='timetable',order=order))
+            if not result:pending.append({'page':n,'reason':'empty_timetable_candidates'})
+    return result,pending
+def practical_events(layout,page,year,week):
+    facts=[];pending=[];n=page['page']
+    for block in page['blocks']:
+        # Paragraph line wrapping is preserved by layout, not page-wide joins.
+        raw=clean(block['text'])
+        if not raw or PAST.search(raw) and not re.search(r'\bskal\b',raw,re.I):continue
+        # Sentence boundaries after lowercase/word punctuation; avoid dates,
+        # abbreviations and decimals. Only explicit day or daily recurrence.
+        sentences=re.split(r'(?<=[!?])\s+|(?<=[a-zæøå])\.\s+(?=[A-ZÆØÅ])',raw)
+        for i,s in enumerate(sentences):
+            s=clean(s);m=EVENT.search(s)
+            if not m or PAST.search(s):continue
+            ds=weekdays(s);dt,dd,scope=date_scope(s,year,week)
+            if scope in ('future','past','invalid_date','ambiguous_date'):continue
+            if dd and ds and dd not in ds:
+                pending.append({'page':n,'sourceId':block['id'],'reason':'date_day_conflict'});continue
+            if dd:ds=[dd]
+            if not ds and not re.search(r'\b(?:daglige|hver dag)\b',s,re.I):continue
+            if len(ds)>1 and not re.search(r'\bleksehjelp\b',s,re.I):
+                pending.append({'page':n,'sourceId':block['id'],'reason':'multiple_days_in_event'});continue
+            if re.search(r'\b(?:gruppe|klasse)\s+[a-z0-9]+\b',s,re.I):
+                pending.append({'page':n,'sourceId':block['id'],'reason':'group_event_requires_review'});continue
+            for j,d in enumerate(ds or [None]):
+                extra={'repeatDays':DAYS.copy()} if d is None else {}
+                if dt:extra['date']=dt
+                if re.search(r'\bpåmeldt\b',s,re.I):extra['condition']='påmeldt'
+                facts.append(make_fact(layout,n,'events',m.group(),block['id']+f':event:{i}:{j}',block['box'],sourceQuote=s,day=d,time=clock(s),kind='practical',**extra))
+    return facts,pending
+def interpret_activities(layout,year,week):
+    facts=[];pending=[]
+    for p in layout['pages']:
+        if p['state']=='blank':continue
+        if p['requiresVisualReview']:pending.append({'page':p['page'],'reason':'visual_section_review'})
+        if p['rotation']:continue
+        for fn in (lambda:table_events(layout,p),lambda:practical_events(layout,p,year,week)):
+            f,q=fn();facts.extend(f);pending.extend(q)
+    return {'facts':deduplicate(facts),'pending':pending}
