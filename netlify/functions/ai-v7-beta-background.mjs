@@ -36,17 +36,17 @@ export function createV7BetaBackgroundHandler({env=process.env,authorization=aut
    const acquired=await store.setJSON(lock,{createdAt:now().toISOString()},{onlyIfNew:true});
    if(acquired?.modified!==true)return response(409);locked=true;
    if(await store.get(key,{type:'json',consistency:'strong'}))return response(204);
-   const legacyStore=await legacyStoreFactory();
-   const legacy=await legacyStore.get(cacheKey({...identity,model:env.OPENAI_MODEL||'gpt-4.1-mini'}),{type:'json',consistency:'strong'});
-   const school=getSchool(identity.school);
-   if(!legacy||legacy.parser!=='ai'||legacy.schoolId!==identity.school||String(legacy.grade)!==identity.grade||legacy.year!==identity.year||legacy.week!==identity.week||!safeBetaPdf(legacy.pdf,siteConfig.allowedSourceHosts)||!isSchoolSectionUrl(legacy.source,school,identity.grade))return response(404);
-   const bytes=await fetchBetaPdf(legacy.pdf,identity.hash,{fetchImpl,hosts:siteConfig.allowedSourceHosts});
-   const [layout,pageLayouts]=await Promise.all([layoutPdf(bytes),parsePages(Uint8Array.from(bytes))]);
-   if(layout.sha256!==identity.hash||layout.pages.length!==pageLayouts.length)throw Error('v7_layout_mismatch');
    // One paid attempt per allowlisted source/deploy, even if Netlify retries.
    const claimed=await store.setJSON(attemptKey,{status:'started',createdAt:now().toISOString()},{onlyIfNew:true});
    if(claimed?.modified!==true)return response(409);
    attempted=true;
+   const legacyStore=await legacyStoreFactory();
+   const legacy=await legacyStore.get(cacheKey({...identity,model:env.OPENAI_MODEL||'gpt-4.1-mini'}),{type:'json',consistency:'strong'});
+   const school=getSchool(identity.school);
+   if(!legacy||legacy.parser!=='ai'||legacy.schoolId!==identity.school||String(legacy.grade)!==identity.grade||legacy.year!==identity.year||legacy.week!==identity.week||!safeBetaPdf(legacy.pdf,siteConfig.allowedSourceHosts)||!isSchoolSectionUrl(legacy.source,school,identity.grade))throw Error('v7_legacy_cache_missing');
+   const bytes=await fetchBetaPdf(legacy.pdf,identity.hash,{fetchImpl,hosts:siteConfig.allowedSourceHosts});
+   const [layout,pageLayouts]=await Promise.all([layoutPdf(bytes),parsePages(Uint8Array.from(bytes))]);
+   if(layout.sha256!==identity.hash||layout.pages.length!==pageLayouts.length)throw Error('v7_layout_mismatch');
    const started=performance.now(),usage=[];let calls=0;
    const guarded=async(url,o)=>{
     const u=new URL(url);
@@ -70,7 +70,7 @@ export function createV7BetaBackgroundHandler({env=process.env,authorization=aut
    const comparison=buildComparison(legacy,projection.plan,result,{identity,sourceUrl:legacy.pdf});
    await store.setJSON(key,{version:2,publicationAllowed:false,plan:projection.plan,summary,comparison},{onlyIfNew:true});
    return response(204);
-  }catch(e){if(attempted&&store)try{await store.setJSON(attemptKey,{status:'failed',checkedAt:now().toISOString()});}catch{}console.warn('AI v7 preview failed',/^[a-z0-9_:-]{1,100}$/i.test(e.message)?e.message:'stage_failed');return response(500);}
+  }catch(e){if(attempted&&store)try{await store.setJSON(attemptKey,{status:'failed',checkedAt:now().toISOString(),code:/^v7_[a-z0-9_]{1,70}$/.test(e.message)?e.message:'stage_failed'});}catch{}console.warn('AI v7 preview failed',/^[a-z0-9_:-]{1,100}$/i.test(e.message)?e.message:'stage_failed');return response(500);}
   finally{if(locked&&store)try{await store.delete(lock);}catch{}}
  };
 }
