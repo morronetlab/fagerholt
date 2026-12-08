@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {CATEGORIES,PARTS,extractionSchema,validate} from '../scripts/quality-v60-schema.mjs';
 import {interpretV60} from '../scripts/quality-v60-engine.mjs';
-import {evaluateBlind} from '../scripts/quality-v60-blind.mjs';
+import {evaluateBlind,blindSchema} from '../scripts/quality-v60-blind.mjs';
 import {catalogue,checkEvidence,reconcile,checkReview} from '../scripts/quality-v60-evidence.mjs';
 const bytes=Buffer.from('%PDF-1.7\nsynthetic API test fixture only\n%%EOF');
 const sha256=createHash('sha256').update(bytes).digest('hex');
@@ -89,10 +89,28 @@ test('targeted repair cannot remove an unchallenged existing task',async()=>{
 });
 test('schema rejects unknown fields',()=>assert.throws(()=>validate({...extraction(CATEGORIES),extra:true},extractionSchema(CATEGORIES)),/schema_extra/));
 
-test('blind reviewer omissions are counted as uncertain, never complete',async()=>{
- const m=mock(()=>({checks:[{page:1,category:'homework',state:'complete'}],issues:[]}));
- const r=await evaluateBlind(bytes,[f],{...meta,pageCount:1,model:'fake',apiKey:'fake-test-key',fetchImpl:m.fetchImpl});
- assert.equal(r.coverageMissing,CATEGORIES.length-1);assert.equal(r.checks.filter(x=>x.state==='uncertain').length,CATEGORIES.length-1);assert.equal(r.pass,false);assert.equal(r.modelCalls,1);
+const matrix=(pages=2)=>Object.fromEntries(Array.from({length:pages},(_,i)=>['page_'+(i+1),Object.fromEntries(CATEGORIES.map(c=>[c,{state:'absent',reason:'Inspected page; no such content'}]))]));
+const blind=(m,pages=2)=>evaluateBlind(bytes,[f],{...meta,pageCount:pages,model:'fake',apiKey:'fake-test-key',fetchImpl:m.fetchImpl});
+test('blind schema requires every original page and category',async()=>{
+ const checks=matrix();delete checks.page_2.homework;
+ const m=mock(()=>({checks,issues:[]}));
+ await assert.rejects(blind(m),/schema_missing/);assert.equal(m.calls.at(-1),'delete');
+ const omitted=matrix();delete omitted.page_2;
+ assert.throws(()=>validate({checks:omitted,issues:[]},blindSchema(2)),/schema_missing/);
+ const extra=matrix();extra.page_3=extra.page_1;
+ assert.throws(()=>validate({checks:extra,issues:[]},blindSchema(2)),/schema_extra/);
+});
+test('complete matrix preserves uncertainty and blank reasoning is missing coverage',async()=>{
+ const checks=matrix();checks.page_1.homework={state:'complete',reason:' '};checks.page_2.events={state:'uncertain',reason:'Cannot read source'};
+ const m=mock(()=>({checks,issues:[]}));
+ const r=await blind(m);assert.equal(r.checks.length,24);assert.equal(r.coverageMissing,1);assert.equal(r.checks.filter(x=>x.state==='uncertain').length,2);assert.equal(r.pass,false);assert.equal(r.modelCalls,1);assert.equal(r.fileCleanup,'deleted');
+});
+test('blind evaluator does not count reported errors as positive checks',async()=>{
+ const m=mock(()=>({checks:matrix(),issues:[{page:1,category:'homework',type:'missing',candidateIds:[],detail:'Missing task',sourceQuote:'Read page 12'}]}));
+ const r=await blind(m);assert.equal(r.coverageMissing,0);assert.equal(r.checks.find(x=>x.page===1&&x.category==='homework').state,'incomplete');assert.equal(r.pass,false);
+});
+test('five page matrix fits same single-call evaluator contract',async()=>{
+ const r=await blind(mock(()=>({checks:matrix(5),issues:[]})),5);assert.equal(r.checks.length,60);assert.equal(r.coverageMissing,0);assert.equal(r.modelCalls,1);
 });
 test('invalid page or duplicate coverage remains an explicit error',()=>{
  const r=reconcile([{categories:CATEGORIES,...extraction(CATEGORIES,[f])}],catalogue(layout),meta);
