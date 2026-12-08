@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id);
 // Netlify protects non-production deploys with a same-origin login cookie.
 // Keep the existing bearer-only behavior on the production domain.
 const previewCredentials=/^(?:deploy-preview-\d+|[a-f0-9]{24})--ukeplanen\.netlify\.app$/i.test(location.hostname)?'same-origin':'omit';
+const operationsHeaders=()=>previewCredentials==='same-origin'?{'X-Skoleuka-Ops-Token':secret}:{Authorization:'Bearer '+secret};
 const words={
  ready:'Ukeplan klar',ai_ready:'AI ferdig',pdf_found:'PDF-lenke funnet',
  unpublished:'Ingen PDF funnet',grade_missing:'Trinnside mangler',
@@ -84,7 +85,7 @@ function render(){
 }
 async function qualityRequest(target,key,action){
  const current=session;
- const response=await fetch('/api/quality-operations'+(action?'':'?'+new URLSearchParams({...target,...(key?{key}:{})})),{method:action?'POST':'GET',headers:{Authorization:'Bearer '+secret,...(action?{'Content-Type':'application/json'}:{})},...(action?{body:JSON.stringify({...target,key,...action})}:{}),cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
+ const response=await fetch('/api/quality-operations'+(action?'':'?'+new URLSearchParams({...target,...(key?{key}:{})})),{method:action?'POST':'GET',headers:{...operationsHeaders(),...(action?{'Content-Type':'application/json'}:{})},...(action?{body:JSON.stringify({...target,key,...action})}:{}),cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
  const data=await response.json();if(current!==session)throw Error('Oversikten er låst');
  if(!response.ok)throw Error(data.error||({busy:'Kontroll pågår allerede',cooldown:'Vent minst to minutter mellom kontrollforsøk',stale:'Forslaget er ikke lenger gyldig',not_needed:'Planen er allerede godkjent'}[data.state])||'Kunne ikke starte kontrollen');return data;
 }
@@ -127,7 +128,7 @@ async function loadBeta(current){
  if(!target)return;
  target.replaceChildren();text('beta-status','Henter isolert teststatus …');
  try{
-  const response=await fetch('/.netlify/functions/ai-v7-beta',{method:'GET',headers:{Authorization:'Bearer '+secret},cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
+  const response=await fetch('/.netlify/functions/ai-v7-beta',{method:'GET',headers:operationsHeaders(),cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
   if(!response.ok)throw Error('Beta-status utilgjengelig');
   const data=await response.json();if(current!==session)return;
   text('beta-status',!data.preview?'Produksjon: dagens motor. Beta deaktivert.':data.mode==='legacy'?'Preview: Beta deaktivert.':data.mode+' · '+(data.paidAllowed?'Manuell AI-kjøring kan aktiveres via autorisert forespørsel.':'Betalte AI-kall sperret.')+' · '+data.rows.length+' testresultater.');
@@ -147,7 +148,7 @@ async function loadBeta(current){
 async function load(){
  const current=session;
  const response=await fetch('/api/operations-health',{method:'GET',
-  headers:{Authorization:'Bearer '+secret},cache:'no-store',credentials:previewCredentials,
+  headers:operationsHeaders(),cache:'no-store',credentials:previewCredentials,
   referrerPolicy:'no-referrer'});
  if(response.status===401){
   if(previewCredentials==='same-origin'&&!response.headers.get('content-type')?.includes('application/json'))
