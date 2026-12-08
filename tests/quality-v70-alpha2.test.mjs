@@ -97,7 +97,7 @@ test('replacement of a challenged fact only; unchallenged content survives',asyn
    target=d.candidate.find(f=>f.category==='homework').id;
    return review([{page:1,category:'homework',type:'wrong_day',factIds:[target],evidence:[e1],detail:'Torsdag, ikke mandag'}],{homework:'incomplete',packing:'complete'});
   }
-  return {patches:[{issueId:'issue_0',operation:'replace',targetId:target,fact}]};
+  return {patches:[{issueId:'issue_0',operation:'replace',targetId:d.issues[0].factIds[0],fact}]};
  });
  const r=await run(m);assert.equal(r.repairs[0].accepted,true);assert.equal(r.candidate.facts.find(f=>f.category==='homework').day,'Torsdag');assert.equal(r.candidate.facts.find(f=>f.category==='packing').text,packing.text);
 });
