@@ -256,6 +256,35 @@ begin
  begin perform public.save_child_room_layout(c,f,d,'birk',1,'[{"id":"2026-w49-a","x":999,"y":50,"size":100,"z":1}]');raise exception 'Unbounded layout' using errcode='P9999';exception when sqlstate 'P0001' then null;end;
 end;$$;
 reset role;
+-- P0 progress preservation: production checklist writes carry a verified device.
+alter table public.homework_progress add column updated_by_device uuid;
+alter table public.packing_progress add column updated_by_device uuid;
+grant insert on public.homework_progress,public.packing_progress to service_role;
+\ir ../../supabase/companion_progress_preservation_v1.sql
+insert into public.children values ('00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000010');
+insert into public.child_device_sessions values
+ ('00000000-0000-4000-8000-000000000008','00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000010',null,now()+interval '1 day'),
+ ('00000000-0000-4000-8000-000000000009','00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000010',null,now()+interval '1 day');
+set role service_role;
+do $
+declare c uuid:='00000000-0000-4000-8000-000000000007'; f uuid:='00000000-0000-4000-8000-000000000010'; d uuid:='00000000-0000-4000-8000-000000000008'; d2 uuid:='00000000-0000-4000-8000-000000000009'; result jsonb;
+begin
+ result:=public.sync_child_companion(c,f,d,2026,49,array[]::text[],array[]::text[],null,null,'{"enabled":true,"chosen":true,"figure":"pixel","name":"Robot","unlocked":["scarf","leaf"],"xp":99999}');
+ if result->>'figure'<>'pixel' or (result->>'xp')::int<>0 or (select name from public.child_companion_profiles where child_id=c)<>'Robot' then raise exception 'Legacy choice lost or forged XP accepted';end if;
+ insert into public.homework_progress(child_id,family_id,school_year,school_week,task_key,completed,updated_by_device) values(c,f,2026,49,'ffffffffffffffff',true,d);
+ insert into public.packing_progress(child_id,family_id,school_year,school_week,task_key,completed,updated_by_device) values(c,f,2026,49,'ffffffffffffffff',true,d);
+ update public.homework_progress set completed=false where child_id=c;
+ update public.homework_progress set completed=true,updated_by_device=d2 where child_id=c;
+ result:=public.sync_child_companion(c,f,d2,2026,50,array[]::text[],array[]::text[],null,null,'{"enabled":true,"figure":"birk"}');
+ if (result->>'xp')::int<>7 or result->>'figure'<>'pixel' or not (result->'unlocked' ? 'leaf') then raise exception 'Week change or other device lost progression %',result;end if;
+ if (select count(*) from public.child_reward_events where child_id=c)<>2 then raise exception 'Reward replay or missing atomic reward';end if;
+ begin
+  update public.child_companion_profiles set xp=0 where child_id=c;
+  raise exception 'Progress decrease accepted' using errcode='P9999';
+ exception when sqlstate 'P0001' then null;end;
+end;$;
+reset role;
+delete from public.children where id='00000000-0000-4000-8000-000000000007';
 delete from public.children where id='00000000-0000-4000-8000-000000000002';
 delete from public.children where id='00000000-0000-4000-8000-000000000001';
 do $$begin
