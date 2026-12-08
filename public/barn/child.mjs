@@ -462,7 +462,7 @@ async function load(){
   state.companionError=regression||(!snapshot&&prior)?'Skolekompisen kunne ikke oppdateres. Prøv igjen.':'';
   const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+
    encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
-  try{state.plan=await get(url);}catch(error){
+  try{state.plan=childData.familyScan||await get(url);}catch(error){
    state.plan=null;state.planError=error?.message||'Skolens kilde kunne ikke hentes.';
   }
   try{
@@ -683,7 +683,7 @@ async function demoSnapshot(data){
  state.companion=companionSnapshot(data.companion);state.bonus=data.bonus??null;state.demoBonusXP=0;state.room=roomSnapshot(data.room);state.roomError='';
  state.day=cal.weekday;state.progress=checkedProgress(data.progress);state.packing=checkedProgress(data.packing);
  const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
- try{state.plan=await get(url);}catch(error){state.plan=null;state.planError=error.message;}
+ try{state.plan=data.familyScan||await get(url);}catch(error){state.plan=null;state.planError=error.message;}
  render();
  $('child-demo-complete').disabled=!adventureProgress(state);
  void get('/api/school-calendar?school='+encodeURIComponent(child.school)+'&year='+cal.year+'&week='+cal.week)
