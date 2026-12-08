@@ -12,8 +12,10 @@ test('support demo is isolated and usable, with family and child views on mobile
     page.on('pageerror',e=>errors.push(e.message));await page.route('**/.netlify/functions/**',r=>{api.push(r.request().url());return r.abort();});
     await page.goto(server.baseURL+'/drift/brukere/');
     await page.getByRole('button',{name:'Test med fiktiv familie'}).click();
-    await page.getByRole('button',{name:'Åpne supportvisning'}).click();
-    await page.getByRole('heading',{name:'Eksempelfamilien'}).last().waitFor();
+    await page.getByRole('button',{name:'Vis som familie'}).click();
+    await page.locator('#snapshot').getByRole('heading',{name:'Eksempelfamilien'}).waitFor();
+    assert.equal(await page.locator('.family-table tbody tr').count(),1);
+    assert.equal(await page.locator('#mfa-form').count(),0);
     await page.getByRole('button',{name:'Barnevisning · Eksempelbarn 1'}).click();
     assert.equal(await page.getByText('22 XP · 28 XP til neste nivå',{exact:true}).count(),1);
     await page.getByText('Synkronisering og diagnostikk',{exact:true}).click();
