@@ -1,0 +1,59 @@
+name: AI 7.0 Alpha 2 – adaptive repair comparison
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [feature/ai-v70-alpha]
+permissions:
+  contents: read
+concurrency:
+  group: v70-alpha2-comparison
+  cancel-in-progress: false
+jobs:
+  offline:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/ai-v70-alpha2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/quality-v70-alpha2.test.mjs tests/quality-v70-alpha.test.mjs tests/quality-v60-engine.test.mjs tests/quality-v606-pilot-gate.test.mjs tests/quality-v606-aggregate.test.mjs
+      - run: node scripts/quality-v70-reference-gate.mjs
+  comparison:
+    needs: offline
+    if: github.event.action == 'opened' && needs.offline.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        variant: [adaptive-full, mini-no-repair]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r scripts/quality-v50-requirements.txt
+      - name: Run bounded six-document diagnostic comparison
+        env:
+          V60_BENCHMARK_API_KEY: ${{ secrets.V60_BENCHMARK_API_KEY }}
+          VARIANT: ${{ matrix.variant }}
+        run: node scripts/quality-v70-alpha2-benchmark.mjs --live --variant "$VARIANT" --output quality-v70-results/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v70-alpha2-${{ matrix.variant }}
+          path: quality-v70-results/report.json
+          if-no-files-found: warn
+          retention-days: 14

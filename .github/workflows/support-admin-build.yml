@@ -1,0 +1,39 @@
+name: Admin 1.2 – targeted build and browser
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/support-admin.mjs'
+      - 'public/drift/brukere/**'
+      - 'public/support-view/**'
+      - 'scripts/prepare-support-view.mjs'
+      - 'tests/browser/support-view.test.mjs'
+      - 'tests/support-admin.test.mjs'
+      - 'tests/browser/support-admin.test.mjs'
+      - '.github/workflows/support-admin-build.yml'
+concurrency:
+  group: support-admin-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Execute exact Netlify build command
+        run: npm test && node scripts/prepare-pdf-viewer.mjs && node scripts/write-build-info.mjs && node scripts/prepare-character-voice-preview.mjs && node scripts/prepare-support-view.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/prepare-support-view.mjs
+      - run: node --test tests/browser/support-admin.test.mjs tests/browser/support-view.test.mjs

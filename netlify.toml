@@ -1,6 +1,6 @@
 [build]
   publish = "public"
-  command = "npm test && node scripts/prepare-pdf-viewer.mjs && node scripts/write-build-info.mjs && node scripts/prepare-character-voice-preview.mjs"
+  command = "npm test && node scripts/prepare-pdf-viewer.mjs && node scripts/write-build-info.mjs && node scripts/prepare-character-voice-preview.mjs && node scripts/prepare-support-view.mjs"
 
 [functions]
   directory = "netlify/functions"
@@ -130,6 +130,7 @@
 [[headers]]
   for = "/barn/*"
   [headers.values]
+    Access-Control-Allow-Origin = "*"
     Referrer-Policy = "no-referrer"
     X-Content-Type-Options = "nosniff"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
@@ -183,11 +184,13 @@
 [[headers]]
   for = "/*.js"
   [headers.values]
+    Access-Control-Allow-Origin = "*"
     Cache-Control = "public, max-age=120, must-revalidate"
 
 [[headers]]
   for = "/*.mjs"
   [headers.values]
+    Access-Control-Allow-Origin = "*"
     Cache-Control = "public, max-age=120, must-revalidate"
 
 [[headers]]
@@ -231,3 +234,31 @@
   for = "/brand/*"
   [headers.values]
     Cache-Control = "public, no-cache, must-revalidate"
+
+# Support workspace: no third-party scripts, no embedded frames, no caching.
+[[headers]]
+  for = "/drift/brukere/*"
+  [headers.values]
+    Cache-Control = "private, no-store"
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex, nofollow"
+    X-Content-Type-Options = "nosniff"
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://qxejliyfgfeigvxsqupg.supabase.co; font-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Support copies: never persist snapshots and deny actual API network traffic.
+[[headers]]
+  for = "/support-view/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "private, no-store"
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex, nofollow"
+    X-Content-Type-Options = "nosniff"
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+
+# Public shared ES modules used by opaque-origin QA frames.
+[[headers]]
+  for = "/shared/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"

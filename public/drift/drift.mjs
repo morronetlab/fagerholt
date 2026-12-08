@@ -1,6 +1,11 @@
 /** This admin-only page does not persist tokens, expose them in URLs or log data. */
 import {qualityCases,exportQuality,renderQualityCases} from './quality-cases.mjs';
+import {renderComparison} from './beta-comparison.mjs';
 const $=id=>document.getElementById(id);
+// Netlify protects non-production deploys with a same-origin login cookie.
+// Keep the existing bearer-only behavior on the production domain.
+const previewCredentials=/^(?:deploy-preview-\d+|[a-f0-9]{24})--ukeplanen\.netlify\.app$/i.test(location.hostname)?'same-origin':'omit';
+const operationsHeaders=()=>previewCredentials==='same-origin'?{'X-Skoleuka-Ops-Token':secret}:{Authorization:'Bearer '+secret};
 const words={
  ready:'Ukeplan klar',ai_ready:'AI ferdig',pdf_found:'PDF-lenke funnet',
  unpublished:'Ingen PDF funnet',grade_missing:'Trinnside mangler',
@@ -81,7 +86,7 @@ function render(){
 }
 async function qualityRequest(target,key,action){
  const current=session;
- const response=await fetch('/api/quality-operations'+(action?'':'?'+new URLSearchParams({...target,...(key?{key}:{})})),{method:action?'POST':'GET',headers:{Authorization:'Bearer '+secret,...(action?{'Content-Type':'application/json'}:{})},...(action?{body:JSON.stringify({...target,key,...action})}:{}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+ const response=await fetch('/api/quality-operations'+(action?'':'?'+new URLSearchParams({...target,...(key?{key}:{})})),{method:action?'POST':'GET',headers:{...operationsHeaders(),...(action?{'Content-Type':'application/json'}:{})},...(action?{body:JSON.stringify({...target,key,...action})}:{}),cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
  const data=await response.json();if(current!==session)throw Error('Oversikten er låst');
  if(!response.ok)throw Error(data.error||({busy:'Kontroll pågår allerede',cooldown:'Vent minst to minutter mellom kontrollforsøk',stale:'Forslaget er ikke lenger gyldig',not_needed:'Planen er allerede godkjent'}[data.state])||'Kunne ikke starte kontrollen');return data;
 }
@@ -119,14 +124,79 @@ $('quality-copy').addEventListener('click',async()=>{
 });
 $('quality-close-export').addEventListener('click',clearExport);
 window.addEventListener('pagehide',clearExport);
+let comparisonRequest=0;
+function clearBetaReview(){
+ comparisonRequest++;
+ const box=$('beta-manual-review');if(box){box.replaceChildren();box.hidden=true;}
+}
+async function openBetaReview(current,query){
+ clearBetaReview();const seq=comparisonRequest,box=$('beta-manual-review');
+ if(!box||current!==session||!secret)return;
+ const active=()=>Boolean(secret)&&current===session&&seq===comparisonRequest;
+ box.hidden=false;box.textContent='Henter sammenligning …';
+ try{
+  const response=await fetch('/.netlify/functions/ai-v7-beta?'+new URLSearchParams(query),{method:'GET',headers:operationsHeaders(),cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
+  const data=await response.json();if(!active())return;
+  if(!response.ok||!data.comparison)throw Error(data.error||'Sammenligning utilgjengelig');
+  renderComparison(box,data.comparison,{active});
+ }catch(error){if(active())box.textContent=error.message||'Kunne ikke hente sammenligning.';}
+}
+function reviewButton(label,action){const b=document.createElement('button');b.type='button';b.className='secondary sk-action sk-action--utility';b.textContent=label;b.addEventListener('click',action);return b;}
+async function loadBeta(current){
+ const target=$('beta-comparisons');
+ if(!target)return;
+ clearBetaReview();target.replaceChildren();text('beta-status','Henter isolert teststatus …');
+ try{
+  const response=await fetch('/.netlify/functions/ai-v7-beta',{method:'GET',headers:operationsHeaders(),cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
+  if(!response.ok)throw Error('Beta-status utilgjengelig');
+  const data=await response.json();if(current!==session)return;
+  text('beta-status',!data.preview&&!data.production?'Produksjon: dagens motor. Beta deaktivert.':data.mode==='legacy'?(data.production?'Produksjon':'Preview')+': dagens motor · betalte Beta-kall sperret.':data.mode+' · '+(data.paidAllowed?'Manuell AI-kjøring kan aktiveres via autorisert forespørsel.':'Betalte AI-kall sperret.')+' · '+data.rows.length+' testresultater.');
+  if(data.preview||data.production){const demo=reviewButton('Test sammenligning med eksempeldata',()=>openBetaReview(current,{demo:1}));target.append(demo);if(!data.rows.length){const p=document.createElement('p');p.className='hint';p.textContent='Ingen reelle Beta-kandidater ennå. Eksempeldata tester grensesnittet uten AI-kall.';target.append(p);}}
+  if((data.preview||data.production)&&data.sourceLibrary?.length){
+   const library=document.createElement('details'),heading=document.createElement('summary'),hint=document.createElement('p');heading.textContent='Kildebibliotek · '+data.sourceLibrary.length+' originale ukeplaner';hint.className='hint';hint.textContent='Uke 50/2026. Originalene ble hash-verifisert i kildeauditen, men fasit og historiske A/C-innholdselementer er ikke lagret. Lenken kan senere endres av skolen.';library.append(heading,hint);
+   for(const c of data.sourceLibrary){
+    const p=document.createElement('p'),link=document.createElement('a');try{const u=new URL(c.pdf);if(u.protocol!=='https:'||u.hostname!=='www.minskole.no'||!u.pathname.toLowerCase().endsWith('.pdf'))continue;link.href=u.href;}catch{continue;}
+    link.target='_blank';link.rel='noopener noreferrer';link.textContent=c.school+' · '+c.grade+'. trinn · '+c.pages+' sider';p.append(link);library.append(p);
+   }target.append(library);
+  }
+  if(data.production&&data.pilot){const p=document.createElement('p');p.className='hint';p.textContent='Produksjonspilot: Fagerholt 3. trinn, uke 50/2026. Dagens motor vises fortsatt til alle familier. '+(data.pilot.cacheFound?'Eksisterende PDF-versjon funnet.':'Mangler tilsvarende lagret ukeplan – ingen AI-kall startes.');target.append(p);}
+  if(data.paidAllowed&&data.targets?.length){
+   const section=document.createElement('section'),h=document.createElement('h3');h.textContent='Godkjente skyggetester';section.append(h);
+   const info=document.createElement('p');info.className='hint';info.textContent=data.production?'Én betalt tolking av Fagerholt 3. trinn, uke 50, maks to AI-kall, også på tvers av deployer. Ingen publisering.':'Maksimalt fem kildeversjoner per preview, én betalt tolking per versjon. Ingen publisering. Oppdater for å se status.';section.append(info);
+   for(const t of data.targets){
+    const row=document.createElement('div'),label=document.createElement('p'),status=document.createElement('p');label.textContent=t.identity.school+' · '+t.identity.grade+'. trinn · uke '+t.identity.week+' · '+({not_started:'Ikke startet',started:'Forsøk registrert',completed:'Ferdig',failed:'Feilet – ingen automatisk gjentakelse'}[t.status]||t.status);
+    const start=reviewButton('Start én betalt skyggetest',async()=>{
+     if(current!==session||!secret||!window.confirm('Start én betalt tolking av '+label.textContent+'? Maks '+(data.mode==='shadow-adaptive'?4:2)+' AI-kall. Ingen produksjonsendringer.'))return;
+     start.disabled=true;status.textContent='Sender forespørsel …';
+     try{const r=await fetch('/.netlify/functions/ai-v7-beta-background',{method:'POST',headers:{...operationsHeaders(),'Content-Type':'application/json'},body:JSON.stringify({...t.identity,confirmPaid:true}),credentials:previewCredentials,cache:'no-store',referrerPolicy:'no-referrer'});if(current!==session)return;status.textContent=r.status===202?'Forespørsel mottatt. Oppdater for å kontrollere om forsøket startet.':'Forespørselen ble ikke bekreftet ('+r.status+').';}catch{if(current===session)status.textContent='Uavklart status. Oppdater før du eventuelt prøver på nytt.';}
+    });start.disabled=t.status!=='not_started';row.append(label,start,status);section.append(row);
+   }target.append(section);
+  }
+  for(const entry of (data.rows||[])){
+   const article=document.createElement('article'),heading=document.createElement('h3'),summary=document.createElement('p'),details=document.createElement('details'),label=document.createElement('summary'),pre=document.createElement('pre');
+   heading.textContent=entry.identity.school+' · '+entry.identity.grade+'. trinn · uke '+entry.identity.week+'/'+entry.identity.year;
+   summary.textContent='Motor '+entry.selected+' · A: '+entry.legacy.quality+' / C: '+entry.candidate.quality+' · '+entry.cost.calls+' AI-kall · '+entry.cost.estimatedUsd.toFixed(3)+' USD (estimat) · '+(entry.progress.exact?'Identiske sjekkliste-nøkler':'STOPP: endrede sjekkliste-nøkler');
+   const table=document.createElement('table'),head=document.createElement('tr');for(const value of ['Kategori','A – eksisterende','C – kandidat'])cell(head,value);table.append(head);
+   for(const [category,title] of Object.entries({homework:'Lekser',packing:'Pakkeliste',events:'Hendelser',notices:'Beskjeder',attendance:'Oppmøte',vocabulary:'Ord/gloser',learningGoals:'Læringsmål'})){
+    const row=document.createElement('tr');cell(row,title);cell(row,entry.legacy.counts[category]);cell(row,entry.candidate.counts[category]);table.append(row);
+   }
+   label.textContent='Diagnostikk og nøkkelkompatibilitet';pre.textContent=JSON.stringify({dateDiagnostics:entry.dateDiagnostics,quality:entry.candidate,projection:entry.projection,progress:entry.progress,layout:entry.layout,selection:entry.selectionReason,durationMs:entry.durationMs},null,2);
+   details.append(label,pre);article.append(heading,summary,table,details,reviewButton('Åpne detaljert sammenligning',()=>openBetaReview(current,{case:1,...entry.identity})));target.append(article);
+  }
+ }catch{if(current===session)text('beta-status','AI 7.0-teststatus utilgjengelig. Ordinær driftsoversikt påvirkes ikke.');}
+}
 async function load(){
  const current=session;
  const response=await fetch('/api/operations-health',{method:'GET',
-  headers:{Authorization:'Bearer '+secret},cache:'no-store',credentials:'omit',
+  headers:operationsHeaders(),cache:'no-store',credentials:previewCredentials,
   referrerPolicy:'no-referrer'});
- if(response.status===401)throw Error('Feil eller manglende tilgangsnøkkel.');
+ if(response.status===401){
+  if(previewCredentials==='same-origin'&&!response.headers.get('content-type')?.includes('application/json'))
+   throw Error('Netlify-preview krever innlogging. Åpne preview-siden på nytt og logg inn med Netlify-kontoen.');
+  throw Error('Feil eller manglende tilgangsnøkkel.');
+ }
  if(!response.ok)throw Error('Kunne ikke hente driftsstatus ('+response.status+').');
- const data=await response.json();if(current!==session)return;clearExport();summary=data;render();
+ const data=await response.json();if(current!==session)return;clearExport();summary=data;render();await loadBeta(current);
 }
 $('credentials').addEventListener('submit',async event=>{
  event.preventDefault();session++;secret=$('ops-token').value;$('ops-token').value='';
@@ -139,5 +209,5 @@ $('refresh').addEventListener('click',async()=>{
 $('school-search').addEventListener('input',render);
 $('logout').addEventListener('click',()=>{
  session++;secret='';summary=null;clearExport();$('quality-list').replaceChildren();$('dashboard').hidden=true;$('login').hidden=false;
- $('school-list').replaceChildren();$('ops-token').focus();
+ $('school-list').replaceChildren();$('beta-comparisons')?.replaceChildren();clearBetaReview();text('beta-status','Ikke hentet');$('ops-token').focus();
 });
