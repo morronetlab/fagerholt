@@ -10,7 +10,7 @@ create table if not exists public.family_scan_plans (
  school_week integer not null check (school_week between 1 and 53),
  version integer not null check(version between 1 and 4),
  content_hash text not null check(content_hash ~ '^[0-9a-f]{64}$'),
- status text not null check(status in ('uploading','processing','review','failed','approved','superseded','revoked')),
+ status text not null check(status in ('uploading','processing','analyzing','review','failed','approved','superseded','revoked')),
  source_files jsonb not null check(jsonb_typeof(source_files)='array' and jsonb_array_length(source_files) between 1 and 4),
  draft jsonb, plan jsonb,
  created_by uuid references auth.users(id) on delete set null,
