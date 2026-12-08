@@ -25,7 +25,6 @@ const issueSchema=obj({page:{type:'integer'},category:en(CATEGORIES),type:en(REV
 const extractionSchema=n=>obj({facts:arr(factSchema),coverage:matrixSchema(n,['present','absent','uncertain'])});
 const reviewSchema=n=>obj({checks:matrixSchema(n,['complete','absent','incomplete','uncertain']),issues:arr(issueSchema)});
 const patchSchema=obj({patches:arr(obj({issueId:str,operation:en(['add','replace','recover']),targetId:{type:['string','null']},fact:factSchema}))});
-const rawFact=f=>Object.fromEntries(Object.keys(factSchema.properties).map(k=>[k,f[k]]));
 const countBy=xs=>xs.reduce((a,x)=>(a[x]=(a[x]||0)+1,a),{});
 /** Keep original ID space for validation. Compact only the prompt, never the source evidence. */
 export function promptCatalogue(layout,cat,mode='compact'){
@@ -91,7 +90,7 @@ export function reviewCandidate(raw,candidate,cat,n,diagnostics){
 }
 const actionable=i=>i.type==='missing'||['unsupported','wrong_day','wrong_group','wrong_time','wrong_requirement','wrong_category','incomplete','duplicate'].includes(i.type);
 function backed(f,issue,cat){
- return f.category===issue.category&&f.evidence.length>0&&f.evidence.every(e=>checkEvidence(e,cat)==='regional_text')&&f.evidence.some(e=>e.page===issue.page&&issue.evidence.some(s=>s.page===e.page&&(contains(s.quote,e.quote)||contains(e.quote,s.quote))));
+ return f.category===issue.category&&f.evidence.length>0&&f.evidence.every(e=>checkEvidence(e,cat)==='regional_text')&&f.evidence.some(e=>e.page===issue.page&&issue.evidence.some(s=>s.page===e.page&&checkEvidence(s,cat)==='regional_text'&&(contains(s.quote,e.quote)||contains(e.quote,s.quote))&&(s.sourceIds.some(id=>e.sourceIds.includes(id))||Math.min(s.visualBox.x+s.visualBox.width,e.visualBox.x+e.visualBox.width)>Math.max(s.visualBox.x,e.visualBox.x)&&Math.min(s.visualBox.y+s.visualBox.height,e.visualBox.y+e.visualBox.height)>Math.max(s.visualBox.y,e.visualBox.y))));
 }
 /** Apply narrowly scoped, source-backed patches only. No unchallenged facts may disappear.
  * Delete-only operations are intentionally unsupported in alpha. */
@@ -100,7 +99,7 @@ export function proposePatches(patches,part,candidate,review,cat,meta,diagnostic
  const reject=(p,reason)=>rejected.push({issueId:p?.issueId||null,reason});
  if(!patches.length||patches.length>6)return {proposal:null,rejected:[{reason:patches.length?'patch_limit':'empty_patch'}],applied};
  const issues=new Map(review.issues.filter(i=>actionable(i)||i.type==='quarantine').map(i=>[i.id,i]));
- const original=candidate,used=new Set();
+ const used=new Set();
  let updated=part,next=candidate;
  for(const p of patches){
   const issue=issues.get(p.issueId);
