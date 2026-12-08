@@ -66,3 +66,28 @@ test('child projection uses shared keys and group filtering; no sibling progress
  const completed=projectChild(c,calendar,{plan},{homework:[{child_id:cid,task_key:k,completed:true}]});assert.equal(completed.homework[0].completed,true);
  const missing=projectChild(c,calendar,null);assert.equal(missing.planStatus,'unavailable');assert.equal(missing.companion,null);
 });
+
+test('public availability reveals only flag; never accesses auth or private tables',async()=>{
+ const never=()=>{throw Error('unexpected');};
+ const handler=createSupportHandler({env,now,verify:never,auditFactory:never,fetchImpl:never,planStoreFactory:never});
+ const live=await handler(new Request(url),ctx);assert.deepEqual(await live.json(),{enabled:true});
+ const previewResponse=await handler(new Request('https://deploy-preview-296--ukeplanen.netlify.app/.netlify/functions/support-admin'),{deploy:{context:'deploy-preview'}});
+ assert.deepEqual(await previewResponse.json(),{enabled:false});
+});
+test('family snapshot reads only allowed fields and scoped family, logs before data; no live plan or write',async()=>{
+ const logs=[],calls=[],child={id:cid,family_id:fid,nickname:'Fixture',school_id:'fagerholt',grade:'3',group_name:'Rød'};
+ const fake=async(u,o)=>{
+  assert.equal(logs.length,1);
+  assert.equal(o.method,'GET');const address=new URL(u),table=address.pathname.split('/').at(-1);calls.push(table);
+  assert.equal(address.hostname,'example.supabase.co');
+  const select=address.searchParams.get('select');assert.ok(select);assert.doesNotMatch(select,/secret_hash|token_hash|location|responsible|notes|updated_by/);
+  if(table==='families'){assert.equal(address.searchParams.get('id'),'eq.'+fid);return Response.json([{id:fid,name:'Fixture'}]);}
+  assert.equal(address.searchParams.get('family_id'),'eq.'+fid);
+  return Response.json(table==='children'?[child]:table==='child_companion_profiles'?[{child_id:cid,enabled:true,figure:'pixel',xp:22}]:[]);
+ };
+ const handler=createSupportHandler({env,now,verify:async()=>actor,fetchImpl:fake,auditFactory:async()=>({setJSON:async(k,v)=>{logs.push(v);return {modified:true};}}),planStoreFactory:async()=>({list:async()=>({blobs:[]})})});
+ const res=await handler(req({action:'snapshot',familyId:fid,reason:'support'}),ctx);
+ assert.equal(res.status,200);const d=await res.json();
+ assert.equal(d.readOnly,true);assert.equal(d.children[0].companion.xp,22);assert.equal(d.children[0].planStatus,'unavailable');
+ assert.equal(logs[0].target,fid);assert.equal(logs[0].reason,'support');assert.equal(calls.length,10);
+});
