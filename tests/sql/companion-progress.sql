@@ -266,7 +266,7 @@ insert into public.child_device_sessions values
  ('00000000-0000-4000-8000-000000000008','00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000010',null,now()+interval '1 day'),
  ('00000000-0000-4000-8000-000000000009','00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000010',null,now()+interval '1 day');
 set role service_role;
-do $
+do $$
 declare c uuid:='00000000-0000-4000-8000-000000000007'; f uuid:='00000000-0000-4000-8000-000000000010'; d uuid:='00000000-0000-4000-8000-000000000008'; d2 uuid:='00000000-0000-4000-8000-000000000009'; result jsonb;
 begin
  result:=public.sync_child_companion(c,f,d,2026,49,array[]::text[],array[]::text[],null,null,'{"enabled":true,"chosen":true,"figure":"pixel","name":"Robot","unlocked":["scarf","leaf"],"xp":99999}');
@@ -282,7 +282,7 @@ begin
   update public.child_companion_profiles set xp=0 where child_id=c;
   raise exception 'Progress decrease accepted' using errcode='P9999';
  exception when sqlstate 'P0001' then null;end;
-end;$;
+end;$$;
 reset role;
 delete from public.children where id='00000000-0000-4000-8000-000000000007';
 delete from public.children where id='00000000-0000-4000-8000-000000000002';
