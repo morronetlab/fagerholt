@@ -4,7 +4,7 @@ import {siteConfig} from '../../site-config.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;};
 const btn=(text,fn)=>{const b=el('button',text,'secondary');b.type='button';b.addEventListener('click',fn);return b;};
 const messages={support_disabled:'Reell supporttilgang er ikke aktivert. Bruk fiktiv familie i preview.',no_admin_role:'Kontoen har ikke en godkjent supportrolle.',fresh_mfa_required:'Tofaktorøkten har utløpt. Logg inn på nytt.',login_required:'Logg inn på nytt.',reason_required:'Velg formål.',invalid_filter:'Ugyldig filter.',filter_too_broad:'Velg et smalere filter.',support_unavailable:'Kunne ikke hente supportdata. Ingen endringer er gjort.',audit_unavailable:'Tilgangsloggen er utilgjengelig. Oppslag er blokkert.',admin_required:'Krever administratorrolle.'};
-let config=null,token='',email='',expires=0,role='',demo=false,generation=0,offset=0,hasMore=false,filters=null,timer=null,detail=null,view='guardian',childIndex=0,requestSeq=0;
+let liveEnabled=false,config=null,token='',email='',expires=0,role='',demo=false,generation=0,offset=0,hasMore=false,filters=null,timer=null,detail=null,view='guardian',childIndex=0,requestSeq=0;
 const message=(s='',bad=false)=>{$('message').textContent=s;$('message').classList.toggle('error',bad);};
 const fmt=x=>x?new Date(x).toLocaleString('nb-NO'):'Ikke registrert';
 const schools=Object.entries(siteConfig.schools).sort((a,b)=>a[1].name.localeCompare(b[1].name,'nb-NO'));
@@ -13,7 +13,7 @@ for(let i=1;i<=7;i++){const o=el('option',i+'. trinn');o.value=String(i);$('grad
 function clearSecret(){token='';$('secret-value').textContent='';$('factor-secret').hidden=true;$('otp').value='';$('mfa-code').value='';$('factor').replaceChildren();}
 function clearDetail(){requestSeq++;detail=null;$('snapshot').replaceChildren();$('snapshot').hidden=true;}
 function lock(msg='Administrasjonen er låst.'){
- generation++;clearInterval(timer);timer=null;clearSecret();expires=0;role='';demo=false;email='';offset=0;hasMore=false;filters=null;clearDetail();$('families').replaceChildren();$('audit-rows').replaceChildren();$('dashboard').hidden=true;$('login').hidden=false;$('email-form').hidden=false;$('otp-form').hidden=true;$('mfa-form').hidden=true;$('reset-login').hidden=true;$('audit-panel').hidden=true;$('email').value='';$('reason').value='';$('name').value='';$('school').value='';$('grade').value='';$('list-status').textContent='';$('prev').disabled=true;$('next').disabled=true;message(msg);
+ generation++;clearInterval(timer);timer=null;clearSecret();expires=0;role='';demo=false;email='';offset=0;hasMore=false;filters=null;clearDetail();$('families').replaceChildren();$('audit-rows').replaceChildren();$('dashboard').hidden=true;$('login').hidden=false;$('email-form').hidden=!liveEnabled;$('otp-form').hidden=true;$('mfa-form').hidden=true;$('reset-login').hidden=true;$('audit-panel').hidden=true;$('email').value='';$('reason').value='';$('name').value='';$('school').value='';$('grade').value='';$('list-status').textContent='';$('prev').disabled=true;$('next').disabled=true;message(msg);
 }
 async function publicConfig(){
  if(config)return config;
@@ -44,7 +44,7 @@ async function submit(form,fn){
  const g=generation,buttons=[...form.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);message('');
  try{await fn(g);}catch(e){if(g===generation)message(e.message,true);}finally{buttons.forEach(b=>b.disabled=false);}
 }
-$('email-form').addEventListener('submit',e=>{e.preventDefault();void submit(e.currentTarget,async g=>{
+$('email-form').addEventListener('submit',e=>{e.preventDefault();if(!liveEnabled)return;void submit(e.currentTarget,async g=>{
  email=$('email').value.trim().toLowerCase();await auth('otp',{email,create_user:false},'');if(g!==generation)return;$('email-form').hidden=true;$('otp-form').hidden=false;$('reset-login').hidden=false;$('otp').focus();message('Sjekk e-posten din.');
 });});
 $('otp-form').addEventListener('submit',e=>{e.preventDefault();void submit(e.currentTarget,async g=>{
@@ -130,3 +130,7 @@ function renderDetail(){
  else if(d.children[childIndex]){const c=d.children[childIndex];box.append(childCard(c,true),section('Aktiviteter for barnet',d.activities.filter(x=>!x.childId||x.childId===c.id).map(x=>el('p',[x.date,x.start,x.end,x.title].filter(Boolean).join(' · ')))));}
 }
 $('audit').addEventListener('click',async()=>{const g=generation;try{const data=await api({action:'audit',reason:$('reason').value});if(g!==generation)return;const container=$('audit-rows');container.replaceChildren();const wrap=el('div',undefined,'support-log'),table=el('table'),header=el('tr');for(const h of ['Tid','Administrator-ID','Handling','Formål','Familie-ID'])header.append(el('th',h));table.append(header);for(const x of data.entries){const tr=el('tr');for(const value of [fmt(x.at),x.actor,x.action,x.reason,x.target||'–'])tr.append(el('td',value));table.append(tr);}wrap.append(table);container.append(wrap);}catch(e){if(g===generation)message(e.message,true);}});
+
+// Do not send real login codes from a disabled or preview workspace.
+$('email-form').hidden=true;
+if(location.origin==='https://www.skoleuka.no')fetch('/.netlify/functions/support-admin',{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{liveEnabled=d?.enabled===true;if(!demo&&!$('login').hidden)$('email-form').hidden=!liveEnabled;}).catch(()=>{});
