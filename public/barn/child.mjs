@@ -200,7 +200,7 @@ function syncCompanion(patch={},bonus=null){
    const response=await get('/api/child-access',{method:'POST',token:session,body:bonus?{action:'companion-bonus',...bonus,displayYear:year,displayWeek:week}:{action:'companion-sync',year,week,...patch,legacy,...(state.room?{roomEnabled:true}:{})}});
    if(!current())return;
    const next=companionSnapshot(response.companion);
-   if(!next?.exists)throw Error('Ugyldig progresjon');
+   if(!next?.exists||(state.companion.exists&&next.xp<state.companion.xp))throw Error('Ugyldig progresjon');
    if(bonus&&next.xp>state.companion.xp)adventure.celebrate(bonus.bonus==='finale'?'finale':'quiz');
    state.companion={...next,...(next.name===undefined&&state.companion?.name!==undefined?{name:state.companion.name}:{})};if(response.bonus)state.bonus=response.bonus;if(response.room){const room=roomSnapshot(response.room);if(room){if(room.items.length>(state.room?.items.length||0))adventure.celebrate('reward');state.room=room;}}
    if(!response.verified)state.companionError='Belønninger oppdateres når ukeplanen er tilgjengelig.';
@@ -457,8 +457,9 @@ async function load(){
   state.child=child;state.activities=childData.activities||[];
   state.homeworkSchedule=childData.homeworkSchedule?.year===cal.year&&childData.homeworkSchedule?.week===cal.week?childData.homeworkSchedule:null;
   const snapshot=companionSnapshot(childData.companion);
-  state.companion=snapshot||prior;state.bonus=childData.bonus??null;state.room=roomSnapshot(childData.room);state.roomError='';
-  state.companionError=!snapshot&&prior?'Skolekompisen kunne ikke oppdateres. Prøv igjen.':'';
+  const regression=prior?.exists&&(!snapshot?.exists||snapshot.xp<prior.xp);
+  state.companion=regression?prior:snapshot||prior;state.bonus=childData.bonus??null;state.room=roomSnapshot(childData.room);state.roomError='';
+  state.companionError=regression||(!snapshot&&prior)?'Skolekompisen kunne ikke oppdateres. Prøv igjen.':'';
   const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+
    encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
   try{state.plan=await get(url);}catch(error){
