@@ -1,8 +1,8 @@
 /** Load the exact production app modules only after receiving a support copy.
  * Standalone navigation never loads either app or reads the real session. */
-import {snapshotFetch,memoryStorage,fakeSession,PUBLIC_READS} from './snapshot-transport.mjs';
+import {snapshotFetch,memoryStorage,fakeSession} from './snapshot-transport.mjs';
 const kind=location.pathname.includes('/child/')?'child':'guardian';
-const parentOrigin=location.origin;
+const parentOrigin=location.origin,nonce=new URL(location.href).searchParams.get('view');
 let started=false,serial=0;
 const pending=new Map();
 function fail(message){document.body.replaceChildren(Object.assign(document.createElement('p'),{textContent:message}));}
@@ -21,7 +21,7 @@ window.addEventListener('message',async event=>{
   clearTimeout(request.timer);pending.delete(event.data.id);
   request.resolve(new Response(JSON.stringify(event.data.body??{}),{status:event.data.status,headers:{'Content-Type':'application/json'}}));return;
  }
- if(started||event.data?.type!=='skoleuka:support-view-data')return;
+ if(started||event.data?.type!=='skoleuka:support-view-data'||event.data.nonce!==nonce)return;
  started=true;
  try{
   const v=event.data.view;if(!v?.family?.id||!Array.isArray(v.children)||!Array.isArray(v.plans))throw Error('invalid snapshot');
@@ -50,5 +50,5 @@ window.addEventListener('message',async event=>{
   }
  }catch{fail('Supportvisningen kunne ikke åpnes sikkert. Lukk visningen og prøv igjen.');}
 });
-if(parent===window)fail('Åpne denne visningen fra brukeradministrasjonen.');
-else parent.postMessage({type:'skoleuka:support-view-ready',kind},parentOrigin);
+if(parent===window||!nonce||!/^[a-f0-9-]{36}$/i.test(nonce))fail('Åpne denne visningen fra brukeradministrasjonen.');
+else parent.postMessage({type:'skoleuka:support-view-ready',kind,nonce},parentOrigin);
