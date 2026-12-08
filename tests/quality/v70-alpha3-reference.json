@@ -1,0 +1,1082 @@
+{
+  "version": 1,
+  "status": "pending_manual_review",
+  "year": 2026,
+  "week": 50,
+  "reviewInstructions": "Inspect original PDF visually independently of engine outputs. Verify source SHA-256. Record all atomic facts with source page, exact quote, relevant day, group, date, deadline, time, requirement and vocabulary. Do not include personal information. Explicitly mark all page/category cells. A human reviewer must confirm complete adjudication; do not treat AI evaluation as verified truth.",
+  "cases": [
+    {
+      "index": 1,
+      "school": "krossen",
+      "grade": "4",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/853-krossen-_-4.trinn-uke-50.-0d2558b0-556a.pdf",
+      "sha256": "2a23173e5e64347d9d78d5313efcb9f36c92fc282df410b242e0d317e0dec51d",
+      "pages": 3,
+      "reviewer": null,
+      "reviewedAt": null,
+      "checks": [
+        {
+          "page": 1,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        }
+      ],
+      "facts": []
+    },
+    {
+      "index": 13,
+      "school": "vagsbygd",
+      "grade": "6",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/844-vagsbygd-Uke-50-9d8c5fb2-9d6b.pdf",
+      "sha256": "26b1f33fbf65617d436f1038ae1c33e12d36b66e0ca14e7f0433d4ff55250a01",
+      "pages": 3,
+      "reviewer": null,
+      "reviewedAt": null,
+      "checks": [
+        {
+          "page": 1,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        }
+      ],
+      "facts": []
+    },
+    {
+      "index": 29,
+      "school": "mosby",
+      "grade": "5",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/856-mosby-Uke-50-35ad299c-a1b4.pdf",
+      "sha256": "aa84c0ffd62e2923e63d60fd3c093da49da02125ddcd50750d1fcf8227cbb86f",
+      "pages": 5,
+      "reviewer": null,
+      "reviewedAt": null,
+      "checks": [
+        {
+          "page": 1,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 3,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 4,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 5,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        }
+      ],
+      "facts": []
+    },
+    {
+      "index": 6,
+      "school": "slettheia",
+      "grade": "2",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/867-slettheia-Ukeplan-uke-50-4f90c922-7c81.pdf",
+      "sha256": "1ea3b31749f55a517143aae6b800e5bd0827eb4f89b3820f88f090bfb4df46c8",
+      "pages": 1,
+      "reviewer": null,
+      "reviewedAt": null,
+      "checks": [
+        {
+          "page": 1,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        }
+      ],
+      "facts": []
+    },
+    {
+      "index": 14,
+      "school": "karuss",
+      "grade": "2",
+      "pdf": "https://www.minskole.no/DynamicContent//Documents/869-karuss-2.klasse-uke-50-441659e1-3b13.pdf",
+      "sha256": "64d5abffd4597abe7994fc6d121aff33545ba39e64ba45cc1960120e6283f153",
+      "pages": 2,
+      "reviewer": null,
+      "reviewedAt": null,
+      "checks": [
+        {
+          "page": 1,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 1,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "homework",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "events",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "attendance",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "dayNotes",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "packing",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "notices",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "vocabulary",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "learningGoals",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "subjects",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "weekTheme",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "specialContent",
+          "state": "pending",
+          "notes": ""
+        },
+        {
+          "page": 2,
+          "category": "optionalMission",
+          "state": "pending",
+          "notes": ""
+        }
+      ],
+      "facts": []
+    }
+  ]
+}
