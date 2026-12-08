@@ -150,18 +150,19 @@ async function loadBeta(current){
   const response=await fetch('/.netlify/functions/ai-v7-beta',{method:'GET',headers:operationsHeaders(),cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
   if(!response.ok)throw Error('Beta-status utilgjengelig');
   const data=await response.json();if(current!==session)return;
-  text('beta-status',!data.preview?'Produksjon: dagens motor. Beta deaktivert.':data.mode==='legacy'?'Preview: Beta deaktivert · betalte AI-kall sperret.':data.mode+' · '+(data.paidAllowed?'Manuell AI-kjøring kan aktiveres via autorisert forespørsel.':'Betalte AI-kall sperret.')+' · '+data.rows.length+' testresultater.');
-  if(data.preview){const demo=reviewButton('Test sammenligning med eksempeldata',()=>openBetaReview(current,{demo:1}));target.append(demo);if(!data.rows.length){const p=document.createElement('p');p.className='hint';p.textContent='Ingen reelle Beta-kandidater ennå. Eksempeldata tester grensesnittet uten AI-kall.';target.append(p);}}
-  if(data.preview&&data.sourceLibrary?.length){
+  text('beta-status',!data.preview&&!data.production?'Produksjon: dagens motor. Beta deaktivert.':data.mode==='legacy'?(data.production?'Produksjon':'Preview')+': dagens motor · betalte Beta-kall sperret.':data.mode+' · '+(data.paidAllowed?'Manuell AI-kjøring kan aktiveres via autorisert forespørsel.':'Betalte AI-kall sperret.')+' · '+data.rows.length+' testresultater.');
+  if(data.preview||data.production){const demo=reviewButton('Test sammenligning med eksempeldata',()=>openBetaReview(current,{demo:1}));target.append(demo);if(!data.rows.length){const p=document.createElement('p');p.className='hint';p.textContent='Ingen reelle Beta-kandidater ennå. Eksempeldata tester grensesnittet uten AI-kall.';target.append(p);}}
+  if((data.preview||data.production)&&data.sourceLibrary?.length){
    const library=document.createElement('details'),heading=document.createElement('summary'),hint=document.createElement('p');heading.textContent='Kildebibliotek · '+data.sourceLibrary.length+' originale ukeplaner';hint.className='hint';hint.textContent='Uke 50/2026. Originalene ble hash-verifisert i kildeauditen, men fasit og historiske A/C-innholdselementer er ikke lagret. Lenken kan senere endres av skolen.';library.append(heading,hint);
    for(const c of data.sourceLibrary){
     const p=document.createElement('p'),link=document.createElement('a');try{const u=new URL(c.pdf);if(u.protocol!=='https:'||u.hostname!=='www.minskole.no'||!u.pathname.toLowerCase().endsWith('.pdf'))continue;link.href=u.href;}catch{continue;}
     link.target='_blank';link.rel='noopener noreferrer';link.textContent=c.school+' · '+c.grade+'. trinn · '+c.pages+' sider';p.append(link);library.append(p);
    }target.append(library);
   }
+  if(data.production&&data.pilot){const p=document.createElement('p');p.className='hint';p.textContent='Produksjonspilot: Fagerholt 3. trinn, uke 50/2026. Dagens motor vises fortsatt til alle familier. '+(data.pilot.cacheFound?'Eksisterende PDF-versjon funnet.':'Mangler tilsvarende lagret ukeplan – ingen AI-kall startes.');target.append(p);}
   if(data.paidAllowed&&data.targets?.length){
    const section=document.createElement('section'),h=document.createElement('h3');h.textContent='Godkjente skyggetester';section.append(h);
-   const info=document.createElement('p');info.className='hint';info.textContent='Maksimalt fem kildeversjoner per preview, én betalt tolking per versjon. Ingen publisering. Oppdater for å se status.';section.append(info);
+   const info=document.createElement('p');info.className='hint';info.textContent=data.production?'Én betalt tolking av Fagerholt 3. trinn, uke 50, maks to AI-kall, også på tvers av deployer. Ingen publisering.':'Maksimalt fem kildeversjoner per preview, én betalt tolking per versjon. Ingen publisering. Oppdater for å se status.';section.append(info);
    for(const t of data.targets){
     const row=document.createElement('div'),label=document.createElement('p'),status=document.createElement('p');label.textContent=t.identity.school+' · '+t.identity.grade+'. trinn · uke '+t.identity.week+' · '+({not_started:'Ikke startet',started:'Forsøk registrert',completed:'Ferdig',failed:'Feilet – ingen automatisk gjentakelse'}[t.status]||t.status);
     const start=reviewButton('Start én betalt skyggetest',async()=>{
