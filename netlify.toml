@@ -262,3 +262,16 @@
   for = "/shared/*"
   [headers.values]
     Access-Control-Allow-Origin = "*"
+
+[[redirects]]
+  from = "/api/scan-plan"
+  to = "/.netlify/functions/scan-plan"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/api/scan-plan"
+  [headers.values]
+    Cache-Control = "private, no-store"
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex, nofollow"
