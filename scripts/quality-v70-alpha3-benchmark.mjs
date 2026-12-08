@@ -9,7 +9,7 @@ import {parseArgs} from 'node:util';
 import {interpretV70Alpha3,chooseAlternative} from './quality-v70-alpha3.mjs';
 import {readSample} from './quality-v70-alpha3-sample.mjs';
 import {interpretPdfWithAI} from '../lib/ai-plan.mjs';
-import {runQualityGate} from '../lib/ai-quality-gate.mjs';
+import {runQualityGate,reviewPdfWithAI} from '../lib/ai-quality-gate.mjs';
 import {refreshCachedEvidence} from '../lib/plan-cache-evidence.mjs';
 import {pdfPages} from '../netlify/functions/plan.mjs';
 import {projectLegacy,projectFacts,evaluateBlind} from './quality-v60-blind.mjs';
@@ -78,8 +78,7 @@ async function main(){
        const pageLayouts=await pdfPages(Uint8Array.from(bytes)),pageTexts=pageLayouts.map(p=>p.items.map(x=>x.text).join(' '));
        const o={...opts,source:src.pdf,pdf:src.pdf,pageCount:pageLayouts.length,pageTexts,pageLayouts,model:'gpt-4.1-mini',onUsage:u=>usage.push({model:'gpt-4.1-mini',input:u.input_tokens??u.input,output:u.output_tokens??u.output,cached:u.input_tokens_details?.cached_tokens??u.cached??0})};
        const initial=refreshCachedEvidence({...await interpretPdfWithAI(bytes,o),schoolId:src.school},pageLayouts).plan;
-       const final=await runQualityGate(bytes,initial,o);
-       if(final.qualityReview?.usage?.known&&usage.length<used-before)usage.push({model:'gpt-4.1-mini',input:final.qualityReview.usage.inputTokens,output:final.qualityReview.usage.outputTokens,cached:final.qualityReview.usage.cachedInputTokens});
+       const final=await runQualityGate(bytes,initial,o,{review:(b,ro)=>reviewPdfWithAI(b,{...ro,onUsage:u=>{ro.onUsage?.(u);o.onUsage(u);}})});
        candidates.A={facts:projectLegacy(final)};
        stage.internal={status:final.status,qualityStatus:final.qualityReview?.status??null};
       }else{
@@ -93,7 +92,7 @@ async function main(){
      finally{stage.engineUsage=usageSummary(usage,used-before);stage.extractionSeconds=Math.round(performance.now()-t)/1000;}
     }
     const mini=candidates.C2?.result,advanced=candidates.C3?.result;
-    const decision=mini?chooseAlternative(mini,advanced):{selected:advanced?'advanced':null,reason:'primary_failed',escalation:{needed:true,reasons:['primary_failed']}};
+    const decision=mini?chooseAlternative(mini,advanced):{selected:advanced&&!advanced.review.invalidCount&&!advanced.review.coverageMissing&&advanced.candidate.facts.length?'advanced':null,reason:'primary_failed',escalation:{needed:true,reasons:['primary_failed']}};
     row.adaptive=decision;
     for(const name of ['C2','C3','A']){
      const stage=row.engines[name],c=candidates[name];if(!c)continue;
