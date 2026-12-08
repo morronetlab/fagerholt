@@ -679,7 +679,7 @@ async function demoSnapshot(data){
  const cal=familyWeekCalendar(new Date(),'Europe/Oslo'),child=data?.child;
  if(!child?.id||!siteConfig.schools[child.school]||!/^[1-7](?:[A-F])?$/iu.test(child.grade)||
     data.year!==cal.year||data.week!==cal.week)throw Error('Ugyldig eller utløpt demodata.');
- state.calendar=cal;state.child=child;state.homeworkSchedule=null;state.activities=Array.isArray(data.activities)?data.activities:[];
+ state.calendar=cal;state.child=child;state.homeworkSchedule=location.pathname.startsWith('/support-view/')&&data.homeworkSchedule?.year===cal.year&&data.homeworkSchedule?.week===cal.week?data.homeworkSchedule:null;state.activities=Array.isArray(data.activities)?data.activities:[];
  state.companion=companionSnapshot(data.companion);state.bonus=data.bonus??null;state.demoBonusXP=0;state.room=roomSnapshot(data.room);state.roomError='';
  state.day=cal.weekday;state.progress=checkedProgress(data.progress);state.packing=checkedProgress(data.packing);
  const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
