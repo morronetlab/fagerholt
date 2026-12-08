@@ -2,7 +2,7 @@ name: AI 7.0 Beta – offline integration and source audit
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: [feature/ai-v70-alpha3]
+    branches: [feature/ai-v70-alpha3, main]
 permissions:
   contents: read
 concurrency:
