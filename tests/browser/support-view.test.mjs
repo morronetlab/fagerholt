@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {execFileSync} from 'node:child_process';
 import {startStaticServer} from './static-server.mjs';
 import {familyWeekCalendar} from '../../public/shared/calendar.mjs';
 
 test('actual guardian and child app render the synthetic family in isolated support frames',async()=>{
+ execFileSync(process.execPath,['scripts/prepare-support-view.mjs']);
  const server=await startStaticServer(),browser=await chromium.launch({headless:true});
  try{
   const context=await browser.newContext({viewport:{width:1200,height:900}});
