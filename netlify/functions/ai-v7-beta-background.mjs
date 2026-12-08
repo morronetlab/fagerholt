@@ -16,8 +16,8 @@ const response=(status)=>new Response(null,{status,headers:{'Cache-Control':'pri
 const counts=p=>({homework:p.homework?.length||0,packing:(p.everyday?.length||0)+Object.values(p.days||{}).reduce((n,d)=>n+(d.bring?.length||0),0),events:Object.values(p.days||{}).reduce((n,d)=>n+(d.events?.length||0),0),notices:p.notices?.length||0,attendance:p.attendance?.length||0,vocabulary:p.vocabulary?.length||0,learningGoals:p.learningGoals?.length||0});
 const usageSummary=usage=>{const prices={'gpt-5.4-mini':[.75,.075,4.5],'gpt-5.4':[2.5,.25,15]};let usd=0,known=0;for(const u of usage){if(!prices[u.model]||!Number.isFinite(u.input)||!Number.isFinite(u.output))continue;const [i,c,o]=prices[u.model],cached=Math.max(0,Math.min(u.input,u.cached||0));usd+=((u.input-cached)*i+cached*c+u.output*o)/1e6;known++;}return {knownCalls:known,estimatedUsd:usd};};
 export function createV7BetaBackgroundHandler({env=process.env,authorization=authorizedOperations,storeFactory=betaStore,legacyStoreFactory=openAIStore,fetchImpl=fetch,layoutPdf=betaPdfLayout,parsePages=pdfPages,interpret=interpretV70Alpha3,adapt=adaptV7Plan,now=()=>new Date()}={}){
- return async request=>{
-  const cfg=betaConfig(request,env);
+ return async (request,context)=>{
+  const cfg=betaConfig(request,env,context);
   if(!cfg.preview||!cfg.paidAllowed)return response(403);
   if(request.method!=='POST')return response(405);
   if(!authorization(request,env))return response(401);
