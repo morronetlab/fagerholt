@@ -11,9 +11,9 @@ const response=(data,status=200)=>new Response(JSON.stringify(data),{
 export function createOperationsHealthHandler({
  authorization=authorizedOperations,summary=operationsSummary,env=process.env
 }={}){
- return async request=>{
+ return async (request,context)=>{
   if(request.method!=='GET')return response({error:'Kun GET støttes'},405);
-  if(!authorization(request,env))return response({error:'Ingen tilgang'},401);
+  if(!authorization(request,env,context))return response({error:'Ingen tilgang'},401);
   try{return response(await summary({env}));}
   catch(error){
    console.warn('Operations dashboard unavailable',String(error?.message||'error').slice(0,80));
