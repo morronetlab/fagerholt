@@ -12,8 +12,9 @@ export function pilotGate(report,source){
   if(r?.status!=='completed'||!j||!Number.isInteger(r.modelCalls)||r.modelCalls<1||!Number.isInteger(j.coverageMissing)||j.coverageMissing<0||j.coverageMissing>expected||!j.checks)throw Error('pilot_engine_incomplete:'+e);
   const count=Object.values(j.checks).reduce((s,n)=>s+n,0);
   if(count!==expected||Object.values(j.checks).some(n=>!Number.isInteger(n)||n<0)||(j.checks.uncertain||0)<j.coverageMissing)throw Error('pilot_coverage_accounting:'+e);
-  // Do not launch the corpus if the evaluator has omitted most of its checks.
-  if(expected-j.coverageMissing<Math.ceil(expected/2))throw Error('pilot_insufficient_explicit_coverage:'+e);
+  // Every page/category must be explicitly assessed; an uncertain result is not a semantic pass.
+  if(j.coverageMissing!==0)throw Error('pilot_insufficient_explicit_coverage:'+e);
+  if(expected-(j.checks.uncertain||0)<Math.ceil(expected/2))throw Error('pilot_insufficient_determinate_coverage:'+e);
   if(j.cleanup!=='deleted'||(r.internal?.cleanup&&r.internal.cleanup!=='deleted'))throw Error('pilot_cleanup_failed:'+e);
   results.push({engine:e,candidates:r.candidates,modelCalls:r.modelCalls,judgeIssues:j.issues,missingChecks:j.coverageMissing,uncertainChecks:j.checks.uncertain||0,qualityApproved:j.pass===true});
  }
