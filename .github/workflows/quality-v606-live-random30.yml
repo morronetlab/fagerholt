@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   preflight:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'test/quality-v606-pilot-gated'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'test/quality-v606-fixed-coverage'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
