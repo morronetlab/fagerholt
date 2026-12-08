@@ -46,6 +46,7 @@ export function snapshotFetch(view,{publicRead=async()=>json({error:'Ikke tilgje
    return blocked();
   }
   if(u.origin!==origin)return blocked();
+  if(u.pathname==='/api/scan-plan')return blocked();
   if(u.pathname==='/api/account-config')return json({enabled:true,url:FAKE_BASE+'/',publishableKey:'sb_publishable_support_snapshot_only'});
   if(u.pathname==='/api/digest-config')return json({available:false});
   if(u.pathname==='/api/plan'){
