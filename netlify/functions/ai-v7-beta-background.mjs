@@ -4,7 +4,7 @@ import {cacheKey,openAIStore} from '../../lib/ai-runtime.mjs';
 import {siteConfig} from '../../public/site-config.mjs';
 import {getSchool,isSchoolSectionUrl} from '../../lib/schools.mjs';
 import {pdfPages} from './plan.mjs';
-import {betaConfig,betaIdentity,betaKey,betaTargetAllowed,betaAttemptKey,betaStore,fetchBetaPdf,safeBetaPdf} from '../../lib/ai-v7-beta-runtime.mjs';
+import {betaConfig,betaIdentity,betaKey,betaTargetAllowed,betaAttemptKey,betaCredential,resolveProductionPilot,betaStore,fetchBetaPdf,safeBetaPdf} from '../../lib/ai-v7-beta-runtime.mjs';
 import {betaPdfLayout} from '../../lib/ai-v7-pdf-layout.mjs';
 import {adaptV7Plan} from '../../lib/ai-v7-adapter.mjs';
 import {compareProgressKeys} from '../../lib/ai-v7-progress-guard.mjs';
@@ -19,7 +19,7 @@ const usageSummary=usage=>{const prices={'gpt-5.4-mini':[.75,.075,4.5],'gpt-5.4'
 export function createV7BetaBackgroundHandler({env=process.env,authorization=authorizedOperations,storeFactory=betaStore,legacyStoreFactory=openAIStore,fetchImpl=fetch,layoutPdf=betaPdfLayout,parsePages=pdfPages,interpret=interpretV70Alpha3,adapt=adaptV7Plan,now=()=>new Date()}={}){
  return async (request,context)=>{
   const cfg=betaConfig(request,env,context);
-  if(!cfg.preview||!cfg.paidAllowed)return response(403);
+  if((!cfg.preview&&!cfg.production)||!cfg.paidAllowed)return response(403);
   if(request.method!=='POST')return response(405);
   if(request.headers.get('origin')!==new URL(request.url).origin)return response(403);
   if(!authorization(request,env,context,{allowPreviewShadowPost:true}))return response(401);
@@ -41,6 +41,7 @@ export function createV7BetaBackgroundHandler({env=process.env,authorization=aut
    if(claimed?.modified!==true)return response(409);
    attempted=true;
    const legacyStore=await legacyStoreFactory();
+   if(cfg.production){const selected=await resolveProductionPilot(legacyStore,env);if(!selected||JSON.stringify(selected)!==JSON.stringify(identity))throw Error('v7_pilot_source_changed');}
    const legacy=await legacyStore.get(cacheKey({...identity,model:env.OPENAI_MODEL||'gpt-4.1-mini'}),{type:'json',consistency:'strong'});
    const school=getSchool(identity.school);
    if(!legacy||legacy.parser!=='ai'||legacy.schoolId!==identity.school||String(legacy.grade)!==identity.grade||legacy.year!==identity.year||legacy.week!==identity.week||!safeBetaPdf(legacy.pdf,siteConfig.allowedSourceHosts)||!isSchoolSectionUrl(legacy.source,school,identity.grade))throw Error('v7_legacy_cache_missing');
@@ -54,7 +55,7 @@ export function createV7BetaBackgroundHandler({env=process.env,authorization=aut
     if(u.pathname==='/v1/responses'){if(calls>=(cfg.mode==='shadow-adaptive'?4:2))throw Error('v7_call_budget');calls++;}
     return fetchImpl(url,o);
    };
-   const opts={layout,grade:identity.grade,year:identity.year,week:identity.week,apiKey:env.V70_BETA_API_KEY,fetchImpl:guarded,onUsage:u=>usage.push(u)};
+   const opts={layout,grade:identity.grade,year:identity.year,week:identity.week,apiKey:betaCredential(cfg,env),fetchImpl:guarded,onUsage:u=>usage.push(u)};
    const mini=await interpret(bytes,opts);
    if(mini.fileCleanup!=='deleted')throw Error('v7_pdf_cleanup_failed');
    let alternative=null,decision={selected:'mini',reason:'mini_only'},result=mini;
