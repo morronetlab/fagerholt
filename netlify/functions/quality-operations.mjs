@@ -5,7 +5,7 @@ const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers
 export function createQualityOperationsHandler({storeFactory=openAIStore,env=process.env,queue=queueQualityReview}={}){
  return async(request,context)=>{
   if(!['GET','POST'].includes(request.method))return reply({error:'Kun GET/POST'},405);
-  if(!authorizedOperations(request,env))return reply({error:'Ingen tilgang'},401);
+  if(!authorizedOperations(request,env,context))return reply({error:'Ingen tilgang'},401);
   try{
    let data;
    if(request.method==='GET'){
