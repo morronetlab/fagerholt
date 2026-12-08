@@ -94,12 +94,10 @@ test('family snapshot reads only allowed fields and scoped family, logs before d
  assert.equal(logs[0].target,fid);assert.equal(logs[0].reason,'support');assert.equal(calls.length,10);
 });
 
-test('selected owner works without new Netlify config, explicit disable removes access',()=>{
- const defaults=supportRoles({});
- assert.equal(Object.keys(defaults).length,1);
- const [owner]=Object.keys(defaults);
- assert.equal(defaults[owner],'admin');
- assert.equal(supportRoles({SKOLEUKA_SUPPORT_ROLES:JSON.stringify({[owner]:'disabled'})})[owner],undefined);
- assert.equal(supportRoles({SKOLEUKA_SUPPORT_ROLES:'invalid'}).fake,undefined);
+test('only configured admin roles work; missing or malformed config denies access',()=>{
+ assert.equal(Object.keys(supportRoles({})).length,0);
+ assert.equal(Object.keys(supportRoles({SKOLEUKA_SUPPORT_ROLES:'invalid'})).length,0);
+ assert.equal(supportRoles(env)[uid],'admin');
+ assert.equal(supportRoles({SKOLEUKA_SUPPORT_ROLES:JSON.stringify({[uid]:'disabled'})})[uid],undefined);
  assert.equal(liveSupportEnabled(req({}),ctx,{SKOLEUKA_SUPPORT_ENABLED:'false'}),false);
 });
