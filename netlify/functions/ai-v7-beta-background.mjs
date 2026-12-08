@@ -8,6 +8,7 @@ import {betaConfig,betaIdentity,betaKey,betaStore,fetchBetaPdf,safeBetaPdf} from
 import {betaPdfLayout} from '../../lib/ai-v7-pdf-layout.mjs';
 import {adaptV7Plan} from '../../lib/ai-v7-adapter.mjs';
 import {compareProgressKeys} from '../../lib/ai-v7-progress-guard.mjs';
+import {buildComparison} from '../../lib/ai-v7-comparison.mjs';
 import {dateDiagnostics} from '../../lib/ai-v7-date-diagnostics.mjs';
 import {catalogue} from '../../scripts/quality-v70-alpha3-evidence.mjs';
 import {interpretV70Alpha3,chooseAlternative,escalationDecision} from '../../scripts/quality-v70-alpha3.mjs';
@@ -59,7 +60,8 @@ export function createV7BetaBackgroundHandler({env=process.env,authorization=aut
    const projection=adapt(result,{schoolId:identity.school,schoolName:school.name,grade:identity.grade,year:identity.year,week:identity.week,pdf:legacy.pdf,source:legacy.source,pageLayouts});
    const progress=compareProgressKeys(legacy,projection.plan,identity);
    const summary={identity,mode:cfg.mode,selected:decision.selected,selectionReason:decision.reason,checkedAt:now().toISOString(),legacy:{counts:counts(legacy),quality:legacy.qualityReview?.status||'unverified'},candidate:{counts:counts(projection.plan),quality:result.review.pass?'internal_pass':'partial',quarantine:result.candidate.quarantine.length,localIssues:result.candidate.issues.length,reviewIssues:result.review.issues.length,reviewInvalid:result.review.invalid,coverageMissing:result.review.coverageMissing},dateDiagnostics:dateDiagnostics(result.candidate,identity,catalogue(layout)),projection:projection.projection,progress,layout:{engine:layout.layoutEngine,limitations:layout.limitations},cost:{calls,...usageSummary(usage)},durationMs:Math.round(performance.now()-started),publicationAllowed:false};
-   await store.setJSON(key,{version:1,publicationAllowed:false,plan:projection.plan,summary},{onlyIfNew:true});
+   const comparison=buildComparison(legacy,projection.plan,result,{identity,sourceUrl:legacy.pdf});
+   await store.setJSON(key,{version:2,publicationAllowed:false,plan:projection.plan,summary,comparison},{onlyIfNew:true});
    return response(204);
   }catch(e){console.warn('AI v7 preview failed',/^[a-z0-9_:-]{1,100}$/i.test(e.message)?e.message:'stage_failed');return response(500);}
   finally{if(locked&&store)try{await store.delete(lock);}catch{}}
