@@ -153,6 +153,8 @@ function renderChildAppSetup(){
 function renderGuardianToolbar(profile){
  const active=Boolean(profile);
  $('guardian-plan-toolbar').hidden=!active;
+ $('guardian-scan-plan').hidden=!active||!familyUI?.scanAvailable();
+ $('guardian-scan-plan').textContent=state.plan?.sourceType==='family-upload'?'📷 Opplastet ukeplan':'📷 Skann ukeplan';
  $('guardian-plan-summary').hidden=!active;
  if(!active)return;
  const children=familyUI.profilesForNavigation();
@@ -607,9 +609,13 @@ async function reload({quiet=false,statusOnly=quiet}={}){
   const grade=state.grade,schoolId=state.school.id;
   // A status check never queues another AI job or re-runs the PDF parser.
   // Keep the regular plan URL unchanged for new loads and existing bookmarks.
-  const requests=[statusOnly
+  const requests=[(async()=>{
+   const privatePlan=state.profileId?await familyUI?.readScan(state.profileId,calendar):null;
+   if(privatePlan)return privatePlan;
+   return statusOnly
     ?fetchJSON(state.plan?.jobId?`/api/ai-status?job=${encodeURIComponent(state.plan.jobId)}`:`/api/plan?school=${encodeURIComponent(schoolId)}&grade=${encodeURIComponent(grade)}&statusOnly=1${viewingNextWeek?'&nextWeek=1':''}`,12000)
-    :fetchJSON(`/api/plan?school=${encodeURIComponent(schoolId)}&grade=${encodeURIComponent(grade)}${viewingNextWeek?'&nextWeek=1':''}`,60000)];
+    :fetchJSON(`/api/plan?school=${encodeURIComponent(schoolId)}&grade=${encodeURIComponent(grade)}${viewingNextWeek?'&nextWeek=1':''}`,60000);
+  })()];
   // Fetch the public forecast independently, rather than waiting for a PDF
   // download or AI analysis to finish before showing the temperature.
   if(features.weather&&!quiet){
@@ -631,7 +637,7 @@ async function reload({quiet=false,statusOnly=quiet}={}){
     // A ready AI-status response can hold older, unverified homework data.
     // Read the canonical cached plan through /api/plan, which validates PDF
     // columns and repairs any stale source deadlines before displaying it.
-    if(statusOnly&&fresh.aiStatus==='ready'&&
+    if(statusOnly&&fresh.sourceType!=='family-upload'&&fresh.aiStatus==='ready'&&
        (fresh.homeworkSourceVersion!==3||fresh.feedbackSourceRepairVersion!==2)){
       try{
         fresh=await fetchJSON(`/api/plan?school=${encodeURIComponent(schoolId)}&grade=${encodeURIComponent(grade)}${viewingNextWeek?'&nextWeek=1':''}`,60000);
@@ -649,11 +655,12 @@ async function reload({quiet=false,statusOnly=quiet}={}){
   state.loading=false;
   if(!quiet && !viewingNextWeek && !dayWasSelected && currentChoice().tryNextWeek && state.plan?.status!=='error'){
     // In weekends show next week only when an actual next-week PDF is published.
-    const next=await fetchJSON(`/api/plan?school=${encodeURIComponent(schoolId)}&grade=${encodeURIComponent(grade)}&nextWeek=1`,60000).catch(()=>null);
+    const nextCal=schoolCalendar(new Date(Date.now()+7*86400_000),siteConfig.school.timezone);
+    const next=await (async()=>{const scan=state.profileId?await familyUI?.readScan(state.profileId,nextCal):null;return scan||fetchJSON(`/api/plan?school=${encodeURIComponent(schoolId)}&grade=${encodeURIComponent(grade)}&nextWeek=1`,60000);})().catch(()=>null);
     if(id!==state.requestId||state.grade!==grade||state.school?.id!==schoolId)return;
     // Keep homework progress in its real school-week namespace; reject stale nextWeek responses.
     const nextCalendar=schoolCalendar(new Date(Date.now()+7*86400000),siteConfig.school.timezone);
-    if(next?.pdf && next.status!=='unpublished' && next.status!=='unavailable' &&
+    if((next?.pdf||next?.sourceType==='family-upload') && next.status!=='unpublished' && next.status!=='unavailable' &&
        next.week===nextCalendar.week && next.year===nextCalendar.year){
       viewingNextWeek=true;calendar=nextCalendar;
       state.day=0;state.plan=next;
@@ -815,7 +822,7 @@ function openFamilyProfile(profile,{upcoming=false,cachedPlan=null,record=true,
   state.availableGrades=[{code:profile.grade}];state.gradeError=null;
   // A source-verified AI plan is already available from the family dashboard.
   // Render it immediately: do not show the loading screen or repeat /api/plan.
-  const initial= cachedPlan?.aiStatus==='ready'&&cachedPlan?.parser==='ai'&&
+  const initial=cachedPlan?.guardianApproved&&cachedPlan?.sourceType==='family-upload'?cachedPlan:cachedPlan?.aiStatus==='ready'&&cachedPlan?.parser==='ai'&&
    cachedPlan.homeworkSourceVersion===3&&cachedPlan.feedbackSourceRepairVersion===2&&cachedPlan.status==='ok' ? cachedPlan:null;
   state.plan=initial;state.loading=!initial;state.planError=null;
   state.weather=null;state.weatherError=null;
@@ -901,7 +908,8 @@ function boot(){
    onModeChange:()=>{renderShell();recordNavigation();scrollNewViewToTop();},
    onOpenProfile:openFamilyProfile,
    onReportIssue:args=>issueReporter.open(args),
-   onChildAppStatusChange:()=>{if(!familyUI?.isActive())renderChildAppSetup();},
+   onChildAppStatusChange:()=>{if(!familyUI?.isActive()){renderChildAppSetup();renderGuardianToolbar(state.profileId?familyUI.profileById(state.profileId):null);}},
+   onScanChanged:(profile,cal)=>{if(state.school?.id===profile.school&&state.grade===profile.grade&&calendar.year===cal.year&&calendar.week===cal.week)void reload();},
    onOpenSingle:()=>{primaryView='plan';renderShell();recordNavigation();scrollNewViewToTop();}
   });
   accountUI=initAccountUI({familyUI,onGoFamily:()=>navigateTo('family'),
@@ -1000,6 +1008,7 @@ function boot(){
         'vocabulary-nb':quizItems(vocabularyForProfile(plan.vocabulary,profile)).filter(x=>x.language==='nb')
           .map(item=>({text:item.word||'',sourcePage:item.sourcePage}))
       }[section];
+      if(plan.sourceType==='family-upload'){familyUI.openScan(state.profileId,calendar);return;}
       if(list)issueReporter.open({
         contexts:[{school:state.school.id,grade:state.grade,
           year:plan.year||calendar.year,week:plan.week||calendar.week,pdf:plan.pdf||null}],
@@ -1034,6 +1043,7 @@ function boot(){
   document.addEventListener('change',e=>{
     const el=e.target.closest('input[data-check]');if(el)setChecked(el.dataset.check,el.dataset.index,el.dataset.progressDay,el.checked);
   });
+  $('guardian-scan-plan').addEventListener('click',()=>{if(state.profileId)familyUI.openScan(state.profileId,calendar);});
   $('plan-back-family').addEventListener('click',()=>navigateTo('family'));
   $('guardian-plan-profiles').addEventListener('click',event=>{
     const button=event.target.closest('button[data-guardian-profile]');
@@ -1069,6 +1079,7 @@ function boot(){
   $('mobile-change-school').addEventListener('click',()=>{$('mobile-selection-menu').open=false;clearSchool();});
   const reportCurrentPlan=()=>{
     if(!state.school?.id||!state.grade)return;
+    if(state.plan?.sourceType==='family-upload'){familyUI.openScan(state.profileId,calendar);return;}
     issueReporter.open({contexts:[{school:state.school.id,grade:state.grade,
      year:state.plan?.year||calendar.year,week:state.plan?.week||calendar.week,
      pdf:state.plan?.pdf||null}],kind:'wrong_interpretation'});
