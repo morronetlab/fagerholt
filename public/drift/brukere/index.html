@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Brukeradministrasjon · Skoleuka</title><link rel="icon" href="/brand/skoleuka-icon-v5.svg"><link rel="stylesheet" href="/drift/drift.css"><link rel="stylesheet" href="/drift/brukere/support.css"><script type="module" src="/drift/brukere/support.mjs"></script></head>
+<body><main class="container">
+<header class="top"><img src="/brand/skoleuka-icon-v5.svg" width="50" height="50" alt=""><div><p class="overline">SKOLEUKA ADMIN 1.0</p><h1>Brukeradministrasjon</h1><p>Personlig tilgang · Skrivebeskyttet support</p></div></header>
+<nav class="support-nav" aria-label="Administrasjon"><a href="/drift/">Driftsstatus</a><a href="/admin/">Feilrapporter</a><strong aria-current="page">Brukere</strong></nav>
+<section id="login" class="panel"><h2>Administratorinnlogging</h2><p>Bruk en egen godkjent administratorkonto med tofaktorinnlogging. Den vanlige driftstilgangsnøkkelen gir ikke tilgang til familiedata.</p>
+<form id="email-form"><label for="email">E-post</label><input id="email" type="email" autocomplete="email" required maxlength="254"><button type="submit">Send engangskode</button></form>
+<form id="otp-form" hidden><label for="otp">Kode fra e-post</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" required maxlength="8"><button type="submit">Bekreft kode</button></form>
+<form id="mfa-form" hidden><p id="factor-help"></p><div id="factor-secret" hidden><p>Legg inn denne oppsettsnøkkelen i autentiseringsappen. Den vises kun her.</p><code id="secret-value"></code></div><label for="factor">Autentiseringsenhet</label><select id="factor"></select><button id="enroll" type="button" class="secondary" hidden>Sett opp autentiseringsapp</button><label for="mfa-code">Sekssifret kode fra autentiseringsapp</label><input id="mfa-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"><button type="submit">Åpne administrasjon</button></form>
+<button id="reset-login" type="button" class="secondary" hidden>Start innlogging på nytt</button><button id="demo" type="button" class="secondary">Test med fiktiv familie</button>
+<p class="hint">Demo bruker kun oppdiktede data. Reell tilgang må aktiveres separat i PROD.</p></section>
+<section id="dashboard" hidden>
+<div class="support-bar"><strong id="mode"></strong><span id="expiry"></span><button id="logout" type="button" class="secondary">Lås administrasjon</button></div>
+<section class="panel"><h2>Familier</h2><p class="hint">Velg formål. Oppslag med reelle data logges før data utleveres.</p>
+<form id="search-form" class="support-filters"><label>Formål<select id="reason" required><option value="">Velg formål</option><option value="support">Supporthenvendelse</option><option value="bug">Feilsøking</option><option value="qa">Kvalitetssikring</option></select></label><label>Familienavn<input id="name" type="search" maxlength="80"></label><label>Skole<select id="school"><option value="">Alle skoler</option></select></label><label>Trinn<select id="grade"><option value="">Alle trinn</option></select></label><button type="submit">Søk</button></form>
+<p id="list-status" role="status"></p><div id="families"></div><div class="support-actions"><button id="prev" type="button" class="secondary" disabled>Forrige</button><button id="next" type="button" class="secondary" disabled>Neste</button></div></section>
+<section id="snapshot" class="panel" hidden></section>
+<section id="audit-panel" class="panel" hidden><h2>Tilgangslogg</h2><p class="hint">Inntil 100 siste registrerte oppslag fra siste 7 dager. Ingen familieinnhold i loggen.</p><button id="audit" type="button" class="secondary">Hent tilgangslogg</button><div id="audit-rows"></div></section></section>
+<p id="message" role="status" aria-live="polite"></p>
+</main></body></html>
