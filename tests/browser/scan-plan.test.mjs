@@ -43,7 +43,9 @@ test('scan workflow uploads a synthetic camera file, reviews fields, and publish
   await page.getByLabel('Lekse',{exact:true}).fill('Les side 13');
   await page.getByLabel('Jeg har kontrollert originalen',{exact:false}).check();
   await publish.click();
-  await page.locator('body[data-published=yes]').waitFor();
+  await page.locator('body[data-published=yes]').waitFor({state:'attached'});
+  await page.getByRole('dialog',{name:'Skann ukeplan'}).waitFor({state:'detached'});
+  assert.ok(published,'Approval request must have reached the server');
   assert.equal(published.confirmed,true);assert.equal(published.plan.homework[0].text,'Les side 13');
  }finally{await browser.close();await server.close();}
 });
