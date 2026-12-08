@@ -1,5 +1,6 @@
 /** This admin-only page does not persist tokens, expose them in URLs or log data. */
 import {qualityCases,exportQuality,renderQualityCases} from './quality-cases.mjs';
+import {renderComparison} from './beta-comparison.mjs';
 const $=id=>document.getElementById(id);
 // Netlify protects non-production deploys with a same-origin login cookie.
 // Keep the existing bearer-only behavior on the production domain.
@@ -123,15 +124,34 @@ $('quality-copy').addEventListener('click',async()=>{
 });
 $('quality-close-export').addEventListener('click',clearExport);
 window.addEventListener('pagehide',clearExport);
+let comparisonRequest=0;
+function clearBetaReview(){
+ comparisonRequest++;
+ const box=$('beta-manual-review');if(box){box.replaceChildren();box.hidden=true;}
+}
+async function openBetaReview(current,query){
+ clearBetaReview();const seq=comparisonRequest,box=$('beta-manual-review');
+ if(!box||current!==session||!secret)return;
+ const active=()=>Boolean(secret)&&current===session&&seq===comparisonRequest;
+ box.hidden=false;box.textContent='Henter sammenligning …';
+ try{
+  const response=await fetch('/.netlify/functions/ai-v7-beta?'+new URLSearchParams(query),{method:'GET',headers:operationsHeaders(),cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
+  const data=await response.json();if(!active())return;
+  if(!response.ok||!data.comparison)throw Error(data.error||'Sammenligning utilgjengelig');
+  renderComparison(box,data.comparison,{active});
+ }catch(error){if(active())box.textContent=error.message||'Kunne ikke hente sammenligning.';}
+}
+function reviewButton(label,action){const b=document.createElement('button');b.type='button';b.className='secondary sk-action sk-action--utility';b.textContent=label;b.addEventListener('click',action);return b;}
 async function loadBeta(current){
  const target=$('beta-comparisons');
  if(!target)return;
- target.replaceChildren();text('beta-status','Henter isolert teststatus …');
+ clearBetaReview();target.replaceChildren();text('beta-status','Henter isolert teststatus …');
  try{
   const response=await fetch('/.netlify/functions/ai-v7-beta',{method:'GET',headers:operationsHeaders(),cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
   if(!response.ok)throw Error('Beta-status utilgjengelig');
   const data=await response.json();if(current!==session)return;
-  text('beta-status',!data.preview?'Produksjon: dagens motor. Beta deaktivert.':data.mode==='legacy'?'Preview: Beta deaktivert.':data.mode+' · '+(data.paidAllowed?'Manuell AI-kjøring kan aktiveres via autorisert forespørsel.':'Betalte AI-kall sperret.')+' · '+data.rows.length+' testresultater.');
+  text('beta-status',!data.preview?'Produksjon: dagens motor. Beta deaktivert.':data.mode==='legacy'?'Preview: Beta deaktivert · betalte AI-kall sperret.':data.mode+' · '+(data.paidAllowed?'Manuell AI-kjøring kan aktiveres via autorisert forespørsel.':'Betalte AI-kall sperret.')+' · '+data.rows.length+' testresultater.');
+  if(data.preview){const demo=reviewButton('Test sammenligning med eksempeldata',()=>openBetaReview(current,{demo:1}));target.append(demo);if(!data.rows.length){const p=document.createElement('p');p.className='hint';p.textContent='Ingen reelle Beta-kandidater ennå. Eksempeldata tester grensesnittet uten AI-kall.';target.append(p);}}
   for(const entry of (data.rows||[])){
    const article=document.createElement('article'),heading=document.createElement('h3'),summary=document.createElement('p'),details=document.createElement('details'),label=document.createElement('summary'),pre=document.createElement('pre');
    heading.textContent=entry.identity.school+' · '+entry.identity.grade+'. trinn · uke '+entry.identity.week+'/'+entry.identity.year;
@@ -141,7 +161,7 @@ async function loadBeta(current){
     const row=document.createElement('tr');cell(row,title);cell(row,entry.legacy.counts[category]);cell(row,entry.candidate.counts[category]);table.append(row);
    }
    label.textContent='Diagnostikk og nøkkelkompatibilitet';pre.textContent=JSON.stringify({dateDiagnostics:entry.dateDiagnostics,quality:entry.candidate,projection:entry.projection,progress:entry.progress,layout:entry.layout,selection:entry.selectionReason,durationMs:entry.durationMs},null,2);
-   details.append(label,pre);article.append(heading,summary,table,details);target.append(article);
+   details.append(label,pre);article.append(heading,summary,table,details,reviewButton('Åpne detaljert sammenligning',()=>openBetaReview(current,{case:1,...entry.identity})));target.append(article);
   }
  }catch{if(current===session)text('beta-status','AI 7.0-teststatus utilgjengelig. Ordinær driftsoversikt påvirkes ikke.');}
 }
@@ -169,5 +189,5 @@ $('refresh').addEventListener('click',async()=>{
 $('school-search').addEventListener('input',render);
 $('logout').addEventListener('click',()=>{
  session++;secret='';summary=null;clearExport();$('quality-list').replaceChildren();$('dashboard').hidden=true;$('login').hidden=false;
- $('school-list').replaceChildren();$('beta-comparisons')?.replaceChildren();text('beta-status','Ikke hentet');$('ops-token').focus();
+ $('school-list').replaceChildren();$('beta-comparisons')?.replaceChildren();clearBetaReview();text('beta-status','Ikke hentet');$('ops-token').focus();
 });
