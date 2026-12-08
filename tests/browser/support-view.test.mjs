@@ -36,7 +36,9 @@ test('actual guardian and child app render the synthetic family in isolated supp
    await page.goto(origin+'/fixture');
    const frame=page.frameLocator('iframe');
    await frame.locator('html.skoleuka-route-ready').waitFor({timeout:20000});
-   await frame.getByText('Testbarn',{exact:true}).first().waitFor({timeout:15000});
+   await frame.locator('#family-view').waitFor({state:'visible',timeout:15000});
+   await frame.locator('#family-cards [data-child-id="fixture-child"]').waitFor({state:'visible',timeout:15000});
+   assert.match(await frame.locator('#family-cards [data-child-id="fixture-child"]').innerText(),/Testbarn/);
    assert.equal(await page.evaluate(()=>document.querySelector('iframe').contentDocument),null);
    await page.locator('iframe').evaluate(f=>f.src='/support-view/child/?demo=1&view=00000000-0000-4000-8000-000000000002');
    await frame.locator('#child-ready').waitFor({timeout:20000});
