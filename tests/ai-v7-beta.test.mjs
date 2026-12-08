@@ -111,3 +111,18 @@ test('Netlify function runtime metadata takes priority over build-only variables
  assert.equal(config.preview,true);assert.equal(config.deploy,'abcdef123456');assert.equal(config.paidAllowed,false);
  assert.equal(betaConfig(new Request(preview),env,{...runtime,deploy:{...runtime.deploy,context:'production'}}).preview,false);
 });
+
+test('preview token header is read-only and never accepted in production',async()=>{
+ const {authorizedOperations}=await import('../lib/operations-monitor.mjs');
+ const token='fixture-only-24-chars-minimum';
+ const options={OPS_DASHBOARD_TOKEN:token,CONTEXT:'deploy-preview'};
+ const ctx={deploy:{context:'deploy-preview'}};
+ const request=(url=preview,method='GET',headers={'X-Skoleuka-Ops-Token':token})=>new Request(url,{method,headers});
+ assert.equal(authorizedOperations(request(),options,ctx),true);
+ assert.equal(authorizedOperations(request(preview,'GET',{'X-Skoleuka-Ops-Token':'wrong'}),options,ctx),false);
+ assert.equal(authorizedOperations(request('https://www.skoleuka.no/api/operations-health'),options,ctx),false);
+ assert.equal(authorizedOperations(request(preview,'POST'),options,ctx),false);
+ assert.equal(authorizedOperations(request(),options,{deploy:{context:'production'}}),false);
+ assert.equal(authorizedOperations(request('https://www.skoleuka.no/api/operations-health','GET',{Authorization:'Bearer '+token}),options,{deploy:{context:'production'}}),true);
+ assert.equal(authorizedOperations(request(),{},ctx),false);
+});
