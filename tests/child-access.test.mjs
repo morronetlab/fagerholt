@@ -508,10 +508,12 @@ test('Companion sync derives reward keys and identity on server, rejects guardia
  const token=new URL(created.link).searchParams.get('pair');
  const redeemed=await (await f.request('redeem',{token})).json();
  const result=await f.request('companion-sync',{year:2026,week:45,enabled:true,childId:other,xp:999999,
-  legacy:{xp:999999},homework:[otherGroupKey]},{token:redeemed.session});
+  legacy:{xp:999999,figure:'pixel',name:'Robot',chosen:true,enabled:true,unlocked:['scarf','star','invalid']},homework:[otherGroupKey]},{token:redeemed.session});
  assert.equal(result.status,200);
  const rpc=f.calls.find(x=>x.path==='/rest/v1/rpc/sync_child_companion');
  assert.ok(rpc.body.p_homework.includes(taskKey));assert.ok(rpc.body.p_packing.includes(packingKey));
+ assert.equal(rpc.body.p_legacy.figure,'pixel');assert.equal(rpc.body.p_legacy.name,'Robot');assert.equal(rpc.body.p_legacy.chosen,true);
+ assert.deepEqual(rpc.body.p_legacy.unlocked,['scarf','star']);assert.equal(rpc.body.p_legacy.xp,undefined);
  assert.equal((await result.json()).companion.xp,0);
  assert.equal((await f.request('companion-sync',{year:2026,week:45,enabled:true})).status,401);
 });
