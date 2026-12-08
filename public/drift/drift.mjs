@@ -152,6 +152,18 @@ async function loadBeta(current){
   const data=await response.json();if(current!==session)return;
   text('beta-status',!data.preview?'Produksjon: dagens motor. Beta deaktivert.':data.mode==='legacy'?'Preview: Beta deaktivert · betalte AI-kall sperret.':data.mode+' · '+(data.paidAllowed?'Manuell AI-kjøring kan aktiveres via autorisert forespørsel.':'Betalte AI-kall sperret.')+' · '+data.rows.length+' testresultater.');
   if(data.preview){const demo=reviewButton('Test sammenligning med eksempeldata',()=>openBetaReview(current,{demo:1}));target.append(demo);if(!data.rows.length){const p=document.createElement('p');p.className='hint';p.textContent='Ingen reelle Beta-kandidater ennå. Eksempeldata tester grensesnittet uten AI-kall.';target.append(p);}}
+  if(data.paidAllowed&&data.targets?.length){
+   const section=document.createElement('section'),h=document.createElement('h3');h.textContent='Godkjente skyggetester';section.append(h);
+   const info=document.createElement('p');info.className='hint';info.textContent='Maksimalt fem kildeversjoner per preview, én betalt tolking per versjon. Ingen publisering. Oppdater for å se status.';section.append(info);
+   for(const t of data.targets){
+    const row=document.createElement('div'),label=document.createElement('p'),status=document.createElement('p');label.textContent=t.identity.school+' · '+t.identity.grade+'. trinn · uke '+t.identity.week+' · '+({not_started:'Ikke startet',started:'Forsøk registrert',completed:'Ferdig',failed:'Feilet – ingen automatisk gjentakelse'}[t.status]||t.status);
+    const start=reviewButton('Start én betalt skyggetest',async()=>{
+     if(current!==session||!secret||!window.confirm('Start én betalt tolking av '+label.textContent+'? Maks '+(data.mode==='shadow-adaptive'?4:2)+' AI-kall. Ingen produksjonsendringer.'))return;
+     start.disabled=true;status.textContent='Sender forespørsel …';
+     try{const r=await fetch('/.netlify/functions/ai-v7-beta-background',{method:'POST',headers:{...operationsHeaders(),'Content-Type':'application/json'},body:JSON.stringify({...t.identity,confirmPaid:true}),credentials:previewCredentials,cache:'no-store',referrerPolicy:'no-referrer'});if(current!==session)return;status.textContent=r.status===202?'Forespørsel mottatt. Oppdater for å kontrollere om forsøket startet.':'Forespørselen ble ikke bekreftet ('+r.status+').';}catch{if(current===session)status.textContent='Uavklart status. Oppdater før du eventuelt prøver på nytt.';}
+    });start.disabled=t.status!=='not_started';row.append(label,start,status);section.append(row);
+   }target.append(section);
+  }
   for(const entry of (data.rows||[])){
    const article=document.createElement('article'),heading=document.createElement('h3'),summary=document.createElement('p'),details=document.createElement('details'),label=document.createElement('summary'),pre=document.createElement('pre');
    heading.textContent=entry.identity.school+' · '+entry.identity.grade+'. trinn · uke '+entry.identity.week+'/'+entry.identity.year;
