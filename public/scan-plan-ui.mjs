@@ -141,12 +141,30 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
    paint(result.versions||[]);
   }catch(error){if(current()&&n===sequence)status(error.message,true);}
  }
+ async function compareOfficial(approved,host){
+  const s=selected,n=sequence;
+  if(!current())return;
+  let box=host.querySelector('.scan-comparison');if(!box){box=e('div',undefined,'scan-comparison');host.append(box);}
+  box.textContent='Kontrollerer skolens digitale plan …';
+  try{
+   const {school,grade}=s.profile,cal=s.cal;
+   const query=new URLSearchParams({school,grade,...(cal.upcoming?{nextWeek:'1'}:{})});
+   const r=await fetch('/api/plan?'+query,{cache:'no-store',signal:controller.signal});
+   if(!r.ok)throw Error('Skolens kilde kunne ikke hentes.');
+   const p=await r.json();if(!current()||n!==sequence||!host.isConnected)return;
+   if(p.year!==cal.year||p.week!==cal.week||!p.pdf||!['ok','partial'].includes(p.status)||p.aiStatus==='processing'||p.aiStatus==='failed'){box.textContent='Ingen ferdig digital ukeplan for denne uken. Den opplastede planen beholdes.';return;}
+   box.replaceChildren(e('strong','Skolens digitale ukeplan er tilgjengelig'));
+   const counts=x=>[(x.homework||[]).length,(x.notices||[]).length,Object.values(x.days||{}).reduce((n,d)=>n+(d.bring||[]).length,0)+(x.everyday||[]).length].join(' / ');
+   box.append(e('p','Lekser / beskjeder / pakkepunkter: opplastet '+counts(approved.plan||{})+' · skolen '+counts(p)+'. Tallene er bare en oversikt; kontroller innholdet før bytte.'));
+   try{const url=new URL(p.pdf);if(url.protocol==='https:'){const a=e('a','Se skolens original-PDF','scan-text');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';box.append(a);}}catch{}
+  }catch(error){if(current()&&n===sequence)box.textContent=error.message;}
+ }
  function paint(versions){
   clearTimeout(timer);revokeURLs();
   const host=dialog.querySelector('[data-scan-content]');host.replaceChildren();
   const pending=versions.find(x=>['uploading','processing','analyzing'].includes(x.status)),review=versions.find(x=>x.status==='review'),approved=versions.find(x=>x.status==='approved');
   if(approved){const b=e('section',undefined,'scan-approved');b.append(e('strong','Godkjent ukeplan · versjon '+approved.version),e('p','Denne planen vises for familiens barn på samme skole og trinn, inntil dere velger skolens digitale plan igjen.'));
-   b.append(button('Se originalen',()=>{const originals=e('div',undefined,'scan-originals');b.append(originals);approved.files.forEach((_,i)=>void original(approved,i,originals));}),button('Bruk skolens digitale plan',()=>void remove(approved)));host.append(b);}
+   b.append(button('Se originalen',()=>{const originals=e('div',undefined,'scan-originals');b.append(originals);approved.files.forEach((_,i)=>void original(approved,i,originals));}),button('Sammenlign med skolens plan',()=>void compareOfficial(approved,b)),button('Bruk skolens digitale plan',()=>void remove(approved)));host.append(b);}
   if(pending){host.append(e('section','AI leser ukeplanen. Du kan lukke vinduet og åpne det igjen senere.','scan-pending'));timer=setTimeout(refresh,4000);return;}
   if(review?.draft?.plan){
    const box=e('section',undefined,'scan-review');box.append(e('h3','Kontroller ukeplanen'),e('p','Kontroller alle opplysninger, spesielt dager, grupper og frister. Bildetolkingen kan inneholde feil.'));
@@ -162,7 +180,7 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
    host.append(box);return;
   }
   if(versions[0]?.status==='failed')host.append(e('p','Forrige dokument kunne ikke tolkes. Prøv et skarpere bilde eller en annen PDF.','scan-warning'));
-  const box=e('section',undefined,'scan-upload');box.append(e('h3',approved?'Ny versjon':'Legg inn ukeplanen'),e('p','Ta tydelige bilder av hele arket, uten elevnavn eller andre private opplysninger. Dokumentet tolkes av AI og blir bare tilgjengelig i familien din.'));
+  const box=e('section',undefined,'scan-upload');box.append(e('h3',approved?'Ny versjon':'Legg inn ukeplanen'),e('p','Ta tydelige bilder av hele arket, uten elevnavn eller andre private opplysninger. Dokumentet sendes til AI-tolking (OpenAI). Resultatet blir bare tilgjengelig i familien din. Originalfilen slettes etter 30 dager.'));
   const camera=e('input');camera.type='file';camera.accept='image/*';camera.setAttribute('capture','environment');camera.hidden=true;
   const picker=e('input');picker.type='file';picker.accept='image/*,application/pdf';picker.multiple=true;picker.hidden=true;
   const list=e('div',undefined,'scan-file-list');
@@ -171,7 +189,8 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
   const add=async input=>{
    const n=sequence;busy=true;repaint();status('Klargjør dokument …');
    try{
-    const prepared=await Promise.all([...input.files].slice(0,MAX_FILES).map(prepareScanFile));
+    if(input.files.length>MAX_FILES)throw Error('Velg maksimalt fire bilder.');
+    const prepared=await Promise.all([...input.files].map(prepareScanFile));
     if(!current()||n!==sequence)return;
     const next=[...files,...prepared];
     if(next.length>MAX_FILES||next.some(f=>f.type==='application/pdf')&&next.length>1)throw Error('Velg én PDF eller maksimalt fire bilder.');
