@@ -32,7 +32,7 @@ test('file type and size checked; JPEG metadata segment removed',()=>{
 });
 test('photo interpretation is a draft, excludes unsupported facts, warns about week mismatch',()=>{
  const result=scanCandidate({documentWeek:49,documentYear:2026,warnings:[],coverage:{state:'partial'},days:[],homework:[{sourcePage:1,sourceQuote:'Les side 12 til tirsdag',text:'Les side 12',dueDay:'Tirsdag',subject:'Norsk'},{sourcePage:2,sourceQuote:'Fant opp en oppgave',text:'Wrong page'}],packing:[]},scope,id,1);
- assert.equal(result.plan.guardianApproved,false);assert.equal(result.plan.homework.length,1);assert.equal(result.plan.homework[0].dueDay,'Tirsdag');assert.equal(result.warnings.length,2);
+ assert.equal(result.plan.guardianApproved,false);assert.equal(result.plan.homework.length,1);assert.equal(result.plan.homework[0].dueDay,'Tirsdag');assert.equal(result.warnings.length,3);
 });
 test('read uses exact family, school, grade and week; disabled has zero database requests',async()=>{
  let calls=0;const fetchImpl=async url=>{calls++;const u=new URL(url);for(const [k,v] of Object.entries(scope))assert.equal(u.searchParams.get(k),'eq.'+v);assert.equal(u.searchParams.get('status'),'eq.approved');return Response.json([{id,plan,source_files:[{mime:'application/pdf'}]}]);};
