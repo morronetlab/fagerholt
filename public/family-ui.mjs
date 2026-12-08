@@ -1517,7 +1517,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     api.refresh();
   }
  },15_000);
- const reportingContexts=()=>[...new Map(profiles.map(p=>{
+ const reportingContexts=()=>[...new Map(profiles.filter(p=>plans.get(p.id)?.sourceType!=='family-upload').map(p=>{
   const cal=calendar(),plan=plans.get(p.id);
   const value={school:p.school,grade:p.grade,year:cal.year,week:cal.week,
    pdf:plan?.pdf||null};
@@ -1594,6 +1594,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const report=e.target.closest('[data-family-report]');
   if(report){
    const x=reportCards[Number(report.dataset.familyReport)],p=x&&byId(x.id);
+   if(p&&plans.get(p.id)?.sourceType==='family-upload'){api.openScan(p.id);return;}
    if(p)onReportIssue?.({contexts:[{school:p.school,grade:p.grade,
     year:calendar().year,week:calendar().week,pdf:plans.get(p.id)?.pdf||null}],
     kind:'wrong_interpretation',sourceItem:x.label,sourcePage:x.sourcePage||null});
