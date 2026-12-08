@@ -4,7 +4,7 @@ import {cacheKey,openAIStore} from '../../lib/ai-runtime.mjs';
 import {siteConfig} from '../../public/site-config.mjs';
 import {getSchool,isSchoolSectionUrl} from '../../lib/schools.mjs';
 import {pdfPages} from './plan.mjs';
-import {betaConfig,betaIdentity,betaKey,betaStore,fetchBetaPdf,safeBetaPdf} from '../../lib/ai-v7-beta-runtime.mjs';
+import {betaConfig,betaIdentity,betaKey,betaTargetAllowed,betaAttemptKey,betaStore,fetchBetaPdf,safeBetaPdf} from '../../lib/ai-v7-beta-runtime.mjs';
 import {betaPdfLayout} from '../../lib/ai-v7-pdf-layout.mjs';
 import {adaptV7Plan} from '../../lib/ai-v7-adapter.mjs';
 import {compareProgressKeys} from '../../lib/ai-v7-progress-guard.mjs';
@@ -21,15 +21,18 @@ export function createV7BetaBackgroundHandler({env=process.env,authorization=aut
   const cfg=betaConfig(request,env,context);
   if(!cfg.preview||!cfg.paidAllowed)return response(403);
   if(request.method!=='POST')return response(405);
-  if(!authorization(request,env))return response(401);
+  if(request.headers.get('origin')!==new URL(request.url).origin)return response(403);
+  if(!authorization(request,env,context,{allowPreviewShadowPost:true}))return response(401);
   let input,identity;
   try{const body=await request.text();if(body.length>1800)return response(400);input=JSON.parse(body);if(input.confirmPaid!==true)return response(400);identity=betaIdentity(input);}
   catch{return response(400);}
-  const key=betaKey(cfg,identity);
-  let store,locked=false;const lock=key+'.lock';
+  if(!betaTargetAllowed(cfg,identity))return response(403);
+  const key=betaKey(cfg,identity),attemptKey=betaAttemptKey(cfg,identity);
+  let store,locked=false,attempted=false;const lock=key+'.lock';
   try{
    store=await storeFactory();
    if(await store.get(key,{type:'json',consistency:'strong'}))return response(204);
+   if(await store.get(attemptKey,{type:'json',consistency:'strong'}))return response(409);
    const acquired=await store.setJSON(lock,{createdAt:now().toISOString()},{onlyIfNew:true});
    if(acquired?.modified!==true)return response(409);locked=true;
    if(await store.get(key,{type:'json',consistency:'strong'}))return response(204);
@@ -40,6 +43,10 @@ export function createV7BetaBackgroundHandler({env=process.env,authorization=aut
    const bytes=await fetchBetaPdf(legacy.pdf,identity.hash,{fetchImpl,hosts:siteConfig.allowedSourceHosts});
    const [layout,pageLayouts]=await Promise.all([layoutPdf(bytes),parsePages(Uint8Array.from(bytes))]);
    if(layout.sha256!==identity.hash||layout.pages.length!==pageLayouts.length)throw Error('v7_layout_mismatch');
+   // One paid attempt per allowlisted source/deploy, even if Netlify retries.
+   const claimed=await store.setJSON(attemptKey,{status:'started',createdAt:now().toISOString()},{onlyIfNew:true});
+   if(claimed?.modified!==true)return response(409);
+   attempted=true;
    const started=performance.now(),usage=[];let calls=0;
    const guarded=async(url,o)=>{
     const u=new URL(url);
@@ -63,7 +70,7 @@ export function createV7BetaBackgroundHandler({env=process.env,authorization=aut
    const comparison=buildComparison(legacy,projection.plan,result,{identity,sourceUrl:legacy.pdf});
    await store.setJSON(key,{version:2,publicationAllowed:false,plan:projection.plan,summary,comparison},{onlyIfNew:true});
    return response(204);
-  }catch(e){console.warn('AI v7 preview failed',/^[a-z0-9_:-]{1,100}$/i.test(e.message)?e.message:'stage_failed');return response(500);}
+  }catch(e){if(attempted&&store)try{await store.setJSON(attemptKey,{status:'failed',checkedAt:now().toISOString()});}catch{}console.warn('AI v7 preview failed',/^[a-z0-9_:-]{1,100}$/i.test(e.message)?e.message:'stage_failed');return response(500);}
   finally{if(locked&&store)try{await store.delete(lock);}catch{}}
  };
 }
