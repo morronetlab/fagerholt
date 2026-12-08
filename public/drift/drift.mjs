@@ -119,6 +119,28 @@ $('quality-copy').addEventListener('click',async()=>{
 });
 $('quality-close-export').addEventListener('click',clearExport);
 window.addEventListener('pagehide',clearExport);
+async function loadBeta(current){
+ const target=$('beta-comparisons');
+ if(!target)return;
+ target.replaceChildren();text('beta-status','Henter isolert teststatus …');
+ try{
+  const response=await fetch('/.netlify/functions/ai-v7-beta',{method:'GET',headers:{Authorization:'Bearer '+secret},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!response.ok)throw Error('Beta-status utilgjengelig');
+  const data=await response.json();if(current!==session)return;
+  text('beta-status',!data.preview?'Produksjon: dagens motor. Beta deaktivert.':data.mode==='legacy'?'Preview: Beta deaktivert.':data.mode+' · '+(data.paidAllowed?'Manuell AI-kjøring kan aktiveres via autorisert forespørsel.':'Betalte AI-kall sperret.')+' · '+data.rows.length+' testresultater.');
+  for(const entry of (data.rows||[])){
+   const article=document.createElement('article'),heading=document.createElement('h3'),summary=document.createElement('p'),details=document.createElement('details'),label=document.createElement('summary'),pre=document.createElement('pre');
+   heading.textContent=entry.identity.school+' · '+entry.identity.grade+'. trinn · uke '+entry.identity.week+'/'+entry.identity.year;
+   summary.textContent='Motor '+entry.selected+' · A: '+entry.legacy.quality+' / C: '+entry.candidate.quality+' · '+entry.cost.calls+' AI-kall · '+entry.cost.estimatedUsd.toFixed(3)+' USD (estimat) · '+(entry.progress.exact?'Identiske sjekkliste-nøkler':'STOPP: endrede sjekkliste-nøkler');
+   const table=document.createElement('table'),head=document.createElement('tr');for(const value of ['Kategori','A – eksisterende','C – kandidat'])cell(head,value);table.append(head);
+   for(const [category,title] of Object.entries({homework:'Lekser',packing:'Pakkeliste',events:'Hendelser',notices:'Beskjeder',attendance:'Oppmøte',vocabulary:'Ord/gloser',learningGoals:'Læringsmål'})){
+    const row=document.createElement('tr');cell(row,title);cell(row,entry.legacy.counts[category]);cell(row,entry.candidate.counts[category]);table.append(row);
+   }
+   label.textContent='Diagnostikk og nøkkelkompatibilitet';pre.textContent=JSON.stringify({dateDiagnostics:entry.dateDiagnostics,quality:entry.candidate,projection:entry.projection,progress:entry.progress,layout:entry.layout,selection:entry.selectionReason,durationMs:entry.durationMs},null,2);
+   details.append(label,pre);article.append(heading,summary,table,details);target.append(article);
+  }
+ }catch{if(current===session)text('beta-status','AI 7.0-teststatus utilgjengelig. Ordinær driftsoversikt påvirkes ikke.');}
+}
 async function load(){
  const current=session;
  const response=await fetch('/api/operations-health',{method:'GET',
@@ -126,7 +148,7 @@ async function load(){
   referrerPolicy:'no-referrer'});
  if(response.status===401)throw Error('Feil eller manglende tilgangsnøkkel.');
  if(!response.ok)throw Error('Kunne ikke hente driftsstatus ('+response.status+').');
- const data=await response.json();if(current!==session)return;clearExport();summary=data;render();
+ const data=await response.json();if(current!==session)return;clearExport();summary=data;render();await loadBeta(current);
 }
 $('credentials').addEventListener('submit',async event=>{
  event.preventDefault();session++;secret=$('ops-token').value;$('ops-token').value='';
@@ -139,5 +161,5 @@ $('refresh').addEventListener('click',async()=>{
 $('school-search').addEventListener('input',render);
 $('logout').addEventListener('click',()=>{
  session++;secret='';summary=null;clearExport();$('quality-list').replaceChildren();$('dashboard').hidden=true;$('login').hidden=false;
- $('school-list').replaceChildren();$('ops-token').focus();
+ $('school-list').replaceChildren();$('beta-comparisons')?.replaceChildren();text('beta-status','Ikke hentet');$('ops-token').focus();
 });
