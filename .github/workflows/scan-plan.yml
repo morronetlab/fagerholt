@@ -1,0 +1,50 @@
+name: Scan plan private source gate
+on:
+  pull_request:
+    paths:
+      - 'lib/scan-plan*'
+      - 'netlify/functions/scan-plan*'
+      - 'public/scan-plan*'
+      - 'supabase/family_scan_plans_v1.sql'
+      - 'tests/scan-plan.test.mjs'
+      - 'tests/browser/scan-plan.test.mjs'
+      - 'tests/sql/scan-plan.sql'
+      - '.github/workflows/scan-plan.yml'
+concurrency:
+  group: scan-plan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  scan-sql:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: scan_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d scan_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGDATABASE: scan_ci
+      PGPASSWORD: local-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -X -v ON_ERROR_STOP=1 -f tests/sql/scan-plan.sql
+  scan-ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/scan-plan.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/browser/scan-plan.test.mjs
