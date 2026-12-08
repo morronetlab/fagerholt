@@ -71,7 +71,7 @@ test('normal email OTP opens family table directly, non-admin is denied, no auth
     await page.getByRole('button',{name:'Logg inn',exact:true}).click();
     if(approved){
      await page.getByRole('cell',{name:'Testfamilien'}).waitFor();
-     await page.getByRole('button',{name:'Vis som familie'}).click();
+     await page.getByRole('button',{name:'Diagnostikk'}).click();
      await page.locator('#snapshot').getByRole('heading',{name:'Testfamilien'}).waitFor();
      assert.deepEqual(actions,['status','list','snapshot']);
     }else{
