@@ -83,6 +83,8 @@ test('dashboard is authorized, private, and inert outside preview',async()=>{
  assert.equal((await handler(new Request('https://www.skoleuka.no/'))).status,200);assert.equal(reads,0);
  const r=await handler(new Request(preview));assert.equal(r.status,200);assert.equal((await r.json()).publicationAllowed,false);assert.match(r.headers.get('Cache-Control'),/no-store/);
  assert.equal(reads,1);
+ const disabled=createV7BetaHandler({env:{...env,SKOLEUKA_V7_BETA_MODE:'legacy'},authorization:()=>true,storeFactory:()=>{throw Error('unexpected');}});
+ assert.equal((await disabled(new Request(preview))).status,200);
  const denied=createV7BetaHandler({env,authorization:()=>false,storeFactory:()=>{throw Error('unexpected');}});
  assert.equal((await denied(new Request(preview))).status,401);
 });
@@ -101,4 +103,11 @@ test('source download rejects changed hash and off-host redirect',async()=>{
  const good=await fetchBetaPdf(source,hash,{hosts,fetchImpl:async()=>new Response(bytes)});assert.equal(Buffer.compare(good,bytes),0);
  await assert.rejects(fetchBetaPdf(source,'0'.repeat(64),{hosts,fetchImpl:async()=>new Response(bytes)}),/v7_pdf_hash_mismatch/);
  let calls=0;await assert.rejects(fetchBetaPdf(source,hash,{hosts,fetchImpl:async()=>{calls++;return new Response(null,{status:302,headers:{location:'https://evil.example/fixture.pdf'}});}}),/v7_untrusted_pdf/);assert.equal(calls,1);
+});
+
+test('Netlify function runtime metadata takes priority over build-only variables',()=>{
+ const runtime={deploy:{id:'abcdef123456',context:'deploy-preview'},site:{name:'ukeplanen'}};
+ const config=betaConfig(new Request(preview),{SKOLEUKA_V7_BETA_MODE:'legacy'},runtime);
+ assert.equal(config.preview,true);assert.equal(config.deploy,'abcdef123456');assert.equal(config.paidAllowed,false);
+ assert.equal(betaConfig(new Request(preview),env,{...runtime,deploy:{...runtime.deploy,context:'production'}}).preview,false);
 });
