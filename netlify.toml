@@ -231,3 +231,14 @@
   for = "/brand/*"
   [headers.values]
     Cache-Control = "public, no-cache, must-revalidate"
+
+# Support workspace: no third-party scripts, no embedded frames, no caching.
+[[headers]]
+  for = "/drift/brukere/*"
+  [headers.values]
+    Cache-Control = "private, no-store"
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex, nofollow"
+    X-Content-Type-Options = "nosniff"
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://qxejliyfgfeigvxsqupg.supabase.co; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
