@@ -40,7 +40,7 @@ export function renderComparison(target,c,{active=()=>true}={}){
  const link=sourceLink(c.sourceUrl);if(link)top.append(link,el('p','SHA-256 ved kjøring: '+c.identity.hash+'. Skolen kan senere ha endret filen.','hint beta-hash'));
  const totals=el('table',undefined,'beta-counts'),tr=el('tr');for(const t of ['Kategori','A','C','Kun A','Kun C'])tr.append(el('th',t));totals.append(tr);
  for(const v of c.categories){const r=el('tr');for(const value of [categoryLabels[v.category]||v.category,v.legacy,v.candidate,v.legacyOnly,v.candidateOnly])r.append(el('td',String(value)));totals.append(r);}top.append(totals);target.append(top);
- const controls=el('div',undefined,'beta-filters'),categoryLabel=el('label','Kategori'),filter=select({all:'Alle kategorier',...categoryLabels},'all');categoryLabel.append(filter);
+ const controls=el('div',undefined,'beta-filters'),categoryLabel=el('label','Kategori'),filter=select({all:'Alle kategorier',...categoryLabels},'all');filter.setAttribute('aria-label','Kategori');categoryLabel.append(filter);
  const diffLabel=el('label','Vis bare forskjeller'),check=el('input');check.type='checkbox';check.checked=true;diffLabel.prepend(check);controls.append(categoryLabel,diffLabel);
  const progress=el('p',undefined,'hint'),rows=el('div');target.append(controls,progress,rows);
  function count(){const n=Object.values(judgments).filter(x=>x.decision&&x.decision!=='pending').length;progress.textContent=n+' av '+c.rows.length+' elementer vurdert. Dette er ikke en fullstendig fasit.';}
@@ -52,7 +52,7 @@ export function renderComparison(target,c,{active=()=>true}={}){
    const columns=el('div',undefined,'beta-two');columns.append(side('A · Dagens motor',r.legacy,c.sourceUrl),side('C · Beta',r.candidate,c.sourceUrl));card.append(columns);
    const current=judgments[r.id]||{decision:'pending',note:''},label=el('label','Din vurdering'),decision=select(decisions,current.decision),noteLabel=el('label','Merknad (valgfritt)'),note=el('textarea');note.rows=2;note.maxLength=600;note.value=current.note;
    const update=()=>{if(!active())return;judgments[r.id]={decision:decision.value,note:note.value};count();};
-   decision.addEventListener('change',update);note.addEventListener('input',update);label.append(decision);noteLabel.append(note);card.append(label,noteLabel);rows.append(card);
+   decision.setAttribute('aria-label','Din vurdering');note.setAttribute('aria-label','Merknad (valgfritt)');decision.addEventListener('change',update);note.addEventListener('input',update);label.append(decision);noteLabel.append(note);card.append(label,noteLabel);rows.append(card);
   }count();
  }
  filter.addEventListener('change',()=>{category=filter.value;renderRows();});check.addEventListener('change',()=>{differences=check.checked;renderRows();});renderRows();
