@@ -73,8 +73,9 @@ function mountApp(child=null){
  if(!appDialog||!appData)return;
  appSequence++;appFrame?.remove();appChild=child;
  const frame=document.createElement('iframe');frame.title=child?'Skoleuka barneapp · '+child.child.name:'Skoleuka foresattapp';frame.referrerPolicy='no-referrer';
- frame.setAttribute('sandbox','allow-scripts allow-same-origin');
- frame.src=child?'/support-view/child/?demo=1':'/support-view/guardian/';
+ frame.setAttribute('sandbox','allow-scripts');
+ const nonce=crypto.randomUUID();frame.dataset.nonce=nonce;
+ frame.src=child?'/support-view/child/?demo=1&view='+nonce:'/support-view/guardian/?view='+nonce;
  appFrame=frame;appDialog.querySelector('.app-view-frame').replaceChildren(frame);
  for(const b of appDialog.querySelectorAll('[data-app-view]'))b.setAttribute('aria-pressed',String(b.dataset.appView===(child?.child.id||'guardian')));
 }
@@ -97,15 +98,19 @@ async function openAppView(id){
  }catch(e){if(g===generation&&seq===appSequence)message(e.message,true);}
 }
 window.addEventListener('message',async e=>{
- if(!appDialog?.open||!appData||!appFrame||e.source!==appFrame.contentWindow||e.origin!==location.origin)return;
+ if(!appDialog?.open||!appData||!appFrame||e.source!==appFrame.contentWindow||e.origin!=='null')return;
  const data=e.data,source=e.source,seq=appSequence;
  if(data?.type==='skoleuka:support-view-ready'){
+  if(appFrame.dataset.ready||data.nonce!==appFrame.dataset.nonce||data.kind!==(appChild?'child':'guardian'))return;
+  appFrame.dataset.ready='1';
   // The child frame receives only its own profile and its own public plan.
   const v=appChild?{family:appData.family,calendar:appData.calendar,children:appData.children.filter(x=>x.id===appChild.child.id),childViews:[appChild],homework:[],packing:[],activities:[],schedule:[],plans:appData.plans.filter(p=>p.schoolId===appChild.child.school&&String(p.grade)===appChild.child.grade)}:appData;
-  source.postMessage({type:'skoleuka:support-view-data',view:v},location.origin);return;
+  source.postMessage({type:'skoleuka:support-view-data',view:v,nonce:data.nonce},'*');return;
  }
- if(data?.type==='skoleuka:guardian-demo-ready'&&appChild){
-  source.postMessage({type:'skoleuka:guardian-demo-snapshot',snapshot:appChild},location.origin);return;
+ if(!appFrame.dataset.ready)return;
+ if(data?.type==='skoleuka:guardian-demo-ready'&&appChild&&!appFrame.dataset.childReady){
+  appFrame.dataset.childReady='1';
+  source.postMessage({type:'skoleuka:guardian-demo-snapshot',snapshot:appChild},'*');return;
  }
  if(data?.type==='skoleuka:support-public-read'&&Number.isSafeInteger(data.id)){
   const path=publicReadPath(data.path,location.origin);let status=403,body={};
@@ -113,7 +118,7 @@ window.addEventListener('message',async e=>{
    const r=await fetch(path,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
    status=r.status;body=await r.json();
   }catch{status=503;}
-  if(seq===appSequence&&appDialog?.open&&appFrame?.contentWindow===source)source.postMessage({type:'skoleuka:support-public-result',id:data.id,status,body},location.origin);
+  if(seq===appSequence&&appDialog?.open&&appFrame?.contentWindow===source)source.postMessage({type:'skoleuka:support-public-result',id:data.id,status,body},'*');
  }
 });
 
