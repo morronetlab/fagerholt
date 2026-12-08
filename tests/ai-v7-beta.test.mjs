@@ -68,7 +68,7 @@ test('exact checklist keys survive harmless case/whitespace changes, not semanti
  assert.throws(()=>compareProgressKeys(a,plan({pdf:'other'}),identity),/v7_progress_pdf_mismatch/);
 });
 test('mode and paid guard fail closed even with production misconfiguration',()=>{
- const on={...env,SKOLEUKA_V7_BETA_ALLOW_PAID:'true',V70_BETA_API_KEY:'fake'};
+ const on={...env,SKOLEUKA_V7_BETA_ALLOW_PAID:'true',V70_BETA_API_KEY:'fake',SKOLEUKA_V7_BETA_TARGETS:JSON.stringify([identity])};
  assert.equal(betaConfig(new Request(preview),env).paidAllowed,false);
  assert.equal(betaConfig(new Request(preview),on).paidAllowed,true);
  assert.equal(betaConfig(new Request('https://www.skoleuka.no/.netlify/functions/ai-v7-beta'),on).preview,false);
@@ -92,11 +92,11 @@ test('shadow worker cannot fetch or write when paid mode is off or authorization
  const never=()=>{throw Error('unexpected_access');};
  const handler=createV7BetaBackgroundHandler({env,authorization:()=>true,storeFactory:never,legacyStoreFactory:never,fetchImpl:never});
  assert.equal((await handler(new Request(preview,{method:'POST',body:JSON.stringify({...identity,confirmPaid:true})}))).status,403);
- const on={...env,SKOLEUKA_V7_BETA_ALLOW_PAID:'true',V70_BETA_API_KEY:'fake'};
+ const on={...env,SKOLEUKA_V7_BETA_ALLOW_PAID:'true',V70_BETA_API_KEY:'fake',SKOLEUKA_V7_BETA_TARGETS:JSON.stringify([identity])};
  const denied=createV7BetaBackgroundHandler({env:on,authorization:()=>false,storeFactory:never,legacyStoreFactory:never,fetchImpl:never});
- assert.equal((await denied(new Request(preview,{method:'POST',body:'{}'}))).status,401);
+ assert.equal((await denied(new Request(preview,{method:'POST',headers:{Origin:new URL(preview).origin},body:'{}'}))).status,401);
  const notConfirmed=createV7BetaBackgroundHandler({env:on,authorization:()=>true,storeFactory:never,fetchImpl:never});
- assert.equal((await notConfirmed(new Request(preview,{method:'POST',body:JSON.stringify(identity)}))).status,400);
+ assert.equal((await notConfirmed(new Request(preview,{method:'POST',headers:{Origin:new URL(preview).origin},body:JSON.stringify(identity)}))).status,400);
 });
 test('source download rejects changed hash and off-host redirect',async()=>{
  const hosts=['www.minskole.no'];
@@ -125,4 +125,58 @@ test('preview token header is read-only and never accepted in production',async(
  assert.equal(authorizedOperations(request(),options,{deploy:{context:'production'}}),false);
  assert.equal(authorizedOperations(request('https://www.skoleuka.no/api/operations-health','GET',{Authorization:'Bearer '+token}),options,{deploy:{context:'production'}}),true);
  assert.equal(authorizedOperations(request(),{},ctx),false);
+});
+
+test('paid shadow requires 1–5 distinct exact sources and rejects off-list/cross-origin',async()=>{
+ const {betaTargets,betaTargetAllowed,betaAttemptKey}=await import('../lib/ai-v7-beta-runtime.mjs');
+ const on={...env,SKOLEUKA_V7_BETA_ALLOW_PAID:'true',V70_BETA_API_KEY:'fake',SKOLEUKA_V7_BETA_TARGETS:JSON.stringify([identity])};
+ const cfg=betaConfig(new Request(preview),on);
+ assert.equal(cfg.paidAllowed,true);assert.equal(betaTargetAllowed(cfg,identity),true);
+ assert.equal(betaTargetAllowed(cfg,{...identity,hash:'0'.repeat(64)}),false);
+ assert.ok(betaAttemptKey(cfg,identity).endsWith('.json.attempt'));
+ for(const targets of ['not-json','[]',JSON.stringify([identity,identity]),JSON.stringify(Array.from({length:6},(_,i)=>({...identity,week:i+1})))])assert.equal(betaConfig(new Request(preview),{...on,SKOLEUKA_V7_BETA_TARGETS:targets}).paidAllowed,false);
+ assert.equal(betaTargets({}).length,0);
+ const handler=createV7BetaBackgroundHandler({env:on,authorization:()=>true,storeFactory:()=>{throw Error('must_not_access');}});
+ const request=(body,origin)=>new Request(preview,{method:'POST',headers:{Origin:origin},body:JSON.stringify(body)});
+ assert.equal((await handler(request({...identity,confirmPaid:true},'https://evil.example'))).status,403);
+ assert.equal((await handler(request({...identity,week:51,confirmPaid:true},new URL(preview).origin))).status,403);
+});
+test('explicit preview shadow POST auth still requires correct origin and token',async()=>{
+ const {authorizedOperations}=await import('../lib/operations-monitor.mjs');
+ const token='fixture-only-24-chars-minimum',options={OPS_DASHBOARD_TOKEN:token,CONTEXT:'deploy-preview'},ctx={deploy:{context:'deploy-preview'}};
+ const request=origin=>new Request(preview,{method:'POST',headers:{Origin:origin,'X-Skoleuka-Ops-Token':token}});
+ assert.equal(authorizedOperations(request(new URL(preview).origin),options,ctx,{allowPreviewShadowPost:true}),true);
+ assert.equal(authorizedOperations(request('https://evil.example'),options,ctx,{allowPreviewShadowPost:true}),false);
+ assert.equal(authorizedOperations(request(new URL(preview).origin),options,ctx),false);
+});
+test('once a paid attempt is registered, shadow worker does not reread legacy or call model',async()=>{
+ const on={...env,SKOLEUKA_V7_BETA_ALLOW_PAID:'true',V70_BETA_API_KEY:'fake',SKOLEUKA_V7_BETA_TARGETS:JSON.stringify([identity])};
+ const handler=createV7BetaBackgroundHandler({env:on,authorization:()=>true,storeFactory:async()=>({get:async k=>k.endsWith('.attempt')?{status:'started'}:null}),legacyStoreFactory:()=>{throw Error('unexpected');},interpret:()=>{throw Error('unexpected');}});
+ const r=await handler(new Request(preview,{method:'POST',headers:{Origin:new URL(preview).origin},body:JSON.stringify({...identity,confirmPaid:true})}));
+ assert.equal(r.status,409);
+});
+test('comparison preserves multiplicity and exact scope, never auto-pairs changed assignments',async()=>{
+ const {buildComparison,demoComparison}=await import('../lib/ai-v7-comparison.mjs');
+ const a=plan(),b=plan({homework:[{...a.homework[0],dueDay:'Fredag'},{...a.homework[0],dueDay:'Fredag'}]});
+ const result=buildComparison(a,b,{candidate:{facts:[],quarantine:[]},review:{issues:[],checks:[]}},{identity,sourceUrl:source});
+ const h=result.categories.find(c=>c.category==='homework');assert.deepEqual([h.legacy,h.candidate,h.same,h.legacyOnly,h.candidateOnly],[1,2,0,1,2]);
+ assert.equal(new Set(result.rows.map(x=>x.id)).size,result.rows.length);
+ assert.equal(result.publicationAllowed,false);assert.equal(result.manualReference,false);
+ const demo=demoComparison();assert.equal(demo.demo,true);assert.equal(demo.sourceUrl,null);assert.ok(demo.quarantine.length);assert.ok(demo.rows.some(r=>r.candidate?.sources?.length));
+});
+test('comparison demo accessible only to authorized preview and never reads storage',async()=>{
+ const disabled={...env,SKOLEUKA_V7_BETA_MODE:'legacy'};
+ const f=createV7BetaHandler({env:disabled,authorization:()=>true,storeFactory:()=>{throw Error('unexpected');}});
+ const r=await f(new Request(preview+'?demo=1'));assert.equal(r.status,200);const data=await r.json();assert.equal(data.comparison.demo,true);assert.equal(data.paidAllowed,false);
+ assert.equal((await f(new Request('https://www.skoleuka.no/?demo=1'))).status,403);
+ const denied=createV7BetaHandler({env:disabled,authorization:()=>false,storeFactory:()=>{throw Error('unexpected');}});
+ assert.equal((await denied(new Request(preview+'?demo=1'))).status,401);
+});
+test('manual review filter/export marks demo and cannot claim verified reference',async()=>{
+ const {demoComparison}=await import('../lib/ai-v7-comparison.mjs');
+ const {filteredRows,reviewExport}=await import('../public/drift/beta-comparison.mjs');
+ const c=demoComparison(),rows=filteredRows(c,'homework',true);assert.ok(rows.length);assert.ok(rows.every(x=>x.category==='homework'&&x.status!=='same'));
+ const j={[rows[0].id]:{decision:'legacy',note:'Kontrollert'}};
+ const exported=reviewExport(c,j,[{category:'packing',page:1,text:' Husk refleks '}],new Date('2026-12-08T12:00:00Z'));
+ assert.equal(exported.demo,true);assert.equal(exported.reviewed,1);assert.equal(exported.manualReference,false);assert.equal(exported.publicationAllowed,false);assert.equal(exported.missingInBoth[0].text,'Husk refleks');
 });
