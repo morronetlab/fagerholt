@@ -48,23 +48,23 @@ revoke all on function public.publish_family_scan(uuid,uuid,text,text,integer,in
 grant execute on function public.publish_family_scan(uuid,uuid,text,text,integer,integer,jsonb) to service_role;
 -- Aggregate operational counters only, not family identifiers or source text.
 create or replace function public.family_scan_stats() returns jsonb
-language sql stable security invoker set search_path='' as $
+language sql stable security invoker set search_path='' as $$
  select jsonb_build_object('approved',count(*) filter(where status='approved'),
  'review',count(*) filter(where status='review'),'pending',count(*) filter(where status in ('uploading','processing','analyzing')),
  'failed',count(*) filter(where status='failed'))
  from public.family_scan_plans where created_at>=now()-interval '30 days';
-$;
+$$;
 revoke all on function public.family_scan_stats() from public,anon,authenticated;
 grant execute on function public.family_scan_stats() to service_role;
 -- List only this private bucket's expired/revoked/orphaned files for API
 -- deletion. Never delete storage.objects directly (would orphan file bytes).
 create or replace function public.family_scan_expired_objects() returns table(name text)
-language sql stable security invoker set search_path='' as $
+language sql stable security invoker set search_path='' as $$
  select o.name from storage.objects o
  left join public.family_scan_plans p on o.name like p.family_id::text||'/'||p.id::text||'/%'
  where o.bucket_id='family-week-scans' and (p.id is null or p.status='revoked' or p.created_at<now()-interval '30 days')
  order by o.created_at limit 100;
-$;
+$$;
 revoke all on function public.family_scan_expired_objects() from public,anon,authenticated;
 grant execute on function public.family_scan_expired_objects() to service_role;
 notify pgrst,'reload schema';
