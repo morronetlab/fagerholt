@@ -5,7 +5,7 @@ const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers
 export function createV7BetaHandler({env=process.env,authorization=authorizedOperations,storeFactory=betaStore}={}){
  return async (request,context)=>{
   if(request.method!=='GET')return reply({error:'Kun GET'},405);
-  if(!authorization(request,env))return reply({error:'Ingen tilgang'},401);
+  if(!authorization(request,env,context))return reply({error:'Ingen tilgang'},401);
   const cfg=betaConfig(request,env,context);
   if(!cfg.preview)return reply({mode:'legacy',preview:false,paidAllowed:false,rows:[],publicationAllowed:false});
   if(cfg.mode==='legacy')return reply({mode:'legacy',preview:true,paidAllowed:false,rows:[],publicationAllowed:false});
