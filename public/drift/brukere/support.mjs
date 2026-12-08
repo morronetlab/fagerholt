@@ -1,4 +1,5 @@
 /** Isolated in-memory admin authentication. No guardian session/storage reuse. */
+import {publicReadPath} from '../../support-view/snapshot-transport.mjs';
 import {validSupabaseConfig} from '../../shared/cloud-account.mjs';
 import {siteConfig} from '../../site-config.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;};
@@ -11,7 +12,7 @@ const schools=Object.entries(siteConfig.schools).sort((a,b)=>a[1].name.localeCom
 for(const [id,s] of schools){const o=el('option',s.name);o.value=id;$('school').append(o);}
 for(let i=1;i<=7;i++){const o=el('option',i+'. trinn');o.value=String(i);$('grade').append(o);}
 function clearSecret(){token='';$('otp').value='';}
-function clearDetail(){requestSeq++;detail=null;$('snapshot').replaceChildren();$('snapshot').hidden=true;}
+function clearDetail(){closeAppView();requestSeq++;detail=null;$('snapshot').replaceChildren();$('snapshot').hidden=true;}
 function lock(msg='Administrasjonen er låst.'){
  generation++;clearInterval(timer);timer=null;clearSecret();expires=0;role='';demo=false;email='';offset=0;hasMore=false;filters=null;clearDetail();$('families').replaceChildren();$('audit-rows').replaceChildren();$('dashboard').hidden=true;$('login').hidden=false;$('email-form').hidden=!liveEnabled;$('otp-form').hidden=true;$('reset-login').hidden=true;$('audit-panel').hidden=true;$('email').value='';$('name').value='';$('school').value='';$('grade').value='';$('list-status').textContent='';$('prev').disabled=true;$('next').disabled=true;message(msg);
 }
@@ -62,6 +63,65 @@ function demoSnapshot(){
  return {family:{...demoFamily,guardianCount:2,roles:['owner','guardian']},calendar:{year:2026,week:50,capturedAt:'2026-12-08T12:00:00Z'},children:[make('Eksempelbarn 1','3','pixel',22),make('Eksempelbarn 2','7','luna',70)],activities:[{date:'2026-12-08',title:'Eksempelaktivitet',start:'17:00',end:'18:00'}],readOnly:true,limitations:['Fiktiv demonstrasjon. Ingen reelle brukerdata.']};
 }
 $('demo').addEventListener('click',()=>{lock('');openDashboard(true,'admin',Date.now()+60*60*1000);});
+
+let appDialog=null,appFrame=null,appData=null,appChild=null,appSequence=0;
+function closeAppView(){
+ appSequence++;appFrame?.remove();appFrame=null;appData=null;appChild=null;
+ if(appDialog){const old=appDialog;appDialog=null;if(old.open)old.close();old.remove();}
+}
+function mountApp(child=null){
+ if(!appDialog||!appData)return;
+ appSequence++;appFrame?.remove();appChild=child;
+ const frame=document.createElement('iframe');frame.title=child?'Skoleuka barneapp · '+child.child.name:'Skoleuka foresattapp';frame.referrerPolicy='no-referrer';
+ frame.setAttribute('sandbox','allow-scripts');
+ const nonce=crypto.randomUUID();frame.dataset.nonce=nonce;
+ frame.src=child?'/support-view/child/?demo=1&view='+nonce:'/support-view/guardian/?view='+nonce;
+ appFrame=frame;appDialog.querySelector('.app-view-frame').replaceChildren(frame);
+ for(const b of appDialog.querySelectorAll('[data-app-view]'))b.setAttribute('aria-pressed',String(b.dataset.appView===(child?.child.id||'guardian')));
+}
+async function openAppView(id){
+ closeAppView();const g=generation,seq=appSequence;
+ message('Åpner Skoleuka …');
+ try{
+  const result=await api({action:'app-view',familyId:id,reason:'qa'});
+  if(g!==generation||seq!==appSequence)return;
+  const v=result.appView;if(!v||v.family.id!==id||!Array.isArray(v.childViews))throw Error('Kunne ikke åpne familiekopien.');
+  appData=v;
+  const d=el('dialog',undefined,'app-view-dialog');appDialog=d;
+  const bar=el('header',undefined,'app-view-bar'),copy=el('div');copy.append(el('strong','SUPPORT · '+v.family.name),el('small','Ordinær app · midlertidige data · uke '+v.calendar.week));
+  const tabs=el('div',undefined,'app-view-tabs'),guardian=btn('Foresatt',()=>mountApp());guardian.dataset.appView='guardian';tabs.append(guardian);
+  for(const c of v.childViews){const b=btn(c.child.name,()=>mountApp(c));b.dataset.appView=c.child.id;tabs.append(b);}
+  const close=btn('Avslutt support',closeAppView);bar.append(copy,tabs,close);
+  const info=el('p',v.limitations.join(' '),'app-view-info');
+  d.append(bar,info,el('div',undefined,'app-view-frame'));d.addEventListener('cancel',e=>{e.preventDefault();closeAppView();});
+  document.body.append(d);d.showModal();mountApp();message('');
+ }catch(e){if(g===generation&&seq===appSequence)message(e.message,true);}
+}
+window.addEventListener('message',async e=>{
+ if(!appDialog?.open||!appData||!appFrame||e.source!==appFrame.contentWindow||e.origin!=='null')return;
+ const data=e.data,source=e.source,seq=appSequence;
+ if(data?.type==='skoleuka:support-view-ready'){
+  if(appFrame.dataset.ready||data.nonce!==appFrame.dataset.nonce||data.kind!==(appChild?'child':'guardian'))return;
+  appFrame.dataset.ready='1';
+  // The child frame receives only its own profile and its own public plan.
+  const v=appChild?{family:appData.family,calendar:appData.calendar,children:appData.children.filter(x=>x.id===appChild.child.id),childViews:[appChild],homework:[],packing:[],activities:[],schedule:[],plans:appData.plans.filter(p=>p.schoolId===appChild.child.school&&String(p.grade)===appChild.child.grade)}:appData;
+  source.postMessage({type:'skoleuka:support-view-data',view:v,nonce:data.nonce},'*');return;
+ }
+ if(!appFrame.dataset.ready)return;
+ if(data?.type==='skoleuka:guardian-demo-ready'&&appChild&&!appFrame.dataset.childReady){
+  appFrame.dataset.childReady='1';
+  source.postMessage({type:'skoleuka:guardian-demo-snapshot',snapshot:appChild},'*');return;
+ }
+ if(data?.type==='skoleuka:support-public-read'&&Number.isSafeInteger(data.id)){
+  const path=publicReadPath(data.path,location.origin);let status=403,body={};
+  if(path)try{
+   const r=await fetch(path,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+   status=r.status;body=await r.json();
+  }catch{status=503;}
+  if(seq===appSequence&&appDialog?.open&&appFrame?.contentWindow===source)source.postMessage({type:'skoleuka:support-public-result',id:data.id,status,body},'*');
+ }
+});
+
 function renderFamilies(data){
  const container=$('families');container.replaceChildren();$('list-status').textContent=data.families.length?'Viser '+data.families.length+' familier fra treff '+(offset+1):'Ingen familier funnet.';
  if(data.families.length){
@@ -70,7 +130,8 @@ function renderFamilies(data){
   head.append(header);table.append(head,body);
   for(const f of data.families){
    const tr=el('tr'),name=el('td',f.name||'Familie uten navn'),schools=el('td',f.children.map(c=>(siteConfig.schools[c.school]?.name||c.school)+' · '+c.grade+'. trinn').join(' / ')||'–'),count=el('td',f.children.length),created=el('td',f.createdAt?new Date(f.createdAt).toLocaleDateString('nb-NO'):'–'),action=el('td');
-   action.append(btn('Vis som familie',()=>void openFamily(f.id)));tr.append(name,schools,count,created,action);body.append(tr);
+   action.append(btn('Vis som familie',()=>void (demo?openFamily(f.id):openAppView(f.id))));
+   if(!demo)action.append(btn('Diagnostikk',()=>void openFamily(f.id)));tr.append(name,schools,count,created,action);body.append(tr);
   }
   container.append(table);
  }
