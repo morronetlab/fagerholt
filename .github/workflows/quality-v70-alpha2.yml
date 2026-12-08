@@ -22,6 +22,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/quality-v70-alpha2.test.mjs tests/quality-v70-alpha.test.mjs tests/quality-v60-engine.test.mjs tests/quality-v606-pilot-gate.test.mjs tests/quality-v606-aggregate.test.mjs
+      - run: node scripts/quality-v70-reference-gate.mjs
   comparison:
     needs: offline
     if: github.event.action == 'opened' && needs.offline.result == 'success'
