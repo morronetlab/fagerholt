@@ -1,5 +1,13 @@
 # Skoleuka Admin 1.0 — U1–U6
 
+## Admin 1.1 – simplified login (supersedes 1.0 authentication/setup below)
+
+Owner explicitly chose ordinary Skoleuka email OTP instead of TOTP. The existing server-only SKOLEUKA_SUPPORT_ROLES configuration is the sole role allowlist. Missing or malformed configuration grants no roles. No additional variables are required when the existing role map is correctly set. The owner account identifier is not embedded in source. The feature is available only on canonical production www.skoleuka.no with explicit disable via SKOLEUKA_SUPPORT_ENABLED=false. JWT is verified with Supabase Auth before any role check, anonymous and unconfirmed users denied; token is kept in memory and expires within 60 minutes or earlier JWT expiration. No MFA enrollment or shared guardian storage. The table loads automatically after login, 20 families per page, with school/grade/name filters and one-click read-only support view. Reason is automatically qa; audit remains mandatory. No true session impersonation, no mutation, preview remains synthetic. Existing privacy controls and scope limitations still apply.
+
+## Historical 1.0 design
+
+The original authentication and activation design below is retained for historical context only; the 1.1 rules above supersede it.
+
 ## Preview / production boundary
 Preview contains fictional data only. No real family lookup is possible even if a preview has service credentials or the flag. The live API requires the canonical HTTPS www.skoleuka.no host, Netlify production context, and SKOLEUKA_SUPPORT_ENABLED=true. Neither flag nor roles are configured by this PR. No database migration, new family session, user impersonation, device pairing, reward grant, or AI call. Existing /drift and /admin authorization is unchanged.
 
