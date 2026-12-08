@@ -180,3 +180,31 @@ test('manual review filter/export marks demo and cannot claim verified reference
  const exported=reviewExport(c,j,[{category:'packing',page:1,text:' Husk refleks '}],new Date('2026-12-08T12:00:00Z'));
  assert.equal(exported.demo,true);assert.equal(exported.reviewed,1);assert.equal(exported.manualReference,false);assert.equal(exported.publicationAllowed,false);assert.equal(exported.missingInBoth[0].text,'Husk refleks');
 });
+
+test('production shadow is independently gated, restricted to one school/week, and survives redeploys',async()=>{
+ const {betaConfig,betaTargetAllowed,betaAttemptKey,betaKey,betaCredential,PROD_PILOT,resolveProductionPilot}=await import('../lib/ai-v7-beta-runtime.mjs');
+ const {cacheKey}=await import('../lib/ai-runtime.mjs');
+ const url='https://www.skoleuka.no/.netlify/functions/ai-v7-beta',ctx={deploy:{context:'production',id:'production-one'}};
+ const flags={CONTEXT:'production',OPENAI_API_KEY:'fixture',SKOLEUKA_V7_BETA_MODE:'shadow-adaptive',SKOLEUKA_V7_BETA_ALLOW_PAID:'true',SKOLEUKA_V7_BETA_TARGETS:JSON.stringify([identity])};
+ const off=betaConfig(new Request(url),flags,ctx);assert.equal(off.mode,'legacy');assert.equal(off.paidAllowed,false);
+ const on={...flags,SKOLEUKA_V7_PROD_SHADOW_ENABLED:'true'};
+ const cfg=betaConfig(new Request(url),on,ctx);assert.equal(cfg.production,true);assert.equal(cfg.mode,'shadow-mini');assert.equal(cfg.paidAllowed,true);assert.equal(betaCredential(cfg,on),'fixture');
+ const target={...PROD_PILOT,hash:'1'.repeat(64)};
+ assert.equal(betaTargetAllowed(cfg,target),true);assert.equal(betaTargetAllowed(cfg,{...target,week:51}),false);
+ assert.equal(betaConfig(new Request(preview),on,ctx).paidAllowed,false);
+ assert.equal(betaConfig(new Request(url),{...on,OPENAI_API_KEY:''},ctx).paidAllowed,false);
+ const next=betaConfig(new Request(url),on,{deploy:{context:'production',id:'production-two'}});
+ assert.equal(betaAttemptKey(cfg,target),betaAttemptKey(next,{...target,hash:'2'.repeat(64)}));
+ assert.equal(betaKey(cfg,target),betaKey(next,target));assert.match(betaKey(cfg,target),/^v7-beta-v2\/production-shadow\//);
+ const key=cacheKey({...target,model:'gpt-4.1-mini'});
+ const mock={list:async()=>({blobs:[{key}]}),get:async()=>({...plan(),parser:'ai',schoolId:target.school,grade:target.grade,year:target.year,week:target.week,pdf:'https://www.minskole.no/test.pdf'})};
+ assert.deepEqual(await resolveProductionPilot(mock,on),target);
+ assert.equal(await resolveProductionPilot({list:async()=>({blobs:[]})},on),null);
+ const api=createV7BetaHandler({env:flags,authorization:()=>true,storeFactory:()=>{throw Error('no store');}});
+ const status=await api(new Request(url),ctx);assert.equal((await status.json()).production,true);
+ assert.equal((await api(new Request(url+'?demo=1'),ctx)).status,200);
+ const handler=createV7BetaBackgroundHandler({env:on,authorization:()=>true,storeFactory:()=>{throw Error('unexpected');}});
+ assert.equal((await handler(new Request(url,{method:'POST',headers:{Origin:new URL(url).origin},body:JSON.stringify({...target,grade:'4',confirmPaid:true})}),ctx)).status,403);
+ const blocked=createV7BetaBackgroundHandler({env:flags,authorization:()=>true,storeFactory:()=>{throw Error('unexpected');}});
+ assert.equal((await blocked(new Request(url,{method:'POST',headers:{Origin:new URL(url).origin},body:JSON.stringify({...target,confirmPaid:true})}),ctx)).status,403);
+});
