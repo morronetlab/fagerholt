@@ -54,3 +54,32 @@ test('guardian authorization precedes storage and publication requires explicit 
  const approved=await handler(request('approve',{id,plan:raw,confirmed:true}));assert.equal(approved.status,200);assert.equal((await approved.json()).plan.scanId,id);
  const wrong=await handler(request('list',{anything:true}));assert.equal(wrong.status,400);
 });
+
+test('automatic publication is allowed for complete evidence, but never for explicit date conflict, dropped evidence or model uncertainty',()=>{
+ const raw={documentWeek:50,documentYear:2026,warnings:[],coverage:{state:'complete'},homework:[{sourcePage:1,sourceQuote:'Les side 12 til tirsdag',text:'Les side 12',dueDay:'Tirsdag',subject:'Norsk'}]};
+ const candidate=scanCandidate(raw,scope,id,1);
+ assert.equal(candidate.autoEligible,true);
+ assert.equal(scanCandidate({...raw,documentWeek:null,documentYear:null},scope,id,1).autoEligible,true);
+ assert.equal(scanCandidate({...raw,documentWeek:49},scope,id,1).autoEligible,false);
+ assert.equal(scanCandidate({...raw,documentYear:2025},scope,id,1).autoEligible,false);
+ assert.equal(scanCandidate({...raw,coverage:{state:'partial'}},scope,id,1).autoEligible,false);
+ assert.equal(scanCandidate({...raw,warnings:['Uleselig gruppe']},scope,id,1).autoEligible,false);
+ assert.equal(scanCandidate({...raw,homework:[...raw.homework,{sourcePage:2,sourceQuote:'Ukjent tekst',text:'Feil'}]},scope,id,1).autoEligible,false);
+ const published=approvedScanPlan(candidate.plan,scope,id,{automatic:true});
+ assert.equal(published.publicationMode,'automatic');assert.equal(published.guardianApproved,true);assert.equal(published.pdf,null);
+ assert.equal(taskFingerprint({school:'fagerholt',grade:'3',year:2026,week:50,task:candidate.plan.homework[0]}),taskFingerprint({school:'fagerholt',grade:'3',year:2026,week:50,task:published.homework[0]}));
+});
+test('guardian can correct approved scan without changing its identity; stale edits are rejected',async()=>{
+ const updatedAt='2026-12-08T11:00:00Z';
+ const row={id,...scope,status:'approved',updated_at:updatedAt,plan};
+ let patch=null;
+ const handler=createScanHandler({env,now,authorize:async()=>p,isLive:()=>true,fetchImpl:async(url,init)=>{
+  const u=new URL(url);
+  for(const [k,v] of Object.entries(scope))assert.equal(u.searchParams.get(k),'eq.'+v);
+  if(init.method==='PATCH'){assert.equal(u.searchParams.get('status'),'eq.approved');assert.equal(u.searchParams.get('updated_at'),'eq.'+updatedAt);patch=JSON.parse(init.body);return Response.json([{...row,...patch}]);}
+  return Response.json([row]);
+ }});
+ const req=updatedAt=>new Request('https://www.skoleuka.no/api/scan-plan?action=edit&childId='+childId+'&year=2026&week=50',{method:'POST',headers:{origin:'https://www.skoleuka.no','content-type':'application/json'},body:JSON.stringify({id,updatedAt,plan:{...raw,homework:[{text:'Les side 13'}]}})});
+ assert.equal((await handler(req('stale'))).status,409);assert.equal(patch,null);
+ assert.equal((await handler(req(updatedAt))).status,200);assert.equal(patch.plan.scanId,id);assert.equal(patch.plan.homework[0].text,'Les side 13');assert.equal(patch.plan.publicationMode,'manual');
+});
