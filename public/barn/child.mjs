@@ -412,7 +412,7 @@ function render(){
  if(lastRoutedChild!==child.id){lastRoutedChild=child.id;showRoute(activeRoute);}
  const link=safeURL(plan?.pdf)||safeURL(plan?.source);
  if(plan?.sourceType==='family-upload'){
-  const host=$('child-source');host.textContent='Ukeplanen er lastet opp og godkjent av en foresatt.';
+  const host=$('child-source');host.textContent=plan.publicationMode==='automatic'?'Ukeplanen er lastet opp av en foresatt og tolket av AI.':'Ukeplanen er lastet opp og godkjent av en foresatt.';
   if(!demo)for(let i=0;i<Math.min(4,plan.scanFileCount||0);i++){
    const b=document.createElement('button');b.type='button';b.className='child-outline sk-action sk-action--utility';b.textContent='Åpne original '+(i+1);b.addEventListener('click',()=>void downloadScanOriginal(i));host.append(' ',b);
   }
