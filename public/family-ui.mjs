@@ -1,3 +1,4 @@
+import {initScanPlanUI,scanCapability,readFamilyScan} from './scan-plan-ui.mjs';
 import {qualityWarning} from './shared/quality-warning.mjs';
 /** Device-local family UI; one source-grounded weekly plan per class. */
 import {siteConfig} from './site-config.mjs';
@@ -66,7 +67,7 @@ function wordStatus(profile,plan,calendar){
  }
  return total?{total,attempted,weak}:null;
 }
-export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIssue,onChildAppStatusChange=()=>{}}){
+export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIssue,onChildAppStatusChange=()=>{},onScanChanged=()=>{}}){
  let active=false,profiles=readFamily(read(FAMILY_STORAGE_KEY),siteConfig.schools);
  const homeworkDialog=el('family-homework-dialog');
  const schoolWeather=initSchoolWeather({host:el('family-school-weather')});
@@ -81,6 +82,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  try{firstRunFamilyId=sessionStorage.getItem(FIRST_RUN_KEY)||'';}catch{}
  let cloud=null,cloudChecks=new Map(),bagChecks=new Map(),focus='next',lastSynced=null,syncError='';
  const guardianPreview=initGuardianPreview({getCloud:()=>cloud,getCalendar:()=>calendar()});
+ let scanAvailable=false;
+ const scanUI=initScanPlanUI({getCloud:()=>cloud,onChanged:(profile,cal)=>{if(active)void fetchPlans();else onScanChanged(profile,cal);}});
  let initialProgressPending=false;
  // A stale read must not overwrite optimistic child/guardian writes.
  let cloudReadSequence=0,cloudWriteRevision=0,cloudWrites=0,cloudResyncPending=false;
@@ -260,6 +263,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  function cachedReadyPlan(p){
   const plan=plans.get(p.id),now=calendar();
   // Only pass source-verified AI plans, not old/provisional parser results.
+  if(plan?.sourceType==='family-upload'&&plan.guardianApproved&&plan.year===now.year&&plan.week===now.week)return plan;
   return plan?.parser==='ai'&&plan?.aiStatus==='ready'&&plan.homeworkSourceVersion===3&&plan.feedbackSourceRepairVersion===2&&
    plan.status==='ok'&&plan.week===now.week&&plan.year===now.year?plan:null;
  }
@@ -843,6 +847,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    childSetupMarkup(p)+
    (warning?'<p class="family-ai-label nordic-plan-warning" role="status">'+escape(aiLabel)+'</p>':'')+
    details+
+   (plan?.sourceType==='family-upload'?'<p class="scan-source-label">📷 Ukeplan godkjent av foresatt</p>':'')+
+   (cloud&&scanAvailable?'<button type="button" class="family-soft scan-plan-action sk-action sk-action--modal" data-family-scan="'+escape(p.id)+'">'+(plan?.sourceType==='family-upload'?'Administrer opplastet ukeplan':'📷 Skann ukeplan')+'</button>':'')+
    (nextHomework?'<p class="family-mobile-next-task">'+escape(nextHomeworkText)+'</p>':'')+
    (plan?.aiStatus==='failed'?'<button type="button" class="family-soft nordic-retry sk-action sk-action--utility" data-family-retry="'+escape(pairOf(p))+'">Prøv AI-tolkning igjen</button>':'')+
    '<div class="family-child-actions">'+
@@ -1121,12 +1127,15 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   // A full request checks the school site and PDF bytes. A cached AI result
   // is reused; an updated PDF (even at the same URL) gets a new hash and job.
   let plan=null,error=null;
-  try{plan=await getJson('/api/plan?school='+encodeURIComponent(school)+
+  try{const profile=pairProfiles(pair)[0],cal=calendar(),account=cloud;
+   plan=account?await readFamilyScan(account,profile,cal):null;
+   if(account!==cloud)return;
+   if(!plan)plan=await getJson('/api/plan?school='+encodeURIComponent(school)+
     '&grade='+encodeURIComponent(grade)+(calendar().upcoming?'&nextWeek=1':''),60000);}
   catch(e){error=e.message||'Klarte ikke hente ukeplan.';}
   if(!active||sequence!==run||!pairProfiles(pair).length)return;
   applyPair(pair,plan,error,sequence);
-  if(!error&&plan){
+  if(!error&&plan&&plan.sourceType!=='family-upload'){
    const now=calendar();
    try{storePublicPlanSnapshot(sessionStorage,plan,school,grade,now.year,now.week);}catch{}
   }
@@ -1329,6 +1338,9 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   firstProfile:()=>profiles[0]||null,
   activitiesForProfile:(id,year,week,date)=>activityOccurrences(activityUI.getRows(),year,week)
    .filter(x=>x.date===date&&(!x.child_id||x.child_id===id)),
+  scanAvailable:()=>Boolean(cloud&&scanAvailable),
+  openScan:(id,cal=calendar())=>{const p=byId(id);if(cloud&&p)void scanUI.open(p,cal);},
+  readScan:async(id,cal)=>{const p=byId(id),account=cloud;if(!p||!account)return null;const plan=await readFamilyScan(account,p,cal);if(account!==cloud)throw Error('Familien er endret.');return plan;},
   cachedReadyPlan:id=>{const p=byId(id);return p?cachedReadyPlan(p):null;},
   isCloudProfile:id=>Boolean(cloud&&byId(id)),
   childAppStatus:id=>childPairingUI.getStatus(id),
@@ -1352,8 +1364,10 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     await updateBag(p,item,day,checked);
   },
   setCloud:async(client,familyId,remoteChildren)=>{
-    if(cloud?.familyId!==familyId||cloud?.client?.session?.user?.id!==client.session?.user?.id){guardianPreview.close();resetPlanner();if(homeworkDialog.open)homeworkDialog.close();}
-    cloud={client,familyId};cloudReadSequence++;cloudWriteRevision++;cloudResyncPending=false;
+    if(cloud?.familyId!==familyId||cloud?.client?.session?.user?.id!==client.session?.user?.id){guardianPreview.close();scanUI.close();resetPlanner();if(homeworkDialog.open)homeworkDialog.close();}
+    cloud={client,familyId};scanAvailable=false;const scanContext=cloud;
+    void scanCapability().then(enabled=>{if(cloud!==scanContext)return;scanAvailable=enabled;if(active)render();else onChildAppStatusChange();});
+    cloudReadSequence++;cloudWriteRevision++;cloudResyncPending=false;
     syncCloudChrome();
     profiles=remoteChildren.map(x=>({id:x.id,name:x.nickname,school:x.school_id,
       grade:x.grade,group:x.group_name||''})).filter(x=>Object.hasOwn(siteConfig.schools,x.school));
@@ -1367,8 +1381,8 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     void childPairingUI.loadStatuses(profiles);
   },
   clearCloud:()=>{
-    guardianPreview.close();resetPlanner();if(homeworkDialog.open)homeworkDialog.close();
-    cloud=null;
+    guardianPreview.close();scanUI.close();resetPlanner();if(homeworkDialog.open)homeworkDialog.close();
+    cloud=null;scanAvailable=false;
     cloudReadSequence++;cloudWriteRevision++;cloudResyncPending=false;
     initialProgressPending=false;syncCloudChrome();childPairingUI.clearStatuses();cloudChecks.clear();bagChecks.clear();lastSynced=null;syncError='';profiles=readFamily(read(FAMILY_STORAGE_KEY),siteConfig.schools);
     plans.clear();loadedWeekKey=null;activityUI.onFamilyChanged();if(active){render();void fetchPlans();}
@@ -1503,7 +1517,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     api.refresh();
   }
  },15_000);
- const reportingContexts=()=>[...new Map(profiles.map(p=>{
+ const reportingContexts=()=>[...new Map(profiles.filter(p=>plans.get(p.id)?.sourceType!=='family-upload').map(p=>{
   const cal=calendar(),plan=plans.get(p.id);
   const value={school:p.school,grade:p.grade,year:cal.year,week:cal.week,
    pdf:plan?.pdf||null};
@@ -1580,6 +1594,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const report=e.target.closest('[data-family-report]');
   if(report){
    const x=reportCards[Number(report.dataset.familyReport)],p=x&&byId(x.id);
+   if(p&&plans.get(p.id)?.sourceType==='family-upload'){api.openScan(p.id);return;}
    if(p)onReportIssue?.({contexts:[{school:p.school,grade:p.grade,
     year:calendar().year,week:calendar().week,pdf:plans.get(p.id)?.pdf||null}],
     kind:'wrong_interpretation',sourceItem:x.label,sourcePage:x.sourcePage||null});
@@ -1706,6 +1721,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    api.refresh();
    return;
   }
+  const scan=e.target.closest('[data-family-scan]');if(scan){api.openScan(scan.dataset.familyScan);return;}
   const open=e.target.closest('[data-family-compact-open], [data-family-open]');
   if(open){const p=byId(open.dataset.familyCompactOpen||open.dataset.familyOpen);if(p)openChildProfile(p);return;}
   const demo=e.target.closest('[data-family-demo]');

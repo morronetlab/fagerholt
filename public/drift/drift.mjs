@@ -37,6 +37,7 @@ function render(){
  text('attention-count',summary.attentionGrades);
  text('quality-count',(summary.qualityApprovedGrades??0)+' godkjent');
  text('quality-detail',(summary.qualityPartialGrades??0)+' avvik · '+(summary.qualityUnverifiedGrades??0)+' ikke kontrollert');
+ if($('scan-metric')){$('scan-metric').hidden=!summary.familyScans;if(summary.familyScans){text('scan-approved-count',summary.familyScans.approved+' godkjent');text('scan-detail-count',summary.familyScans.review+' til kontroll · '+summary.familyScans.pending+' pågår · '+summary.familyScans.failed+' feilet');}}
  text('packing-attention-count',summary.packingAttentionGrades??'–');
  text('packing-unverified-count',(summary.packingUnverifiedGrades??'–')+' ikke verifisert');
  text('calendar-status','Status: '+(summary.calendar?.status||'ikke kontrollert')+

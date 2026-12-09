@@ -847,7 +847,11 @@ test('Integrated header avatar opens an optional modal and persists first choice
   assert.equal(m.position,'relative');assert.ok(m.w>=44&&m.h>=44&&m.right>=0&&m.bottom>=0,'Launcher is integrated in the top area');
  }
  await launcher.click();assert.equal(await dialog.isVisible(),true);
- const closeButton=await page.locator('#companion-dialog-close').boundingBox();assert.ok(closeButton.width>=44&&closeButton.height>=44,'Close retains accessible touch target with canonical action styles');
+ for(const width of [320,390,768,1064]){
+  await page.setViewportSize({width,height:790});
+  const closeButton=await page.locator('#companion-dialog-close').boundingBox();
+  assert.ok(closeButton&&closeButton.width>=44&&closeButton.height>=44,'Close retains accessible touch target with canonical action styles: '+JSON.stringify({viewport:width,box:closeButton,engine:process.env.QA_BROWSER||'chromium'}));
+ }
  assert.equal(await dialog.locator('[data-adventure-onboard]').count(),4);
  await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
  assert.equal(calls.filter(c=>c.body?.onboard).length,0);

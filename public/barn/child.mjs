@@ -411,13 +411,25 @@ function render(){
  paintDashboard({ok,homeContext,todayHomework,isDone,homePlanned});
  if(lastRoutedChild!==child.id){lastRoutedChild=child.id;showRoute(activeRoute);}
  const link=safeURL(plan?.pdf)||safeURL(plan?.source);
- $('child-source').innerHTML=link?
+ if(plan?.sourceType==='family-upload'){
+  const host=$('child-source');host.textContent='Ukeplanen er lastet opp og godkjent av en foresatt.';
+  if(!demo)for(let i=0;i<Math.min(4,plan.scanFileCount||0);i++){
+   const b=document.createElement('button');b.type='button';b.className='child-outline sk-action sk-action--utility';b.textContent='Åpne original '+(i+1);b.addEventListener('click',()=>void downloadScanOriginal(i));host.append(' ',b);
+  }
+ }else $('child-source').innerHTML=link?
   'Ukeplanen kommer fra skolen. <a href="'+esc(link)+
    '" target="_blank" rel="noopener noreferrer">Se originalen ↗</a>':
   'Ukeplanen er ikke tilgjengelig akkurat nå. Be en foresatt kontrollere skolens trinnside.';
  status(state.packingError?'⚠️ '+state.packingError:ok?
   (availability.kind==='partial'?availability.detail:''):
   availability.label+'. '+availability.detail);
+}
+async function downloadScanOriginal(index){
+ const plan=state.plan,session=state.session;if(demo||plan?.sourceType!=='family-upload'||!session)return;
+ try{const query=new URLSearchParams({action:'scan-original',scanId:plan.scanId,year:String(plan.year),week:String(plan.week),index:String(index)});
+  const res=await fetch('/api/child-access?'+query,{headers:{Authorization:'Bearer '+session},cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('Originalen kunne ikke hentes.');
+  const blob=await res.blob();if(state.plan!==plan||state.session!==session)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ukeplan-'+(index+1)+(blob.type==='application/pdf'?'.pdf':'.jpg');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }catch(error){status(error.message);}
 }
 async function load(){
  if(demo){if(state.child)render();return;}
@@ -462,7 +474,7 @@ async function load(){
   state.companionError=regression||(!snapshot&&prior)?'Skolekompisen kunne ikke oppdateres. Prøv igjen.':'';
   const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+
    encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
-  try{state.plan=await get(url);}catch(error){
+  try{state.plan=childData.familyScan||await get(url);}catch(error){
    state.plan=null;state.planError=error?.message||'Skolens kilde kunne ikke hentes.';
   }
   try{
@@ -683,7 +695,7 @@ async function demoSnapshot(data){
  state.companion=companionSnapshot(data.companion);state.bonus=data.bonus??null;state.demoBonusXP=0;state.room=roomSnapshot(data.room);state.roomError='';
  state.day=cal.weekday;state.progress=checkedProgress(data.progress);state.packing=checkedProgress(data.packing);
  const url='/api/plan?school='+encodeURIComponent(child.school)+'&grade='+encodeURIComponent(child.grade)+(cal.upcoming?'&nextWeek=1':'');
- try{state.plan=await get(url);}catch(error){state.plan=null;state.planError=error.message;}
+ try{state.plan=data.familyScan||await get(url);}catch(error){state.plan=null;state.planError=error.message;}
  render();
  $('child-demo-complete').disabled=!adventureProgress(state);
  void get('/api/school-calendar?school='+encodeURIComponent(child.school)+'&year='+cal.year+'&week='+cal.week)

@@ -316,3 +316,19 @@ details[open] > summary.sk-action--disclosure {
   padding:4px 8px 4px 0;
  }
 }
+
+/* The child companion dialog needs a full-size touch target, not the
+ * compact 40px close action. Explicit border-box dimensions avoid flex and
+ * cross-browser rounding reducing the target below 44 CSS pixels. */
+#child-app #companion-dialog-close.sk-action.sk-action--close {
+  box-sizing:border-box;
+  flex:0 0 48px;
+  width:48px;
+  height:48px;
+  min-width:48px;
+  min-height:48px;
+  max-width:none;
+  max-height:none;
+  padding:0;
+  align-self:center;
+}

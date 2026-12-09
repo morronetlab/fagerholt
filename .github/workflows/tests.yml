@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run check
       - name: Verify official Kristiansand school calendar HTML and distinct SFO dates
@@ -43,14 +45,22 @@ jobs:
 
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Match the exact Playwright version in package.json / package-lock.json.
+    # Browsers and system libraries are already installed; no apt on the runner.
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - name: Verify preinstalled Playwright version and browser binaries
+        run: node scripts/check-ci-playwright.mjs
       - name: Fast companion motion preflight (48 levels at phone and desktop widths)
         run: npm run test:companion-motion
       - run: npm run test:browser
@@ -59,7 +69,12 @@ jobs:
     # Existing full browser suite remains on Chromium in the browser job.
     # WebKit/Firefox run the same isolated child flows plus responsive smoke.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Match the exact Playwright version in package.json / package-lock.json.
+    # Browsers and system libraries are already installed; no apt on the runner.
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -71,11 +86,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Verify preinstalled Playwright version and browser binaries
+        run: node scripts/check-ci-playwright.mjs
+      # GitHub mounts /github/home with a different owner. Firefox in the
+      # official Playwright container runs as root and requires an owned HOME.
+      # Scope this to browser execution, not checkout or npm cache setup.
       - name: Fast companion motion preflight (48 levels at phone and desktop widths)
+        env:
+          HOME: /root
         run: npm run test:companion-motion
       - name: Child QR, progress and responsive regression
+        env:
+          HOME: /root
         run: node --test tests/browser/child-app.test.mjs tests/browser/responsive-shell.test.mjs tests/browser/family-mobile-controls.test.mjs tests/browser/tomorrow-layout.test.mjs
 
   companion-postgres:

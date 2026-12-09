@@ -22,18 +22,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci --no-audit --no-fund
       - name: Execute exact Netlify build command
         run: npm test && node scripts/prepare-pdf-viewer.mjs && node scripts/write-build-info.mjs && node scripts/prepare-character-voice-preview.mjs && node scripts/prepare-support-view.mjs
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # Match the exact Playwright version in package.json / package-lock.json.
+    # Browsers and system libraries are already installed; no apt on the runner.
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - name: Verify preinstalled Playwright version and browser binaries
+        run: node scripts/check-ci-playwright.mjs
       - run: node scripts/prepare-support-view.mjs
       - run: node --test tests/browser/support-admin.test.mjs tests/browser/support-view.test.mjs
