@@ -49,6 +49,7 @@ for(const mime of ['image/jpeg','application/pdf']) test('scan workflow '+mime+'
   assert.ok(statusAttempts>=2,'Status polling must recover without another click');
   const publish=page.getByRole('button',{name:'Godkjenn og bruk ukeplan'});
   assert.equal(await publish.isDisabled(),true);
+  await page.getByText('Se eller korriger alle opplysninger',{exact:true}).click();
   await page.getByLabel('Lekse',{exact:true}).fill('Les side 13');
   await page.getByLabel('Jeg har kontrollert originalen',{exact:false}).check();
   await publish.click();
@@ -76,5 +77,40 @@ test('guardian scan action is outside sticky navigation and stays within the sum
    const result=await page.evaluate(()=>{const b=document.getElementById('guardian-scan-plan'),s=document.getElementById('guardian-plan-summary'),t=document.getElementById('guardian-plan-toolbar');const r=b.getBoundingClientRect(),sr=s.getBoundingClientRect(),tr=t.getBoundingClientRect();return {inside:s.contains(b),outside:!t.contains(b),width:r.width,height:r.height,within:r.left>=sr.left-1&&r.right<=sr.right+1,below:r.top>=tr.bottom,position:getComputedStyle(b).position};});
    assert.ok(result.inside&&result.outside&&result.within&&result.below,JSON.stringify(result));assert.equal(result.position,'static');assert.ok(result.height>=44&&result.width>0);
   }
+ }finally{await browser.close();await server.close();}
+});
+
+test('automatically published scan refreshes the family without approval click and offers optional editing',async()=>{
+ const server=await startStaticServer(),browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:840}});
+  const cal=schoolCalendar(),child={id:'00000000-0000-4000-8000-000000000011',name:'Testbarn',school:'fagerholt',grade:'3'};
+  const familyId='00000000-0000-4000-8000-000000000010',id='00000000-0000-4000-8000-000000000012';
+  const scope=scanScope({family_id:familyId,school_id:child.school,grade:child.grade},cal.year,cal.week);
+  let plan=approvedScanPlan({homework:[{text:'Les side 12',subject:'Norsk'}]},scope,id,{automatic:true}),uploaded=false,edited=false,reads=0;
+  await page.route(origin+'/**',async route=>{
+   const request=route.request(),u=new URL(request.url());
+   if(u.pathname==='/fixture')return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><link rel="stylesheet" href="/scan-plan.css"></head><body><script type="module">import {initScanPlanUI} from "/scan-plan-ui.mjs";const cloud={familyId:'+JSON.stringify(familyId)+',client:{session:{user:{id:"fixture"},access_token:"fixture-token"},ensureSession:async()=>{}}};const ui=initScanPlanUI({getCloud:()=>cloud,onChanged:()=>document.body.dataset.published="yes"});ui.open('+JSON.stringify(child)+','+JSON.stringify(cal)+');</script></body></html>'});
+   if(u.pathname==='/api/scan-plan'){
+    const action=u.searchParams.get('action');
+    if(action==='capability')return route.fulfill({json:{enabled:true}});
+    if(action==='upload'){assert.match(request.postData(),/name="autoPublish"\r?\n\r?\ntrue/);uploaded=true;return route.fulfill({status:202,json:{version:{id,status:'processing'}}});}
+    if(action==='list'){if(!uploaded)return route.fulfill({json:{versions:[]}});if(++reads===1)return route.fulfill({json:{versions:[{id,status:'review',draft:{autoPendingUntil:Date.now()+30000}}]}});return route.fulfill({json:{versions:[{id,status:'approved',version:1,updatedAt:'fixture',files:[{mime:'application/pdf'}],plan}]}});}
+    if(action==='edit'){const d=request.postDataJSON();assert.equal(d.updatedAt,'fixture');assert.equal(d.plan.homework[0].text,'Les side 13');edited=true;plan=d.plan;return route.fulfill({json:{plan}});}
+    return route.fulfill({status:400,json:{error:'unexpected '+action}});
+   }
+   const local=await fetch(server.baseURL+u.pathname);
+   return route.fulfill({status:local.status,contentType:local.headers.get('content-type')||'text/plain',body:Buffer.from(await local.arrayBuffer())});
+  });
+  await page.goto(origin+'/fixture');
+  await page.locator('input[type=file][multiple]').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 synthetic browser file')});
+  await page.getByRole('button',{name:'Tolk ukeplan med AI'}).click();
+  await page.getByText('Automatisk publisert ukeplan',{exact:false}).waitFor({timeout:15000});
+  assert.equal(await page.getByRole('button',{name:'Godkjenn og bruk ukeplan'}).count(),0);
+  await page.locator('body[data-published=yes]').waitFor({state:'attached'});
+  await page.getByRole('button',{name:'Rediger ukeplan'}).click();
+  await page.getByLabel('Lekse',{exact:true}).fill('Les side 13');
+  await page.getByRole('button',{name:'Lagre endringer'}).click();
+  await page.getByText('Endringene er lagret.',{exact:true}).waitFor();assert.equal(edited,true);
  }finally{await browser.close();await server.close();}
 });

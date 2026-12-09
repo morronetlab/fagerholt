@@ -847,7 +847,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    childSetupMarkup(p)+
    (warning?'<p class="family-ai-label nordic-plan-warning" role="status">'+escape(aiLabel)+'</p>':'')+
    details+
-   (plan?.sourceType==='family-upload'?'<p class="scan-source-label">📷 Ukeplan godkjent av foresatt</p>':'')+
+   (plan?.sourceType==='family-upload'?'<p class="scan-source-label">📷 '+(plan.publicationMode==='automatic'?'Ukeplan tolket av AI':'Ukeplan godkjent av foresatt')+'</p>':'')+
    (cloud&&scanAvailable?'<button type="button" class="family-soft scan-plan-action sk-action sk-action--modal" data-family-scan="'+escape(p.id)+'">'+(plan?.sourceType==='family-upload'?'Administrer opplastet ukeplan':'📷 Skann ukeplan')+'</button>':'')+
    (nextHomework?'<p class="family-mobile-next-task">'+escape(nextHomeworkText)+'</p>':'')+
    (plan?.aiStatus==='failed'?'<button type="button" class="family-soft nordic-retry sk-action sk-action--utility" data-family-retry="'+escape(pairOf(p))+'">Prøv AI-tolkning igjen</button>':'')+

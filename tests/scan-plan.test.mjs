@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {approvedScanPlan,scanScope,scanFilters,scanPath,validateScanFiles,stripJpegMetadata,scanEnabled} from '../lib/scan-plan-core.mjs';
 import {scanCandidate} from '../lib/scan-plan-ai.mjs';
+import {createScanWorker} from '../netlify/functions/scan-plan-background.mjs';
+import {signJob} from '../lib/ai-runtime.mjs';
 import {readApprovedScan} from '../lib/scan-plan-db.mjs';
 import {createScanHandler} from '../lib/scan-plan-handler.mjs';
 import {taskFingerprint} from '../public/shared/task-fingerprint.mjs';
@@ -53,4 +55,55 @@ test('guardian authorization precedes storage and publication requires explicit 
  assert.equal((await handler(request('approve',{id,plan:raw,confirmed:false}))).status,409);
  const approved=await handler(request('approve',{id,plan:raw,confirmed:true}));assert.equal(approved.status,200);assert.equal((await approved.json()).plan.scanId,id);
  const wrong=await handler(request('list',{anything:true}));assert.equal(wrong.status,400);
+});
+
+test('automatic publication is allowed for complete evidence, but never for explicit date conflict, dropped evidence or model uncertainty',()=>{
+ const raw={documentWeek:50,documentYear:2026,warnings:[],coverage:{state:'complete'},homework:[{sourcePage:1,sourceQuote:'Les side 12 til tirsdag',text:'Les side 12',dueDay:'Tirsdag',subject:'Norsk'}]};
+ const candidate=scanCandidate(raw,scope,id,1);
+ assert.equal(candidate.autoEligible,true);
+ assert.equal(scanCandidate({...raw,documentWeek:null,documentYear:null},scope,id,1).autoEligible,true);
+ assert.equal(scanCandidate({...raw,documentWeek:49},scope,id,1).autoEligible,false);
+ assert.equal(scanCandidate({...raw,documentYear:2025},scope,id,1).autoEligible,false);
+ assert.equal(scanCandidate({...raw,coverage:{state:'partial'}},scope,id,1).autoEligible,false);
+ assert.equal(scanCandidate({...raw,warnings:['Uleselig gruppe']},scope,id,1).autoEligible,false);
+ assert.equal(scanCandidate({...raw,homework:[...raw.homework,{sourcePage:2,sourceQuote:'Ukjent tekst',text:'Feil'}]},scope,id,1).autoEligible,false);
+ const published=approvedScanPlan(candidate.plan,scope,id,{automatic:true});
+ assert.equal(published.publicationMode,'automatic');assert.equal(published.guardianApproved,true);assert.equal(published.pdf,null);
+ assert.equal(taskFingerprint({school:'fagerholt',grade:'3',year:2026,week:50,task:candidate.plan.homework[0]}),taskFingerprint({school:'fagerholt',grade:'3',year:2026,week:50,task:published.homework[0]}));
+});
+test('guardian can correct approved scan without changing its identity; stale edits are rejected',async()=>{
+ const updatedAt='2026-12-08T11:00:00Z';
+ const row={id,...scope,status:'approved',updated_at:updatedAt,plan};
+ let patch=null;
+ const handler=createScanHandler({env,now,authorize:async()=>p,isLive:()=>true,fetchImpl:async(url,init)=>{
+  const u=new URL(url);
+  for(const [k,v] of Object.entries(scope))assert.equal(u.searchParams.get(k),'eq.'+v);
+  if(init.method==='PATCH'){assert.equal(u.searchParams.get('status'),'eq.approved');assert.equal(u.searchParams.get('updated_at'),'eq.'+updatedAt);patch=JSON.parse(init.body);return Response.json([{...row,...patch}]);}
+  return Response.json([row]);
+ }});
+ const req=updatedAt=>new Request('https://www.skoleuka.no/api/scan-plan?action=edit&childId='+childId+'&year=2026&week=50',{method:'POST',headers:{origin:'https://www.skoleuka.no','content-type':'application/json'},body:JSON.stringify({id,updatedAt,plan:{...raw,homework:[{text:'Les side 13'}]}})});
+ assert.equal((await handler(req('stale'))).status,409);assert.equal(patch,null);
+ assert.equal((await handler(req(updatedAt))).status,200);assert.equal(patch.plan.scanId,id);assert.equal(patch.plan.homework[0].text,'Les side 13');assert.equal(patch.plan.publicationMode,'manual');
+});
+
+test('signed worker publishes eligible scans without browser and preserves uncertain or legacy drafts',async()=>{
+ for(const [optIn,eligible,failPublish] of [[true,true,false],[true,false,false],[false,true,false],[true,true,true]]){
+  const workerEnv={...env,OPENAI_API_KEY:'fixture',AI_JOB_SECRET:'fixture-secret-at-least-24-characters'};
+  const pdf=Buffer.from('%PDF-1.4 synthetic document bytes');
+  const row={id,...scope,status:'processing',source_files:[{mime:'application/pdf',size:pdf.length}]};
+  const candidate={plan:approvedScanPlan(raw,scope,id,{draft:true}),autoEligible:eligible,warnings:[]};
+  let state='processing',calls=0,stored=null;
+  const worker=createScanWorker({env:workerEnv,now:()=>now().getTime(),interpret:async()=>candidate,fetchImpl:async(url,init)=>{
+   const u=new URL(url);
+   if(u.pathname.startsWith('/storage/'))return new Response(pdf,{headers:{'Content-Type':'application/pdf'}});
+   if(u.pathname.endsWith('/rpc/publish_family_scan')){calls++;const data=JSON.parse(init.body);assert.equal(data.p_family,family);assert.equal(data.p_id,id);assert.equal(data.p_plan.publicationMode,'automatic');if(failPublish)return new Response(null,{status:503});state='approved';return Response.json(id);}
+   const data=JSON.parse(init.body);if(data.status)state=data.status;if(data.draft)stored=data.draft;return Response.json([{...row,...data}]);
+  }});
+  const body=JSON.stringify({id,autoPublish:optIn,expiresAt:now().getTime()+60000});
+  const request=new Request('https://www.skoleuka.no/.netlify/functions/scan-plan-background',{method:'POST',headers:{'X-Weekplan-Signature':signJob(body,workerEnv.AI_JOB_SECRET)},body});
+  assert.equal((await worker(request)).status,204);
+  assert.equal(calls,optIn&&eligible?1:0);
+  assert.equal(state,optIn&&eligible&&!failPublish?'approved':'review');
+  if(state==='review')assert.equal(stored.autoPendingUntil,undefined);
+ }
 });
