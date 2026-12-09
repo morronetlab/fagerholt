@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {approvedScanPlan,scanScope,scanFilters,scanPath,validateScanFiles,stripJpegMetadata,scanEnabled} from '../lib/scan-plan-core.mjs';
 import {scanCandidate} from '../lib/scan-plan-ai.mjs';
+import {createScanWorker} from '../netlify/functions/scan-plan-background.mjs';
+import {signJob} from '../lib/ai-runtime.mjs';
 import {readApprovedScan} from '../lib/scan-plan-db.mjs';
 import {createScanHandler} from '../lib/scan-plan-handler.mjs';
 import {taskFingerprint} from '../public/shared/task-fingerprint.mjs';
@@ -82,4 +84,26 @@ test('guardian can correct approved scan without changing its identity; stale ed
  const req=updatedAt=>new Request('https://www.skoleuka.no/api/scan-plan?action=edit&childId='+childId+'&year=2026&week=50',{method:'POST',headers:{origin:'https://www.skoleuka.no','content-type':'application/json'},body:JSON.stringify({id,updatedAt,plan:{...raw,homework:[{text:'Les side 13'}]}})});
  assert.equal((await handler(req('stale'))).status,409);assert.equal(patch,null);
  assert.equal((await handler(req(updatedAt))).status,200);assert.equal(patch.plan.scanId,id);assert.equal(patch.plan.homework[0].text,'Les side 13');assert.equal(patch.plan.publicationMode,'manual');
+});
+
+test('signed worker publishes eligible scans without browser and preserves uncertain or legacy drafts',async()=>{
+ for(const [optIn,eligible,failPublish] of [[true,true,false],[true,false,false],[false,true,false],[true,true,true]]){
+  const workerEnv={...env,OPENAI_API_KEY:'fixture',AI_JOB_SECRET:'fixture-secret-at-least-24-characters'};
+  const pdf=Buffer.from('%PDF-1.4 synthetic document bytes');
+  const row={id,...scope,status:'processing',source_files:[{mime:'application/pdf',size:pdf.length}]};
+  const candidate={plan:approvedScanPlan(raw,scope,id,{draft:true}),autoEligible:eligible,warnings:[]};
+  let state='processing',calls=0,stored=null;
+  const worker=createScanWorker({env:workerEnv,now:()=>now().getTime(),interpret:async()=>candidate,fetchImpl:async(url,init)=>{
+   const u=new URL(url);
+   if(u.pathname.startsWith('/storage/'))return new Response(pdf,{headers:{'Content-Type':'application/pdf'}});
+   if(u.pathname.endsWith('/rpc/publish_family_scan')){calls++;const data=JSON.parse(init.body);assert.equal(data.p_family,family);assert.equal(data.p_id,id);assert.equal(data.p_plan.publicationMode,'automatic');if(failPublish)return new Response(null,{status:503});state='approved';return Response.json(id);}
+   const data=JSON.parse(init.body);if(data.status)state=data.status;if(data.draft)stored=data.draft;return Response.json([{...row,...data}]);
+  }});
+  const body=JSON.stringify({id,autoPublish:optIn,expiresAt:now().getTime()+60000});
+  const request=new Request('https://www.skoleuka.no/.netlify/functions/scan-plan-background',{method:'POST',headers:{'X-Weekplan-Signature':signJob(body,workerEnv.AI_JOB_SECRET)},body});
+  assert.equal((await worker(request)).status,204);
+  assert.equal(calls,optIn&&eligible?1:0);
+  assert.equal(state,optIn&&eligible&&!failPublish?'approved':'review');
+  if(state==='review')assert.equal(stored.autoPendingUntil,undefined);
+ }
 });
