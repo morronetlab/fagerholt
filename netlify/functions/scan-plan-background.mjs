@@ -21,12 +21,14 @@ export function createScanWorker({env=process.env,fetchImpl=fetch,interpret=inte
    })));
    const draft=await interpret(files,scope,row.id,{env,fetchImpl,parsePages:pdfPages});
    const automatic=job.autoPublish===true&&draft.autoEligible===true;
-   const reviewRows=await scanRows(env,fetchImpl,filter+'&status=eq.analyzing',{method:'PATCH',body:{status:'review',draft,updated_at:new Date(now()).toISOString()},prefer:'return=representation'});
+   const reviewRows=await scanRows(env,fetchImpl,filter+'&status=eq.analyzing',{method:'PATCH',body:{status:'review',draft:automatic?{...draft,autoPendingUntil:now()+30000}:draft,updated_at:new Date(now()).toISOString()},prefer:'return=representation'});
    if(automatic&&reviewRows.length===1){
     try{
      const plan=approvedScanPlan(draft.plan,scope,row.id,{automatic:true});
      await scanDb(env,fetchImpl,'/rest/v1/rpc/publish_family_scan',{method:'POST',body:{p_id:row.id,p_family:scope.family_id,p_school:scope.school_id,p_grade:scope.grade,p_year:scope.school_year,p_week:scope.school_week,p_plan:plan}});
-    }catch{ /* Keep the existing review draft recoverable if publication fails. */ }
+    }catch{ /* Keep the existing review draft recoverable if publication fails. */
+     await scanRows(env,fetchImpl,filter+'&status=eq.review',{method:'PATCH',body:{draft,updated_at:new Date(now()).toISOString()},prefer:'return=minimal'}).catch(()=>{});
+    }
    }
   }catch{
    await scanRows(env,fetchImpl,filter+'&status=eq.analyzing',{method:'PATCH',body:{status:'failed',updated_at:new Date(now()).toISOString()},prefer:'return=minimal'}).catch(()=>{});
