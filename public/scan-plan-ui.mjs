@@ -185,7 +185,7 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
   const picker=e('input');picker.type='file';picker.accept='image/*,application/pdf';picker.multiple=true;picker.hidden=true;
   const list=e('div',undefined,'scan-file-list');
   const upload=button('Tolk ukeplan med AI',()=>void send(),'scan-primary');
-  const repaint=()=>{list.replaceChildren();files.forEach((f,i)=>{const row=e('div',undefined,'scan-file');row.append(e('span',(f.type==='application/pdf'?'PDF':'Bilde '+(i+1))+' · '+Math.round(f.size/1024)+' kB'),button('Fjern',()=>{files.splice(i,1);repaint();},'scan-text'));list.append(row);});upload.disabled=busy||!files.length||files.reduce((n,f)=>n+f.size,0)>MAX;};
+  const repaint=()=>{list.replaceChildren();files.forEach((f,i)=>{const row=e('div',undefined,'scan-file');row.append(e('span',(f.type==='application/pdf'?'PDF':'Bilde '+(i+1))+' · '+Math.round(f.size/1024)+' kB'),button('Fjern',()=>{files.splice(i,1);repaint();},'scan-text'));list.append(row);});upload.disabled=busy||versions.length>=4||!files.length||files.reduce((n,f)=>n+f.size,0)>MAX;};
   const add=async input=>{
    const n=sequence;busy=true;repaint();status('Klargjør dokument …');
    try{
@@ -208,8 +208,8 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
   if(!current()||busy||!files.length)return;
   const s=selected,n=sequence,form=new FormData();for(const f of files)form.append('file',f,f.name);
   busy=true;status('Laster opp og starter AI-tolking …');dialog.querySelectorAll('button').forEach(b=>{if(!b.hasAttribute('data-scan-close'))b.disabled=true;});
-  try{await request(s.cloud,s.profile,s.cal,'upload',{body:form,signal:controller.signal});if(current()&&n===sequence){files=[];status('');await refresh();}}
-  catch(error){if(current()&&n===sequence){await refresh();status(error.message,true);}}
+  try{await request(s.cloud,s.profile,s.cal,'upload',{body:form,signal:controller.signal});if(current()&&n===sequence){files=[];busy=false;status('');await refresh();}}
+  catch(error){if(current()&&n===sequence){busy=false;await refresh();status(error.message,true);}}
   finally{if(n===sequence)busy=false;}
  }
  async function approve(row,plan,confirmed){
@@ -222,7 +222,7 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
  async function remove(row){
   if(!current()||busy||!window.confirm(row.status==='approved'?'Bytte tilbake til skolens digitale plan? Opptjente belønninger beholdes.':'Forkaste dette dokumentet?'))return;
   const s=selected,n=sequence;busy=true;
-  try{await request(s.cloud,s.profile,s.cal,'revoke',{body:{id:row.id},signal:controller.signal});if(current()&&n===sequence){status('');onChanged(s.profile,s.cal);await refresh();}}
+  try{await request(s.cloud,s.profile,s.cal,'revoke',{body:{id:row.id},signal:controller.signal});if(current()&&n===sequence){busy=false;status('');onChanged(s.profile,s.cal);await refresh();}}
   catch(error){if(current()&&n===sequence)status(error.message,true);}
   finally{if(n===sequence)busy=false;}
  }
