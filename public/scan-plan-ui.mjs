@@ -114,11 +114,11 @@ function editor(plan){
  return root;
 }
 export function initScanPlanUI({getCloud,onChanged=()=>{}}){
- let dialog=null,selected=null,sequence=0,controller=null,timer=null,urls=[],files=[],busy=false;
+ let dialog=null,selected=null,sequence=0,controller=null,timer=null,urls=[],files=[],busy=false,polling=false,refreshing=false;
  const current=()=>selected&&dialog?.open&&getCloud()?.familyId===selected.cloud.familyId&&getCloud()?.client===selected.cloud.client&&getCloud()?.client?.session?.user?.id===selected.actor;
  const revokeURLs=()=>{for(const u of urls)URL.revokeObjectURL(u);urls=[];};
  function close(){
-  sequence++;clearTimeout(timer);controller?.abort();controller=null;revokeURLs();selected=null;files=[];busy=false;
+  sequence++;clearTimeout(timer);controller?.abort();controller=null;revokeURLs();selected=null;files=[];busy=false;polling=false;refreshing=false;
   if(dialog){const old=dialog;dialog=null;if(old.open)old.close();old.remove();}
  }
  const status=(msg,error=false)=>{const box=dialog?.querySelector('[data-scan-status]');if(box){box.textContent=msg||'';box.dataset.error=String(error);}};
@@ -133,13 +133,15 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
   }catch(error){if(current()&&n===sequence)status(error.message,true);}
  }
  async function refresh(){
-  if(!current())return;
+  if(!current()||refreshing)return;
+  clearTimeout(timer);refreshing=true;
   const s=selected,n=sequence;
   try{
    const result=await request(s.cloud,s.profile,s.cal,'list',{signal:controller.signal});
    if(!current()||n!==sequence)return;
-   paint(result.versions||[]);
-  }catch(error){if(current()&&n===sequence)status(error.message,true);}
+   status('');paint(result.versions||[]);
+  }catch(error){if(current()&&n===sequence){status(polling?'Midlertidig problem med status. Vi prøver igjen automatisk.':error.message,true);if(polling)timer=setTimeout(refresh,5000);else {const host=dialog.querySelector('[data-scan-content]');if(!host.querySelector('[data-scan-retry]')){const retry=button('Hent status på nytt',()=>void refresh());retry.dataset.scanRetry='';host.append(retry);}}}}
+  finally{if(n===sequence)refreshing=false;}
  }
  async function compareOfficial(approved,host){
   const s=selected,n=sequence;
@@ -163,11 +165,12 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
   clearTimeout(timer);revokeURLs();
   const host=dialog.querySelector('[data-scan-content]');host.replaceChildren();
   const pending=versions.find(x=>['uploading','processing','analyzing'].includes(x.status)),review=versions.find(x=>x.status==='review'),approved=versions.find(x=>x.status==='approved');
+  polling=Boolean(pending);
   if(approved){const b=e('section',undefined,'scan-approved');b.append(e('strong','Godkjent ukeplan · versjon '+approved.version),e('p','Denne planen vises for familiens barn på samme skole og trinn, inntil dere velger skolens digitale plan igjen.'));
    b.append(button('Se originalen',()=>{const originals=e('div',undefined,'scan-originals');b.append(originals);approved.files.forEach((_,i)=>void original(approved,i,originals));}),button('Sammenlign med skolens plan',()=>void compareOfficial(approved,b)),button('Bruk skolens digitale plan',()=>void remove(approved)));host.append(b);}
-  if(pending){host.append(e('section','AI leser ukeplanen. Du kan lukke vinduet og åpne det igjen senere.','scan-pending'));timer=setTimeout(refresh,4000);return;}
+  if(pending){const box=e('section',undefined,'scan-pending');box.setAttribute('aria-live','polite');box.append(e('strong',pending.status==='uploading'?'Lagrer ukeplanen …':'Bildet eller PDF-en er mottatt – AI tolker ukeplanen …'),e('p','Resultatet vises automatisk her. Du kan også lukke vinduet og komme tilbake senere.'),button('Sjekk status nå',()=>void refresh()));host.append(box);timer=setTimeout(refresh,4000);return;}
   if(review?.draft?.plan){
-   const box=e('section',undefined,'scan-review');box.append(e('h3','Kontroller ukeplanen'),e('p','Kontroller alle opplysninger, spesielt dager, grupper og frister. Bildetolkingen kan inneholde feil.'));
+   const box=e('section',undefined,'scan-review');box.append(e('h3','Ukeplanen er ferdig tolket – klar til godkjenning'),e('p','Kontroller alle opplysninger, spesielt dager, grupper og frister. Bildetolkingen kan inneholde feil.'));
    for(const w of review.draft.warnings||[])box.append(e('p',w,'scan-warning'));
    const originals=e('div',undefined,'scan-originals');
    review.files.forEach((_,i)=>originals.append(button('Vis original '+(i+1),()=>void original(review,i,originals))));
@@ -184,9 +187,11 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
   const camera=e('input');camera.type='file';camera.accept='image/*';camera.setAttribute('capture','environment');camera.hidden=true;
   const picker=e('input');picker.type='file';picker.accept='image/*,application/pdf';picker.multiple=true;picker.hidden=true;
   const list=e('div',undefined,'scan-file-list');
-  const upload=button('Tolk ukeplan med AI',()=>void send(),'scan-primary');
-  const repaint=()=>{list.replaceChildren();files.forEach((f,i)=>{const row=e('div',undefined,'scan-file');row.append(e('span',(f.type==='application/pdf'?'PDF':'Bilde '+(i+1))+' · '+Math.round(f.size/1024)+' kB'),button('Fjern',()=>{files.splice(i,1);repaint();},'scan-text'));list.append(row);});upload.disabled=busy||!files.length||files.reduce((n,f)=>n+f.size,0)>MAX;};
+  const upload=button('Tolk ukeplan med AI',()=>void send(),'scan-primary scan-submit');
+  let thumbnails=[];
+  const repaint=()=>{for(const u of thumbnails){URL.revokeObjectURL(u);urls=urls.filter(x=>x!==u);}thumbnails=[];list.replaceChildren();files.forEach((f,i)=>{const row=e('div',undefined,'scan-file');if(f.type==='image/jpeg'){const u=URL.createObjectURL(f);urls.push(u);thumbnails.push(u);const img=e('img',undefined,'scan-file-thumb');img.src=u;img.alt='Valgt bilde '+(i+1);row.append(img);}row.append(e('span',(f.type==='application/pdf'?'PDF':'Bilde '+(i+1))+' · '+Math.round(f.size/1024)+' kB'),button('Fjern',()=>{if(!busy){files.splice(i,1);repaint();}},'scan-text'));list.append(row);});upload.disabled=busy||versions.length>=4||!files.length||files.reduce((n,f)=>n+f.size,0)>MAX;};
   const add=async input=>{
+   if(busy||!input.files.length)return;
    const n=sequence;busy=true;repaint();status('Klargjør dokument …');
    try{
     if(input.files.length>MAX_FILES)throw Error('Velg maksimalt fire bilder.');
@@ -195,12 +200,13 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
     const next=[...files,...prepared];
     if(next.length>MAX_FILES||next.some(f=>f.type==='application/pdf')&&next.length>1)throw Error('Velg én PDF eller maksimalt fire bilder.');
     if(next.reduce((n,f)=>n+f.size,0)>MAX)throw Error('Dokumentene kan være maks 3 MB til sammen.');
-    files=next;status('');
+    files=next;status('Dokumentet er klart. Trykk på «Tolk ukeplan med AI» for å fortsette.');
    }catch(error){if(current()&&n===sequence)status(error.message,true);}
-   finally{if(n===sequence){busy=false;input.value='';repaint();}}
+   finally{if(n===sequence){busy=false;input.value='';repaint();if(files.length)upload.scrollIntoView({block:'nearest',behavior:'auto'});}}
   };
   camera.addEventListener('change',()=>void add(camera));picker.addEventListener('change',()=>void add(picker));
-  box.append(camera,picker,button('📷 Ta bilde',()=>camera.click(),'scan-primary'),button('Last opp bilde eller PDF',()=>picker.click()),list,upload);
+  const actions=e('div',undefined,'scan-upload-actions');actions.append(button('📷 Ta bilde',()=>{if(!busy)camera.click();},'scan-secondary'),button('Velg bilde eller PDF',()=>{if(!busy)picker.click();}));
+  box.append(camera,picker,actions,list,upload);
   host.append(box);repaint();
   if(versions.length>=4){upload.disabled=true;host.append(e('p','Maks fire versjoner denne skoleuken. Kontakt support hvis du trenger flere.','scan-warning'));}
  }
@@ -208,8 +214,8 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
   if(!current()||busy||!files.length)return;
   const s=selected,n=sequence,form=new FormData();for(const f of files)form.append('file',f,f.name);
   busy=true;status('Laster opp og starter AI-tolking …');dialog.querySelectorAll('button').forEach(b=>{if(!b.hasAttribute('data-scan-close'))b.disabled=true;});
-  try{await request(s.cloud,s.profile,s.cal,'upload',{body:form,signal:controller.signal});if(current()&&n===sequence){files=[];status('');await refresh();}}
-  catch(error){if(current()&&n===sequence){await refresh();status(error.message,true);}}
+  try{const result=await request(s.cloud,s.profile,s.cal,'upload',{body:form,signal:controller.signal});if(current()&&n===sequence){files=[];busy=false;polling=true;status('Dokumentet er mottatt. Henter status …');if(result.version&&['uploading','processing','analyzing'].includes(result.version.status))paint([result.version]);await refresh();}}
+  catch(error){if(current()&&n===sequence){busy=false;await refresh();status(error.message,true);}}
   finally{if(n===sequence)busy=false;}
  }
  async function approve(row,plan,confirmed){
@@ -222,7 +228,7 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
  async function remove(row){
   if(!current()||busy||!window.confirm(row.status==='approved'?'Bytte tilbake til skolens digitale plan? Opptjente belønninger beholdes.':'Forkaste dette dokumentet?'))return;
   const s=selected,n=sequence;busy=true;
-  try{await request(s.cloud,s.profile,s.cal,'revoke',{body:{id:row.id},signal:controller.signal});if(current()&&n===sequence){status('');onChanged(s.profile,s.cal);await refresh();}}
+  try{await request(s.cloud,s.profile,s.cal,'revoke',{body:{id:row.id},signal:controller.signal});if(current()&&n===sequence){busy=false;status('');onChanged(s.profile,s.cal);await refresh();}}
   catch(error){if(current()&&n===sequence)status(error.message,true);}
   finally{if(n===sequence)busy=false;}
  }
