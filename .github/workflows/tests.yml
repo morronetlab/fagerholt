@@ -91,9 +91,16 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Verify preinstalled Playwright version and browser binaries
         run: node scripts/check-ci-playwright.mjs
+      # GitHub mounts /github/home with a different owner. Firefox in the
+      # official Playwright container runs as root and requires an owned HOME.
+      # Scope this to browser execution, not checkout or npm cache setup.
       - name: Fast companion motion preflight (48 levels at phone and desktop widths)
+        env:
+          HOME: /root
         run: npm run test:companion-motion
       - name: Child QR, progress and responsive regression
+        env:
+          HOME: /root
         run: node --test tests/browser/child-app.test.mjs tests/browser/responsive-shell.test.mjs tests/browser/family-mobile-controls.test.mjs tests/browser/tomorrow-layout.test.mjs
 
   companion-postgres:
