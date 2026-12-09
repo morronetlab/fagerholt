@@ -190,7 +190,7 @@ dialog.companion-dialog[open]{display:flex;flex-direction:column}
 dialog.companion-dialog::backdrop{background:#173a2db3}
 .companion-dialog-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto;padding:8px 14px;border-bottom:1px solid #d5e3cb;background:#f8faf3}
 .companion-dialog-bar h2{font-size:17px;margin:0}
-#child-app #companion-dialog-close{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;flex:0 0 44px;border:1px solid #c5d9bb;border-radius:50%;background:white;color:#254b39;font-size:20px;cursor:pointer}
+#child-app #companion-dialog-close{box-sizing:border-box;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;flex:0 0 48px;border:1px solid #c5d9bb;border-radius:50%;background:white;color:#254b39;font-size:20px;cursor:pointer}
 #companion-dialog #child-adventure{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px;margin:0}
 .companion-onboarding{padding:8px 6px}
 .companion-onboarding h2{font-size:24px;margin:6px 0}
