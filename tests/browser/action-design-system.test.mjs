@@ -17,7 +17,8 @@ const openPage=async(t,path='/',width=1180)=>{
  t.after(()=>context.close());
  const page=await context.newPage();
  await page.goto(server.baseURL+path,{waitUntil:'domcontentloaded'});
- await page.locator('link[href="/action-system.css"]').waitFor({state:'attached'});
+ await page.locator('link[rel="stylesheet"]:is([href="/action-system.css"],[href^="/action-system.css?"])').waitFor({state:'attached'});
+ await page.waitForFunction(()=>Array.from(document.styleSheets).some(sheet=>sheet.href&&new URL(sheet.href).pathname==='/action-system.css'));
  return page;
 };
 const palette=async(page,selector)=>page.locator(selector).first().evaluate(el=>{
