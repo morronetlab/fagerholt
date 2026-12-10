@@ -174,13 +174,17 @@ details[open] > summary.sk-action--disclosure {
 }
 /* Utility disclosures in their respective compact/mobile contexts. */
 @media(max-width:700px) {
- #family-view .family-mobile-more.sk-action--disclosure,
  #family-view .family-agenda-expand.sk-action--disclosure {
   display:inline-flex;
   align-items:center;
   justify-content:space-between;
   gap:10px;
  }
+ #family-view button.family-mobile-more.sk-action--disclosure[data-sk-chevron="off"] {
+  display:inline-flex;align-items:center;justify-content:center;gap:0;
+  box-sizing:border-box;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;text-align:center;line-height:1;
+ }
+ #family-view button.family-mobile-more[data-sk-chevron="off"] svg {display:block;flex:none;width:20px;height:20px;margin:0;pointer-events:none;}
 }
 :is(button,a,summary).sk-action.sk-action--link,
 :is(#family-view,#app-view,#welcome-view,#account-panel,#child-app) .sk-action.sk-action--link {
