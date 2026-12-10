@@ -102,3 +102,22 @@ test('Disclosure arrows are CSS-only; old glyphs and markers cannot stack',()=>{
  assert.match(css,/#family-tomorrow-brief-more\.sk-action--disclosure/);
  assert.match(css,/#family-reminders-more|\.family-reminders-more\.sk-action--disclosure/);
 });
+
+test('QA 3.1 stylesheet cascade has no duplicate paths and Nordic card geometry has a single explicit owner',()=>{
+ const html=source('public/index.html');
+ const styles=[...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map(m=>new URL(m[1],'https://fixture.invalid').pathname);
+ assert.equal(styles.length,new Set(styles).size,'No duplicate stylesheets even with different cache versions');
+ for(const path of ['/family-mobile.css','/family-mobile-polish.css','/action-system.css'])assert.ok(styles.indexOf(path)>=0&&styles.indexOf(path)<styles.indexOf('/landing-first-time.css'),path);
+ for(const file of ['public/family-mobile.css','public/family-mobile-polish.css','public/action-system.css']){
+  const css=source(file);
+  for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+   const selector=m[1],rules=m[2];
+   if(!/(?:height|width|padding|grid-column|grid-row|display|justify-content|align-items)\s*:/.test(rules))continue;
+   for(const part of selector.split(',').filter(s=>s.includes('.family-mobile-more'))){
+    assert.ok(part.includes(':not(.nordic-child-more)')||part.includes(':not([data-sk-chevron="off"])'),file+' overlaps Nordic geometry: '+part.trim());
+   }
+  }
+ }
+ const owner=source('public/landing-first-time.css');
+ assert.match(owner,/\.nordic-child-card \.nordic-child-more\{[^}]*width:44px[^}]*height:44px/);
+});

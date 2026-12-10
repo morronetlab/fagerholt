@@ -1,6 +1,6 @@
 [build]
   publish = "public"
-  command = "npm test && node scripts/prepare-pdf-viewer.mjs && node scripts/write-build-info.mjs && node scripts/prepare-character-voice-preview.mjs && node scripts/prepare-support-view.mjs"
+  command = "node scripts/qa-release-schema.mjs && npm test && node scripts/prepare-pdf-viewer.mjs && node scripts/write-build-info.mjs && node scripts/prepare-character-voice-preview.mjs && node scripts/prepare-support-view.mjs"
 
 [functions]
   directory = "netlify/functions"

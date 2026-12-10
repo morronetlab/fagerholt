@@ -262,7 +262,7 @@
 @media(max-width:700px){
   #family-view .family-mobile-nav button,
   #family-view .family-mobile-days button,
-  #family-view .family-mobile-more,
+  #family-view .family-mobile-more:not(.nordic-child-more),
   #family-view .family-child-actions [data-family-open],
   #family-view .family-child.mobile-more-open .family-child-actions [data-family-pair],
   #family-view .family-child.mobile-more-open .family-child-actions [data-family-edit],

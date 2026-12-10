@@ -64,6 +64,16 @@ jobs:
       - name: Fast companion motion preflight (48 levels at phone and desktop widths)
         run: npm run test:companion-motion
       - run: npm run test:browser
+        env:
+          QA_VISUAL_DIR: qa-visual
+      - name: Upload synthetic visual review images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-visual-chromium
+          path: qa-visual/
+          if-no-files-found: warn
+          retention-days: 7
 
   child-cross-browser:
     # Existing full browser suite remains on Chromium in the browser job.

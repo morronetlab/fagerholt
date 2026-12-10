@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - 'scripts/verify-production.mjs'
+      - 'scripts/qa-production-assets.mjs'
+      - 'tests/qa-production-assets.test.mjs'
       - '.github/workflows/production-smoke.yml'
       - 'lib/norwegian-word-lists.mjs'
       - 'lib/ai-plan.mjs'
@@ -32,7 +34,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           npm run check:syntax
-          node --test tests/ai-quality-homework-shared-deadline.test.mjs
+          node --test tests/ai-quality-homework-shared-deadline.test.mjs tests/qa-production-assets.test.mjs
           echo "::notice::PR smoke validated candidate code; live production verification runs on main."
       - name: Wait for Netlify to publish the expected production commit
         if: github.event_name != 'pull_request'
