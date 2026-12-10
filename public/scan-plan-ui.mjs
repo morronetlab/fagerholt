@@ -3,6 +3,15 @@ const MAX=3*1024*1024,MAX_FILES=4;
 const base='/api/scan-plan';
 const isLiveHost=()=>location.origin==='https://www.skoleuka.no'&&!location.pathname.startsWith('/support-view/');
 let capability=null,checkedAt=0;
+/** Scanning is a fallback only after a resolved school-week lookup. An active
+ * family upload remains manageable; a missing/stale/error response is not evidence
+ * that an official document is absent. */
+export function shouldShowScan({enabled,plan,calendar,loading=false,error=false}={}){
+ if(!enabled||loading||error||!plan||!calendar||plan.year!==calendar.year||plan.week!==calendar.week)return false;
+ if(plan.pdf)return false;
+ if(plan.sourceType==='family-upload')return plan.guardianApproved===true;
+ return ['unpublished','unavailable'].includes(plan.status)&&plan.aiStatus!=='processing';
+}
 export async function scanCapability(){
  if(!isLiveHost())return false;
  if(capability!==null&&Date.now()-checkedAt<60000)return capability;

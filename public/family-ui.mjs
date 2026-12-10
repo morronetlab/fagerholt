@@ -1,4 +1,4 @@
-import {initScanPlanUI,scanCapability,readFamilyScan} from './scan-plan-ui.mjs';
+import {initScanPlanUI,scanCapability,readFamilyScan,shouldShowScan} from './scan-plan-ui.mjs';
 import {qualityWarning} from './shared/quality-warning.mjs';
 /** Device-local family UI; one source-grounded weekly plan per class. */
 import {siteConfig} from './site-config.mjs';
@@ -839,7 +839,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    '<div class="family-child-heading">'+
    '<span class="family-avatar" aria-hidden="true">'+escape(p.name.slice(0,1).toUpperCase())+'</span>'+
    '<div class="nordic-child-identity"><h3>'+escape(p.name)+'</h3><p>'+escape(school?.name||'Skole')+' · '+escape(p.grade)+'. klasse'+(p.group?' · '+escape(p.group):'')+'</p></div>'+
-   '<button type="button" class="family-mobile-more nordic-child-more sk-action sk-action--disclosure" data-sk-chevron="off" data-family-more="'+escape(p.id)+'" aria-label="Flere valg for '+escape(p.name)+'" aria-expanded="'+String(mobileMoreOpen.has(p.id))+'">⋯</button></div>'+
+   '<button type="button" class="family-mobile-more nordic-child-more sk-action sk-action--disclosure" data-sk-chevron="off" data-family-more="'+escape(p.id)+'" aria-label="Flere valg for '+escape(p.name)+'" aria-expanded="'+String(mobileMoreOpen.has(p.id))+'"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg></button></div>'+
    '<div class="nordic-child-admin">'+
    '<button type="button" class="family-soft sk-action sk-action--modal" data-family-edit="'+escape(p.id)+'">Endre barneprofil</button>'+
    (aiLabel&&!warning?'<p class="family-ai-label">'+escape(aiLabel)+'</p>':'')+source+
@@ -848,7 +848,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    (warning?'<p class="family-ai-label nordic-plan-warning" role="status">'+escape(aiLabel)+'</p>':'')+
    details+
    (plan?.sourceType==='family-upload'?'<p class="scan-source-label">📷 '+(plan.publicationMode==='automatic'?'Ukeplan tolket av AI':'Ukeplan godkjent av foresatt')+'</p>':'')+
-   (cloud&&scanAvailable?'<button type="button" class="family-soft scan-plan-action sk-action sk-action--modal" data-family-scan="'+escape(p.id)+'">'+(plan?.sourceType==='family-upload'?'Administrer opplastet ukeplan':'📷 Skann ukeplan')+'</button>':'')+
+   (shouldShowScan({enabled:cloud&&scanAvailable,plan,calendar:now,loading:loading.has(p.id),error:errors.get(p.id)})?'<button type="button" class="family-soft scan-plan-action sk-action sk-action--modal" data-family-scan="'+escape(p.id)+'">'+(plan?.sourceType==='family-upload'?'Administrer opplastet ukeplan':'📷 Skann ukeplan')+'</button>':'')+
    (nextHomework?'<p class="family-mobile-next-task">'+escape(nextHomeworkText)+'</p>':'')+
    (plan?.aiStatus==='failed'?'<button type="button" class="family-soft nordic-retry sk-action sk-action--utility" data-family-retry="'+escape(pairOf(p))+'">Prøv AI-tolkning igjen</button>':'')+
    '<div class="family-child-actions">'+

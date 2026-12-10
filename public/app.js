@@ -1,5 +1,6 @@
 import {siteConfig} from './site-config.mjs';
 import {initFamilyUI} from './family-ui.mjs';
+import {shouldShowScan} from './scan-plan-ui.mjs';
 import {initSchoolWeather} from './shared/school-weather-ui.mjs';
 import {childSetupInfo} from './shared/child-setup-state.mjs';
 import {initAccountUI} from './account-ui.mjs';
@@ -153,8 +154,7 @@ function renderChildAppSetup(){
 function renderGuardianToolbar(profile){
  const active=Boolean(profile);
  $('guardian-plan-toolbar').hidden=!active;
- $('guardian-scan-plan').hidden=!active||!familyUI?.scanAvailable();
- $('guardian-scan-plan').textContent=state.plan?.sourceType==='family-upload'?'📷 Opplastet ukeplan':'📷 Skann ukeplan';
+ renderGuardianScanAction(profile);
  $('guardian-plan-summary').hidden=!active;
  if(!active)return;
  const children=familyUI.profilesForNavigation();
@@ -164,8 +164,14 @@ function renderGuardianToolbar(profile){
   safe(child.name)+'</button>').join('');
  $('guardian-plan-week').textContent='Uke '+calendar.week;
 }
+function renderGuardianScanAction(profile){
+ const button=$('guardian-scan-plan');
+ button.hidden=!profile||!shouldShowScan({enabled:familyUI?.scanAvailable(),plan:state.plan,calendar,loading:state.loading,error:state.planError});
+ button.textContent=state.plan?.sourceType==='family-upload'?'📷 Opplastet ukeplan':'📷 Skann ukeplan';
+}
 function renderGuardianSummary(){
  const profile=state.profileId?familyUI?.profileById(state.profileId):null;
+ renderGuardianScanAction(profile);
  if(!profile||familyUI?.isActive())return;
  $('guardian-plan-day-title').textContent=DAYS[state.day]+' '+titleDay(state.day);
  $('guardian-plan-day-subtitle').textContent=(state.school?.name||'Skole')+
@@ -1043,7 +1049,7 @@ function boot(){
   document.addEventListener('change',e=>{
     const el=e.target.closest('input[data-check]');if(el)setChecked(el.dataset.check,el.dataset.index,el.dataset.progressDay,el.checked);
   });
-  $('guardian-scan-plan').addEventListener('click',()=>{if(state.profileId)familyUI.openScan(state.profileId,calendar);});
+  $('guardian-scan-plan').addEventListener('click',()=>{if(state.profileId&&!$('guardian-scan-plan').hidden)familyUI.openScan(state.profileId,calendar);});
   $('plan-back-family').addEventListener('click',()=>navigateTo('family'));
   $('guardian-plan-profiles').addEventListener('click',event=>{
     const button=event.target.closest('button[data-guardian-profile]');

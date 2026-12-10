@@ -153,3 +153,15 @@ test('Public visitor keeps school wizard and no guardian toolbar',async t=>{
   'Guest picker stays above the landing');
  assert.equal(await page.locator('#guest-plan-dialog').evaluate(el=>el.matches(':modal')),true);
 });
+
+test('Actual mobile child card has centered ellipsis and retains its accessible menu',async t=>{
+ const {page}=await open(t,390);
+ const button=page.locator('#family-cards .family-child').first().locator('[data-family-more]');
+ for(const width of [320,375,390,430]){
+  await page.setViewportSize({width,height:840});
+  const dims=await button.evaluate(b=>{const a=b.getBoundingClientRect(),i=b.querySelector('svg').getBoundingClientRect();return {width:a.width,height:a.height,dx:i.x+i.width/2-a.x-a.width/2,dy:i.y+i.height/2-a.y-a.height/2,dots:b.querySelectorAll('circle').length,after:getComputedStyle(b,'::after').content};});
+  assert.ok(dims.width>=44&&dims.height>=44,JSON.stringify(dims));assert.ok(Math.abs(dims.dx)<1&&Math.abs(dims.dy)<1,JSON.stringify(dims));assert.equal(dims.dots,3);assert.equal(dims.after,'none');
+ }
+ await button.click();assert.equal(await button.getAttribute('aria-expanded'),'true');
+ await button.click();assert.equal(await button.getAttribute('aria-expanded'),'false');
+});

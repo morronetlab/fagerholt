@@ -107,3 +107,16 @@ test('signed worker publishes eligible scans without browser and preserves uncer
   if(state==='review')assert.equal(stored.autoPendingUntil,undefined);
  }
 });
+
+import {shouldShowScan} from '../public/scan-plan-ui.mjs';
+test('scan is offered only for a confirmed missing school PDF or an active family upload',()=>{
+ const calendar={year:2026,week:50},base={enabled:true,calendar},missing={...calendar,status:'unpublished',pdf:null};
+ assert.equal(shouldShowScan({...base,plan:missing}),true);
+ assert.equal(shouldShowScan({...base,plan:{...missing,status:'unavailable'}}),true);
+ for(const aiStatus of ['ready','processing','failed','disabled'])assert.equal(shouldShowScan({...base,plan:{...missing,status:'partial',pdf:'https://school.example/plan.pdf',aiStatus}}),false);
+ assert.equal(shouldShowScan({...base,plan:{...missing,status:'error',pdf:'https://school.example/plan.pdf'}}),false);
+ assert.equal(shouldShowScan({...base,plan:{...missing,status:'error'}}),false);
+ for(const extra of [{loading:true},{error:'Timeout'},{enabled:false},{plan:null},{plan:{...missing,week:49}},{plan:{...missing,year:2025}},{plan:{...missing,aiStatus:'processing'}}])assert.equal(shouldShowScan({...base,plan:missing,...extra}),false);
+ assert.equal(shouldShowScan({...base,plan:{...missing,sourceType:'family-upload',status:'ok',guardianApproved:true}}),true);
+ assert.equal(shouldShowScan({...base,plan:{...missing,sourceType:'family-upload',status:'ok',guardianApproved:false}}),false);
+});
