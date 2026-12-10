@@ -17,6 +17,7 @@ Status 2026-12-10. Production was serving merge ed043e70e375bec2ec7ddb2985c85b9a
 
 ## QA4 — progression
 - Production SQL audit initially found 0 of 3 progression triggers and 0 XP/ledger mismatches (4 profiles). PR #290's previously tested migration had not been applied. Applied existing exact companion_progress_preservation_v1.sql, then verified 3 of 3 triggers, 0 mismatches, 6 RLS-protected audited tables and service-only sync RPC. No existing profiles or ledger rows rewritten.
+- Two further existing tested migrations were absent: child_room_layout_v2 and family_homework_schedule_v1. Applied after checking the composite child/family key, membership helper and service grants. These are additive empty tables; no room objects or progress rewritten. Verify RLS, service-only layout RPC, anonymous schedule denial and four guardian schedule policies. Real room layout saving and shared scheduling still require acceptance.
 - `scripts/qa-progress-audit.sql` repeatable read-only aggregate audit. Acceptance requires zero ledger mismatches, 3 triggers, six protected tables, anon/auth EXECUTE false and service EXECUTE true. Existing disposable PostgreSQL tests cover replay, week rollover and attempted decrease; browser tests cover synchronization. Actual test-family cross-device XP behavior and guardian-side delayed reconciliation remain outstanding; keep #179 open.
 
 ## QA5 — operational quality
