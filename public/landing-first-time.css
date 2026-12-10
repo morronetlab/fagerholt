@@ -552,3 +552,11 @@ body.family-dashboard-active #family-view #family-children .family-toolbar>div:f
 body.family-dashboard-active #family-view #family-children .family-toolbar h2{white-space:normal}
 body.family-dashboard-active #family-view #family-children .family-toolbar-actions>*{flex:0 0 auto}
 @media(max-width:350px){body.family-dashboard-active #family-view #family-children .family-toolbar{gap:5px}body.family-dashboard-active #family-view #family-children .family-toolbar-actions{gap:5px}body.family-dashboard-active #family-view #family-children .family-toolbar h2{font-size:17px}}
+
+/* Calendar 3.1: keep legacy single-class navigation available on overview,
+ * but not under the calendar. The footer wraps rather than joining labels. */
+#family-view[data-family-mobile-view="calendar"] .family-bottom{display:none!important}
+body.family-dashboard-active footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;line-height:1.5}
+body.family-dashboard-active footer .footer-meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+body.family-dashboard-active footer #git-version{font-size:10px;opacity:.75;font-weight:400;text-decoration:none}
+body.family-dashboard-active footer #git-version[hidden]{display:none}
