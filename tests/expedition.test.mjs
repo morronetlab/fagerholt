@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {expeditionModel,expeditionWorld,expeditionWorlds} from '../public/barn/expedition-core.mjs';
+import {expeditionModel,expeditionWorld,expeditionWorlds,expeditionTransition,verifiedHoliday,expeditionFinale} from '../public/barn/expedition-core.mjs';
 import {expeditionScene} from '../public/barn/expedition-art.mjs';
 const calendar={year:2026,week:50};
 const days=['Mandag','Tirsdag','Onsdag','Torsdag','Fredag'];
@@ -48,4 +48,42 @@ test('Eight local worlds rotate consistently across ISO years and contain distin
  assert.equal(new Set(scenes).size,8);
  for(const s of scenes){assert.match(s,/<svg/);assert.doesNotMatch(s,/https?:|<script|<image/);}
  assert.notEqual(expeditionScene(expeditionWorld(calendar),0),expeditionScene(expeditionWorld(calendar),100));
+});
+
+test('Confirmed transitions never celebrate pending, rejected, initial, changed-task or changed-scope snapshots',()=>{
+ const e=(n,done)=>expeditionModel(fixture(n,done),calendar);
+ const initial=expeditionTransition(null,e(4,0),'a');
+ const pending=expeditionTransition(initial.snapshot,e(4,1),'a',true);
+ assert.equal(pending.display.done,0);assert.equal(pending.gained,false);assert.deepEqual(pending.revealed,[]);
+ const rejected=expeditionTransition(pending.snapshot,e(4,0),'a');
+ assert.equal(rejected.gained,false);
+ const saved=expeditionTransition(rejected.snapshot,e(4,1),'a');
+ assert.equal(saved.gained,true);assert.deepEqual(saved.revealed,[1]);assert.equal(saved.fromPercent,0);
+ assert.equal(expeditionTransition(saved.snapshot,e(4,1),'a').gained,false);
+ assert.equal(expeditionTransition(saved.snapshot,e(4,2),'b').gained,false);
+ assert.equal(expeditionTransition(saved.snapshot,e(5,2),'a').gained,false);
+ assert.equal(expeditionTransition(saved.snapshot,e(4,0),'a').gained,false);
+ assert.equal(expeditionModel(fixture(300,299),calendar).percent,99);
+});
+test('Confirmed full school closure can display a holiday even without a plan; stale and partial calendar cannot',()=>{
+ const child={school:'fagerholt'};
+ const municipal={schoolId:'fagerholt',year:2026,week:50,sourceStatus:'live',events:Array.from({length:5},(_,i)=>({date:'2026-12-'+String(7+i).padStart(2,'0'),schoolFree:true}))};
+ assert.equal(verifiedHoliday(child,calendar,municipal),true);
+ for(const bad of [{...municipal,week:49},{...municipal,schoolId:'other'},{...municipal,sourceStatus:'unknown'},{...municipal,events:municipal.events.slice(0,4)}])assert.equal(verifiedHoliday(child,calendar,bad),false);
+ assert.equal(expeditionModel(null,calendar,{holiday:true}).state,'holiday');
+ assert.equal(expeditionModel(fixture(0),calendar,{incomplete:true}).state,'waiting');
+ assert.equal(expeditionModel(fixture(1),calendar,{holiday:true}).state,'active','Real tasks remain available');
+});
+test('World discoveries are revealed at confirmed thresholds without reward state',()=>{
+ for(const w of expeditionWorlds)for(const [percent,count] of [[0,0],[24,0],[25,1],[50,2],[75,3],[100,3]])assert.equal((expeditionScene(w,percent).match(/data-discovery=/g)||[]).length,count);
+});
+test('Finale preserves server availability, replay, previous week and zero-task rules',()=>{
+ const model=fixture(3,3),enabled={enabled:true},bonus={finale:{...calendar,finale:false}};
+ assert.equal(expeditionFinale(model,calendar,null,enabled).available,false);
+ assert.equal(expeditionFinale(model,calendar,bonus,enabled).available,true);
+ for(const opts of [{enabled:false},{enabled:true,busy:true},{enabled:true,companionBusy:true}])assert.equal(expeditionFinale(model,calendar,bonus,opts).available,false);
+ assert.equal(expeditionFinale(model,calendar,{finale:{...bonus.finale,finale:true}},enabled).available,false);
+ assert.equal(expeditionFinale(fixture(0),calendar,null,enabled).visible,false);
+ assert.equal(expeditionFinale(fixture(0),calendar,{finale:{year:2026,week:49,ready:true}},enabled).available,true);
+ assert.equal(expeditionFinale(fixture(0),calendar,{finale:{year:2025,week:50,ready:false}},enabled).available,false);
 });
