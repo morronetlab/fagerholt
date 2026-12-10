@@ -460,3 +460,20 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 #child-adventure .expedition-task-group .adventure-mission-toggle{min-height:48px}
 #child-adventure .expedition-task-group .adventure-mission-copy{min-width:0;overflow-wrap:anywhere}
 @media(max-width:420px){#child-adventure .expedition-milestones{grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:4px}#child-adventure .expedition-milestones strong{font-size:10px}}
+
+/* E5–E7: visible journey progress; finite, opt-in motion only. */
+#child-adventure .expedition-landscape-wrap{position:relative;isolation:isolate;overflow:hidden}
+#child-adventure .expedition-scene{height:clamp(132px,30vw,210px)}
+#child-adventure .expedition-traveller{position:absolute;bottom:4%;left:clamp(42px,var(--journey-position),calc(100% - 42px));transform:translateX(-50%);width:clamp(72px,22%,114px);pointer-events:none;filter:drop-shadow(0 3px 2px #183f3a45)}
+#child-adventure .expedition-traveller .adventure-mascot{display:block;width:100%;height:auto;max-width:none;position:static;margin:0}
+#child-adventure .expedition-free-panel{display:grid;gap:8px;background:#fffdf5;border:1px solid #dce4cf;border-radius:14px;padding:12px;margin:10px 0;color:#315e42}
+#child-adventure .expedition-free-panel h3{font-size:16px;margin:0}
+#child-adventure .expedition-free-panel p{font-size:13px;line-height:1.45;margin:4px 0}
+#child-adventure .expedition-free-panel button{min-height:44px;justify-self:start}
+#child-adventure[data-expedition-motion=true] .expedition-hero[data-expedition-celebrate=true] .expedition-traveller{animation:expedition-hop .65s ease-out both}
+#child-adventure[data-expedition-motion=true] .expedition-hero[data-expedition-celebrate=true] .expedition-discovery{animation:expedition-appear .6s ease-out both}
+#child-adventure[data-expedition-motion=true] [data-new-discovery=true] .expedition-stop-icon{animation:expedition-unlock .65s ease-out both}
+@keyframes expedition-hop{0%,100%{transform:translateX(-50%)}40%{transform:translate(-50%,-12px)}}
+@keyframes expedition-appear{from{opacity:.35}to{opacity:1}}
+@keyframes expedition-unlock{0%,100%{transform:scale(1)}40%{transform:scale(1.14)}}
+@media(prefers-reduced-motion:reduce){#child-adventure .expedition-traveller,#child-adventure .expedition-discovery,#child-adventure .expedition-stop-icon{animation:none!important}}
