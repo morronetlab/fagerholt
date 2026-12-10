@@ -1,4 +1,4 @@
-import {initScanPlanUI,scanCapability,readFamilyScan,shouldShowScan} from './scan-plan-ui.mjs';
+import {initScanPlanUI,scanCapability,readFamilyScan,shouldShowScan} from './scan-plan-ui.mjs?v=20261210-2';
 import {qualityWarning} from './shared/quality-warning.mjs';
 /** Device-local family UI; one source-grounded weekly plan per class. */
 import {siteConfig} from './site-config.mjs';
