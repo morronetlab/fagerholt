@@ -29,7 +29,7 @@ const plan={status:'ok',parser:'ai',aiStatus:'ready',year:2026,week:44,
   {category:'norske øveord',text:'skole, sol'}],notices:[]};
 async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false,readReject=false,
  planResponse=plan,planHttpStatus=200,standalone=false,transferCookie=false,
- childHttpStatus=200,sharedCompanion=null,saveGate=null,packReject=false,sharedRoom=null,mockLocalVoice=false}={}){
+ childHttpStatus=200,sharedCompanion=null,saveGate=null,packReject=false,sharedRoom=null,mockLocalVoice=false,municipalResponse=null}={}){
  const context=await browser.newContext({viewport:{width:390,height:790},locale:'nb-NO',timezoneId:'Europe/Oslo',serviceWorkers:'block'});
  t.after(()=>context.close());
  const page=await context.newPage(),errors=[];
@@ -126,6 +126,7 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
   return route.fulfill({status:planHttpStatus,contentType:'application/json',
    body:JSON.stringify(planHttpStatus===200?planResponse:{error:'Skolens kilde kunne ikke hentes'})});
  });
+ if(municipalResponse)await page.route('**/api/school-calendar?**',route=>route.fulfill({json:municipalResponse}));
  await page.goto(server.baseURL+'/barn/index.html'+query,{waitUntil:'domcontentloaded'});
  return {page,calls,errors,progress,packing};
 }
@@ -1367,4 +1368,40 @@ test('Expedition: undated-only, one-task and empty weeks use their actual task c
   }else assert.equal(await host.locator('[data-adventure-action="finale"]').count(),0);
   assert.deepEqual(errors,[]);
  }
+});
+
+test('Expedition reveals the next milestone only after the original checklist write is confirmed',async t=>{
+ let release;const gate=new Promise(resolve=>{release=resolve;});t.after(()=>release());
+ const {page,calls,errors}=await open(t,'?pair='+pair,{saveGate:gate});
+ await page.locator('#companion-launcher').click();
+ const host=page.locator('#child-adventure');await host.locator('[data-adventure-onboard="birk"]').click();
+ const scene=host.locator('.expedition-scene'),mission=host.locator('[data-adventure-mission^="homework:"]').first();
+ await mission.click();
+ await host.getByText('Lagrer oppdrag …',{exact:true}).waitFor();
+ assert.equal(await scene.getAttribute('data-scene-progress'),'0');
+ assert.equal(await host.locator('[data-reached="true"]').count(),1);
+ assert.equal(await host.locator('.expedition-hero').getAttribute('data-expedition-celebrate'),'false');
+ release();
+ await page.waitForFunction(()=>Number(document.querySelector('.expedition-scene')?.dataset.sceneProgress)>0);
+ assert.equal(await host.locator('[data-reached="true"]').count(),2);
+ assert.equal(await host.locator('[data-discovery]').count(),1);
+ assert.equal(calls.filter(c=>c.body?.action==='set-progress').length,1);
+ assert.equal(calls.filter(c=>c.body?.action==='companion-bonus').length,0);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ assert.equal(await host.locator('.expedition-traveller').evaluate(el=>getComputedStyle(el).animationName),'none');
+ assert.deepEqual(errors,[]);
+});
+test('Official full school holiday without a published plan offers optional exploration, not fictional XP',async t=>{
+ const municipalResponse={schoolId:'fagerholt',year:plan.year,week:plan.week,sourceStatus:'live',
+  events:Array.from({length:5},(_,i)=>({date:'2026-10-'+String(26+i),schoolFree:true,label:'Skolefri'}))};
+ const {page,calls,errors}=await open(t,'?pair='+pair,{planResponse:{...plan,status:'unpublished',aiStatus:null,homework:[],days:{}},municipalResponse});
+ await page.locator('#companion-launcher').click();
+ const host=page.locator('#child-adventure');await host.locator('[data-adventure-onboard="birk"]').click();
+ await host.locator('[data-expedition-state="holiday"]').waitFor();
+ assert.equal(await host.locator('[data-expedition-stop]').count(),0);
+ assert.equal(await host.locator('[data-adventure-action="finale"]').count(),0);
+ await host.getByRole('button',{name:'Utforsk hjemmet ditt'}).click();
+ assert.equal(await host.locator('.adventure-room').isVisible(),true);
+ assert.equal(calls.filter(c=>['set-progress','set-packing','companion-bonus'].includes(c.body?.action)).length,0);
+ assert.deepEqual(errors,[]);
 });
