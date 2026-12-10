@@ -1343,3 +1343,28 @@ test('QA 3.0 child QR session: responsive geometry and synthetic visual evidence
  }
  assert.deepEqual(errors,[]);
 });
+
+test('Expedition: undated-only, one-task and empty weeks use their actual task count',async t=>{
+ for(const scenario of [
+  {homework:[{text:'Les når det passer',subject:'Norsk'}],count:1,state:'active',closed:false},
+  {homework:[],count:0,state:'rest',closed:false},
+  {homework:[],count:0,state:'holiday',closed:true}
+ ]){
+  const days=Object.fromEntries(['Mandag','Tirsdag','Onsdag','Torsdag','Fredag'].map(day=>[day,{closed:scenario.closed,events:[],bring:[]}]));
+  const {page,errors}=await open(t,'?pair='+pair,{planResponse:{...plan,days,homework:scenario.homework}});
+  await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor({state:'visible'});
+  await page.locator('#companion-launcher').click();
+  const host=page.locator('#child-adventure');
+  await host.locator('[data-adventure-onboard="birk"]').click();
+  await host.locator('[data-expedition-state="'+scenario.state+'"]').waitFor();
+  assert.equal(await host.locator('[data-expedition-stop]').count(),scenario.count?2:0);
+  assert.equal(await host.locator('[data-adventure-mission]').count(),scenario.count);
+  if(scenario.count){
+   assert.match(await host.locator('.expedition-board').innerText(),/Uten oppgitt frist/);
+   await host.locator('[data-adventure-mission]').click();
+   await host.locator('[data-expedition-state="complete"]').waitFor();
+   assert.equal(await host.locator('[data-reached="true"]').count(),2);
+  }else assert.equal(await host.locator('[data-adventure-action="finale"]').count(),0);
+  assert.deepEqual(errors,[]);
+ }
+});
