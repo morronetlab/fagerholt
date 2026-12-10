@@ -821,6 +821,8 @@ test('Rejected mission update restores both map and original checklist',async t=
  await host.getByText('Endringen ble ikke lagret i familiekontoen. Prøv igjen.',{exact:true}).waitFor();
  assert.equal(await mission.getAttribute('aria-checked'),'false');
  assert.equal(await page.locator('#child-homework input:checked').count(),0);
+ assert.equal(await host.locator('.expedition-scene').getAttribute('data-scene-progress'),'0');
+ assert.equal(await host.locator('[data-new-discovery="true"]').count(),0);
  assert.equal(progress.size,0);assert.deepEqual(errors,[]);
 });
 
@@ -1404,4 +1406,29 @@ test('Official full school holiday without a published plan offers optional expl
  assert.equal(await host.locator('.adventure-room').isVisible(),true);
  assert.equal(calls.filter(c=>['set-progress','set-packing','companion-bonus'].includes(c.body?.action)).length,0);
  assert.deepEqual(errors,[]);
+});
+
+test('Expedition progress and earned XP agree across child devices and checklist replay cannot mint new XP',async t=>{
+ const sharedProgress=new Map(),sharedCompanion={profile:{exists:true,enabled:true,figure:'pixel',accessory:'scarf',unlocked:['scarf'],xp:0},earned:new Set()};
+ const a=await open(t,'?pair='+pair,{sharedProgress,sharedCompanion});
+ const host=a.page.locator('#child-adventure');
+ await a.page.locator('#companion-launcher').click();
+ const mission=host.locator('[data-adventure-mission^="homework:"]').first();
+ await mission.click();await host.getByText(/Nivå 1 · 5 XP/).waitFor();
+ const world=await host.locator('.expedition-world').getAttribute('data-expedition-world');
+ const percent=await host.locator('.expedition-scene').getAttribute('data-scene-progress');
+ const b=await open(t,'?pair='+pair,{sharedProgress,sharedCompanion});
+ await b.page.locator('#companion-launcher').click();
+ const other=b.page.locator('#child-adventure');
+ await other.getByText(/Nivå 1 · 5 XP/).waitFor();
+ assert.equal(await other.locator('.expedition-world').getAttribute('data-expedition-world'),world);
+ assert.equal(await other.locator('.expedition-scene').getAttribute('data-scene-progress'),percent);
+ assert.equal(await other.locator('[data-new-discovery="true"]').count(),0,'Initial load does not replay milestone');
+ const same=other.locator('[data-adventure-mission^="homework:"]').first();
+ await same.click();await b.page.waitForFunction(()=>document.querySelector('.adventure-card')?.dataset.companionBusy==='false'&&document.querySelector('.expedition-scene')?.dataset.sceneProgress==='0');
+ await same.click();await b.page.waitForFunction(()=>document.querySelector('.adventure-card')?.dataset.companionBusy==='false'&&Number(document.querySelector('.expedition-scene')?.dataset.sceneProgress)>0);
+ assert.equal(sharedCompanion.profile.xp,5);
+ assert.equal(sharedCompanion.earned.size,1);
+ assert.equal([...a.calls,...b.calls].filter(c=>c.body?.action==='companion-bonus').length,0);
+ assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
 });
