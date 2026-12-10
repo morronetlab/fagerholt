@@ -123,12 +123,12 @@ function editor(plan){
  return root;
 }
 export function initScanPlanUI({getCloud,onChanged=()=>{}}){
- let dialog=null,selected=null,sequence=0,controller=null,timer=null,urls=[],files=[],busy=false,polling=false,refreshing=false,observedId=null;
+ let dialog=null,selected=null,sequence=0,controller=null,timer=null,urls=[],files=[],busy=false,polling=false,refreshing=false,observedId=null,lastCheckedAt=null;
  const current=()=>selected&&dialog?.open&&getCloud()?.familyId===selected.cloud.familyId&&getCloud()?.client===selected.cloud.client&&getCloud()?.client?.session?.user?.id===selected.actor;
  const revokeURLs=()=>{for(const u of urls)URL.revokeObjectURL(u);urls=[];};
  function close(){
   if(polling&&selected&&observedId){const s=selected,id=observedId,until=Date.now()+4*60000;const same=()=>getCloud()?.familyId===s.cloud.familyId&&getCloud()?.client===s.cloud.client&&getCloud()?.client?.session?.user?.id===s.actor;const check=async()=>{if(!same()||Date.now()>until)return;try{const result=await request(s.cloud,s.profile,s.cal,'list',{signal:AbortSignal.timeout(10000)});if(!same())return;const row=result.versions?.find(v=>v.id===id);if(row?.status==='approved'){onChanged(s.profile,s.cal);return;}if(!row||!['uploading','processing','analyzing'].includes(row.status)&&!(row.status==='review'&&row.draft?.autoPendingUntil>Date.now()))return;}catch{}setTimeout(check,5000);};setTimeout(check,5000);}
-  observedId=null;sequence++;clearTimeout(timer);controller?.abort();controller=null;revokeURLs();selected=null;files=[];busy=false;polling=false;refreshing=false;
+  observedId=null;lastCheckedAt=null;sequence++;clearTimeout(timer);controller?.abort();controller=null;revokeURLs();selected=null;files=[];busy=false;polling=false;refreshing=false;
   if(dialog){const old=dialog;dialog=null;if(old.open)old.close();old.remove();}
  }
  const status=(msg,error=false)=>{const box=dialog?.querySelector('[data-scan-status]');if(box){box.textContent=msg||'';box.dataset.error=String(error);}};
@@ -142,16 +142,26 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
    const a=e('a','Åpne / last ned original '+(index+1),'scan-text');a.href=u;a.download='ukeplan-'+(index+1)+(blob.type==='application/pdf'?'.pdf':'.jpg');host.append(a);
   }catch(error){if(current()&&n===sequence)status(error.message,true);}
  }
- async function refresh(){
+ function updateStatusButton(){
+  const b=dialog?.querySelector('[data-scan-check]');
+  if(b){b.disabled=refreshing;b.textContent=refreshing?'Sjekker status …':'Sjekk status nå';b.setAttribute('aria-busy',String(refreshing));}
+ }
+ async function refresh(manual=false){
   if(!current()||refreshing)return;
-  clearTimeout(timer);refreshing=true;
-  const s=selected,n=sequence;
+  clearTimeout(timer);refreshing=true;updateStatusButton();
+  if(manual)status('Sjekker status …');
+  const s=selected,n=sequence,parent=controller.signal,attempt=new AbortController();
+  const abort=()=>attempt.abort();
+  parent.addEventListener('abort',abort,{once:true});
+  const timeout=setTimeout(abort,12000);
   try{
-   const result=await request(s.cloud,s.profile,s.cal,'list',{signal:controller.signal});
+   const result=await request(s.cloud,s.profile,s.cal,'list',{signal:attempt.signal});
    if(!current()||n!==sequence)return;
+   lastCheckedAt=Date.now();
    status('');paint(result.versions||[]);
-  }catch(error){if(current()&&n===sequence){status(polling?'Midlertidig problem med status. Vi prøver igjen automatisk.':error.message,true);if(polling)timer=setTimeout(refresh,5000);else {const host=dialog.querySelector('[data-scan-content]');if(!host.querySelector('[data-scan-retry]')){const retry=button('Hent status på nytt',()=>void refresh());retry.dataset.scanRetry='';host.append(retry);}}}}
-  finally{if(n===sequence)refreshing=false;}
+   if(manual&&polling)status('Status sjekket. AI arbeider fortsatt – resultatet vises automatisk.');
+  }catch(error){if(current()&&n===sequence){status(polling?'Midlertidig problem med status. Vi prøver igjen automatisk.':attempt.signal.aborted?'Statuskontrollen tok for lang tid. Prøv igjen.':error.message,true);if(polling)timer=setTimeout(refresh,5000);else {const host=dialog.querySelector('[data-scan-content]');if(!host.querySelector('[data-scan-retry]')){const retry=button('Hent status på nytt',()=>void refresh(true));retry.dataset.scanRetry='';host.append(retry);}}}}
+  finally{clearTimeout(timeout);parent.removeEventListener('abort',abort);if(n===sequence){refreshing=false;updateStatusButton();}}
  }
  async function compareOfficial(approved,host){
   const s=selected,n=sequence;
@@ -171,16 +181,27 @@ export function initScanPlanUI({getCloud,onChanged=()=>{}}){
    try{const url=new URL(p.pdf);if(url.protocol==='https:'){const a=e('a','Se skolens original-PDF','scan-text');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';box.append(a);}}catch{}
   }catch(error){if(current()&&n===sequence)box.textContent=error.message;}
  }
+ function updatePending(box,row){
+  const stage=row.status==='uploading'?'Lagrer ukeplanen …':row.status==='processing'?'Ukeplanen er mottatt – venter på AI-tolking …':row.status==='review'?'AI-tolkingen er ferdig – publiserer ukeplanen …':'AI tolker ukeplanen …';
+  box.querySelector('[data-scan-stage]').textContent=stage;
+  box.querySelector('[data-scan-checked]').textContent=lastCheckedAt?'Sist sjekket kl. '+new Date(lastCheckedAt).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Venter på første statuskontroll …';
+  updateStatusButton();
+ }
  function paint(versions){
-  clearTimeout(timer);revokeURLs();
-  const host=dialog.querySelector('[data-scan-content]');host.replaceChildren();
+  clearTimeout(timer);
+  const host=dialog.querySelector('[data-scan-content]');
   const pending=versions.find(x=>['uploading','processing','analyzing'].includes(x.status)||x.status==='review'&&x.draft?.autoPendingUntil>Date.now()),approved=versions.find(x=>x.status==='approved'),review=versions.find(x=>x.status==='review'&&(!approved||x.version>approved.version));
+  const previous=host.querySelector('[data-scan-pending]');
+  if(pending&&previous?.dataset.scanPending===pending.id&&previous.dataset.approvedId===(approved?.id||'')){
+   observedId=pending.id;polling=true;updatePending(previous,pending);timer=setTimeout(refresh,4000);return;
+  }
+  revokeURLs();host.replaceChildren();
   if(pending)observedId=pending.id;
   if(approved&&observedId===approved.id&&!pending){observedId=null;onChanged(selected.profile,selected.cal);status('Ukeplanen er nå publisert og tilgjengelig for familien.');}
   polling=Boolean(pending);
   if(approved){const b=e('section',undefined,'scan-approved');b.append(e('strong',(approved.plan?.publicationMode==='automatic'?'Automatisk publisert ukeplan':'Godkjent ukeplan')+' · versjon '+approved.version),e('p','Denne planen vises for familiens barn på samme skole og trinn, inntil dere velger skolens digitale plan igjen.'));
    b.append(button('Rediger ukeplan',()=>{if(b.querySelector('.scan-edit-panel'))return;const panel=e('section',undefined,'scan-edit-panel');const plan=structuredClone(approved.plan);panel.append(editor(plan),button('Lagre endringer',()=>void edit(approved,plan),'scan-primary'),button('Avbryt',()=>panel.remove()));b.append(panel);}),button('Se originalen',()=>{const originals=e('div',undefined,'scan-originals');b.append(originals);approved.files.forEach((_,i)=>void original(approved,i,originals));}),button('Sammenlign med skolens plan',()=>void compareOfficial(approved,b)),button('Bruk skolens digitale plan',()=>void remove(approved)));host.append(b);}
-  if(pending){const box=e('section',undefined,'scan-pending');box.setAttribute('aria-live','polite');box.append(e('strong',pending.status==='uploading'?'Lagrer ukeplanen …':'Bildet eller PDF-en er mottatt – AI tolker ukeplanen …'),e('p','Ukeplanen publiseres automatisk når tolkingen er klar, med mindre AI finner avvik. Du kan lukke vinduet imens.'),button('Sjekk status nå',()=>void refresh()));host.append(box);timer=setTimeout(refresh,4000);return;}
+  if(pending){const box=e('section',undefined,'scan-pending');box.dataset.scanPending=pending.id;box.dataset.approvedId=approved?.id||'';const stage=e('strong');stage.dataset.scanStage='';const checked=e('p',undefined,'scan-last-checked');checked.dataset.scanChecked='';const check=button('Sjekk status nå',()=>void refresh(true));check.dataset.scanCheck='';box.append(stage,e('p','Ukeplanen publiseres automatisk når tolkingen er klar, med mindre AI finner avvik. Du kan lukke vinduet imens.'),checked,check);host.append(box);updatePending(box,pending);timer=setTimeout(refresh,4000);return;}
   if(review?.draft?.plan){
    const box=e('section',undefined,'scan-review');box.append(e('h3','Ukeplanen trenger en rask kontroll'),e('p','AI fant usikkerhet, eller planen ble lastet opp før automatisk publisering ble innført. Se over eventuelle varsler. Du kan korrigere opplysninger før du bruker planen.'));
    for(const w of review.draft.warnings||[])box.append(e('p',w,'scan-warning'));

@@ -142,7 +142,7 @@ const fixture=()=>{
  });
  return {state,supabase,childAccess,plans};
 };
-async function openPage(t,backend,{width=390,child=false,initialHash=''}={}){
+async function openPage(t,backend,{width=390,child=false,initialHash='',scan=false}={}){
  const context=await browser.newContext({viewport:{width,height:844},locale:'nb-NO',timezoneId:'Europe/Oslo'});
  t.after(()=>context.close());
  const page=await context.newPage(),errors=[];
@@ -155,6 +155,15 @@ async function openPage(t,backend,{width=390,child=false,initialHash=''}={}){
   }
   window.Date=FixedDate;
  },fixed);
+ if(scan){
+  await page.route('https://www.skoleuka.no/**',async route=>{
+   const u=new URL(route.request().url());
+   if(u.pathname.startsWith('/api/'))return route.fallback();
+   const local=await fetch(server.baseURL+u.pathname+u.search);
+   return route.fulfill({status:local.status,contentType:local.headers.get('content-type')||'text/plain',body:Buffer.from(await local.arrayBuffer())});
+  });
+  await page.route('**/api/scan-plan?**',route=>route.fulfill({json:new URL(route.request().url()).searchParams.get('action')==='capability'?{enabled:true}:{plan:null}}));
+ }
  if(!child){
   await page.exposeFunction('__mockSupabase',args=>backend.supabase(args));
   await page.addInitScript(()=>{
@@ -185,7 +194,7 @@ async function openPage(t,backend,{width=390,child=false,initialHash=''}={}){
   contentType:'application/json',body:'{"days":{},"locationLabel":"Kristiansand"}'}));
  await page.route('**/api/school-calendar?**',route=>route.fulfill({status:200,
   contentType:'application/json',body:'{"sourceStatus":"unavailable","events":[]}'}));
- await page.goto(server.baseURL+(child?'/barn/':'/')+initialHash,{waitUntil:'domcontentloaded'});
+ await page.goto((scan?'https://www.skoleuka.no':server.baseURL)+(child?'/barn/':'/')+initialHash,{waitUntil:'domcontentloaded'});
  return {page,errors};
 }
 async function login(page,email){
@@ -428,4 +437,38 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  assert.deepEqual(a.errors,[]);
  assert.deepEqual(b.errors,[]);
  assert.deepEqual(c.errors,[]);
+});
+
+test('Authenticated mobile family: official PDF hides scan in both views; missing PDF enables it',async t=>{
+ const backend=fixture(),original=backend.plans;
+ backend.plans=grade=>grade==='5A'?{...original(grade),status:'unpublished',pdf:null,aiStatus:null,homework:[],days:{},warning:'Ukeplan ikke publisert'}:original(grade);
+ const {page,errors}=await openPage(t,backend,{scan:true});
+ await page.locator('#landing-create-family').click();
+ await login(page,'first@example.no');
+ await page.locator('[data-account-screen="children"]').waitFor({state:'visible'});
+ for(const [name,grade] of [['Testbarn A','2'],['Testbarn B','5A']]){
+  await page.locator('#onboard-child-name').fill(name);
+  await page.locator('#onboard-child-school').selectOption('sjostrand');
+  await page.locator('#onboard-child-grade option[value="'+grade+'"]').waitFor({state:'attached'});
+  await page.locator('#onboard-child-grade').selectOption(grade);
+  await page.locator('#onboard-child-save').click();
+  await page.locator('#onboard-children-list .onboard-child-item').filter({hasText:name}).waitFor();
+ }
+ await page.locator('#onboard-children-next').click();
+ await page.locator('#onboard-dashboard').click();
+ const a=page.locator('#family-cards .family-child').filter({hasText:'Testbarn A'}),b=page.locator('#family-cards .family-child').filter({hasText:'Testbarn B'});
+ await b.locator('[data-family-scan]').waitFor({state:'visible'});
+ await a.locator('.family-child-progress').waitFor();
+ assert.equal(await a.locator('[data-family-scan]').count(),0);
+ for(const width of [320,390,430]){
+  await page.setViewportSize({width,height:844});
+  const dims=await a.locator('[data-family-more]').evaluate(el=>{const r=el.getBoundingClientRect(),i=el.querySelector('svg').getBoundingClientRect();return {dx:i.x+i.width/2-r.x-r.width/2,dy:i.y+i.height/2-r.y-r.height/2,width:r.width,height:r.height,display:getComputedStyle(el).display};});
+  assert.ok(Math.abs(dims.dx)<1&&Math.abs(dims.dy)<1,JSON.stringify(dims));assert.ok(['flex','inline-flex'].includes(dims.display),JSON.stringify(dims));assert.equal(dims.width,44);assert.equal(dims.height,44);
+ }
+ await a.locator('[data-family-open]').click();
+ await page.locator('#homework-list').getByText('Les 10 minutter').waitFor();
+ assert.equal(await page.locator('#guardian-scan-plan').isVisible(),false);
+ await page.locator('#guardian-plan-profiles button').filter({hasText:'Testbarn B'}).click();
+ await page.locator('#guardian-scan-plan').waitFor({state:'visible'});
+ assert.deepEqual(errors,[]);
 });

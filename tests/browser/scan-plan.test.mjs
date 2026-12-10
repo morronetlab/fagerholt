@@ -114,3 +114,45 @@ test('automatically published scan refreshes the family without approval click a
   await page.getByText('Endringene er lagret.',{exact:true}).waitFor();assert.equal(edited,true);
  }finally{await browser.close();await server.close();}
 });
+
+test('manual scan status shows busy feedback, retains button during unchanged polling and updates when complete',async()=>{
+ const server=await startStaticServer(),browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:840}});
+  const cal=schoolCalendar(),child={id:'00000000-0000-4000-8000-000000000011',name:'Testbarn',school:'fagerholt',grade:'3'};
+  const familyId='00000000-0000-4000-8000-000000000010',id='00000000-0000-4000-8000-000000000012';
+  const scope=scanScope({family_id:familyId,school_id:child.school,grade:child.grade},cal.year,cal.week);
+  const plan=approvedScanPlan({homework:[{text:'Les side 12',subject:'Norsk'}]},scope,id,{automatic:true});
+  let reads=0,done=false,release=null,uploads=0,hold=false;
+  await page.route(origin+'/**',async route=>{
+   const u=new URL(route.request().url());
+   if(u.pathname==='/fixture')return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><link rel="stylesheet" href="/scan-plan.css"></head><body><script type="module">import {initScanPlanUI} from "/scan-plan-ui.mjs";const cloud={familyId:'+JSON.stringify(familyId)+',client:{session:{user:{id:"fixture"},access_token:"fixture-token"},ensureSession:async()=>{}}};initScanPlanUI({getCloud:()=>cloud,onChanged:()=>document.body.dataset.published="yes"}).open('+JSON.stringify(child)+','+JSON.stringify(cal)+');</script></body></html>'});
+   if(u.pathname==='/api/scan-plan'){
+    const action=u.searchParams.get('action');
+    if(action==='capability')return route.fulfill({json:{enabled:true}});
+    if(action==='upload'){uploads++;return route.fulfill({status:400,json:{error:'Unexpected upload'}});}
+    if(action==='list'){reads++;if(hold)await new Promise(resolve=>{release=resolve;});return route.fulfill({json:{versions:[{id,status:done?'approved':'analyzing',version:1,files:[],plan:done?plan:undefined}]}});}
+   }
+   const local=await fetch(server.baseURL+u.pathname);
+   return route.fulfill({status:local.status,contentType:local.headers.get('content-type')||'text/plain',body:Buffer.from(await local.arrayBuffer())});
+  });
+  await page.goto(origin+'/fixture');
+  const button=page.locator('[data-scan-check]');
+  await button.waitFor();
+  await page.getByText('Sist sjekket kl.',{exact:false}).waitFor();
+  await button.evaluate(el=>el.dataset.testIdentity='same-node');
+  hold=true;await button.click();
+  await page.getByRole('button',{name:'Sjekker status …'}).waitFor();
+  assert.equal(await button.isDisabled(),true);
+  await page.waitForFunction(()=>document.querySelector('[data-scan-status]').textContent==='Sjekker status …');
+  for(let i=0;!release&&i<100;i++)await new Promise(resolve=>setTimeout(resolve,20));
+  assert.ok(release,'Manual status request must reach API');hold=false;release();release=null;
+  await page.getByText('Status sjekket. AI arbeider fortsatt',{exact:false}).waitFor();
+  assert.equal(await button.getAttribute('data-test-identity'),'same-node');
+  assert.equal(await button.isEnabled(),true);
+  done=true;await button.click();
+  await page.getByText('Automatisk publisert ukeplan',{exact:false}).waitFor();
+  await page.locator('body[data-published=yes]').waitFor({state:'attached'});
+  assert.ok(reads>=3);assert.equal(uploads,0);
+ }finally{await browser.close();await server.close();}
+});

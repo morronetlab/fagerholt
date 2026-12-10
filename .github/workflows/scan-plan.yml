@@ -8,6 +8,14 @@ on:
       - 'supabase/family_scan_plans_v1.sql'
       - 'tests/scan-plan.test.mjs'
       - 'tests/browser/scan-plan.test.mjs'
+      - 'tests/browser/family-journey.test.mjs'
+      - 'tests/browser/guardian-plan-navigation.test.mjs'
+      - 'public/family-ui.mjs'
+      - 'public/app.js'
+      - 'public/index.html'
+      - 'public/action-system.css'
+      - 'public/landing-first-time.css'
+      - 'netlify.toml'
       - 'tests/sql/scan-plan.sql'
       - '.github/workflows/scan-plan.yml'
 concurrency:
@@ -57,3 +65,5 @@ jobs:
       - name: Verify preinstalled Playwright version and browser binaries
         run: node scripts/check-ci-playwright.mjs
       - run: node --test tests/browser/scan-plan.test.mjs
+      - run: node --test --test-name-pattern='Authenticated mobile family' tests/browser/family-journey.test.mjs
+      - run: node --test --test-name-pattern='Actual mobile child card' tests/browser/guardian-plan-navigation.test.mjs
