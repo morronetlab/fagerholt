@@ -27,9 +27,10 @@ test('Navigation is hidden and inert ONLY while the actual welcome screen is vis
  assert.match(jsApp,/primaryNav\.inert=welcome/);
  assert.match(css,/body\.public-landing-active \.primary-nav/);
  assert.match(css,/@media\(max-width:700px\)/);
- assert.match(html,/href="\/landing-first-time\.css"/);
- assert.ok(html.indexOf('href="/landing-first-time.css"')>html.indexOf('href="/action-system.css"'),
-  'Landing CSS must be loaded last');
+ const styles=[...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g)].map(m=>new URL(m[1],'https://fixture.invalid').pathname);
+ assert.ok(styles.includes('/action-system.css'),'Action system CSS must be loaded');
+ assert.equal(styles.at(-1),'/landing-first-time.css','Landing CSS must be loaded last');
+ assert.ok(styles.indexOf('/landing-first-time.css')>styles.indexOf('/action-system.css'),'Landing CSS must follow action CSS');
 });
 test('All original action ids and QR/back-end integrations remain intact',()=>{
  for(const id of ['nav-home','nav-plan','family-toggle','account-button',
