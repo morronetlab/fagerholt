@@ -48,7 +48,7 @@ function itemDetail(item){
   (item.details?'<p>'+esc(item.details)+'</p>':'')+
   (source?'<a class="sk-action sk-action--link" href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">Kilde: '+esc(item.source.name||'Skolens PDF')+' ↗</a>':'')+
   (item.kind==='family'&&item.activityId?'<button type="button" class="sk-action sk-action--modal" data-family-agenda-edit="'+esc(item.activityId)+'">Endre aktivitet</button>':'')+
-  (item.kind==='homework'&&item.childId?'<button type="button" class="sk-action sk-action--navigate" data-calendar-child="'+esc(item.childId)+'">Åpne barnets ukeplan</button>':'')+
+  (item.kind==='homework'&&item.childId&&!item.preview?'<button type="button" class="sk-action sk-action--navigate" data-calendar-child="'+esc(item.childId)+'">Åpne barnets ukeplan</button>':'')+
   '</div>';
 }
 export function calendarDetailMarkup(item){
