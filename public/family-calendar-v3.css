@@ -149,3 +149,5 @@ dialog.calendar-v3-detail::backdrop{background:#142d2266}
  #family-view .calendar-v3-open strong{font-size:14px}
  #family-view .calendar-v3-completed strong{font-size:12px}
 }
+
+@media(max-width:700px){#family-view .calendar-v3-completed .calendar-v3-open{min-height:44px}}
