@@ -56,3 +56,13 @@ test('Child colors remain distinct under filtering and detail HTML is escaped',(
  assert.doesNotMatch(detail,/<script>|<img |href="javascript:| onclick="/);
  assert.match(detail,/&lt;script&gt;/);
 });
+
+test('Completed homework is compact but remains accessible, remote weeks omit the homework lane',()=>{
+ const model=calendarDateModel(fixture(),calendar);
+ for(const day of model.days)for(const item of day.items)if(item.kind==='homework')item.checked=true;
+ const compact=calendarV3Markup(model,{profiles});
+ assert.match(compact.days,/Alle ferdig/);assert.doesNotMatch(compact.days,/Se fullførte lekser/);
+ assert.ok([...compact.entries.values()].some(x=>x.kind==='homework-group'&&x.items.length===3));
+ const remote=calendarV3Markup(model,{profiles,showHomework:false});
+ assert.doesNotMatch(remote.days,/data-calendar-lane="homework"/);assert.match(remote.days,/data-calendar-lane="family"/);
+});
