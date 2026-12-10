@@ -21,7 +21,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'
 
 export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,demo=false,onPrefs=()=>{},onToggleMission=()=>{},onQuiz=()=>{},onFinale=()=>{},onRoomAction=()=>{},onHelperCompanion=()=>{},onQuizMotion=()=>{},onMotionChange=()=>{}}){
  if(!host)return {render(){},close(){},celebrate(){}}; // Older cached app shells must continue to work.
- let last=null,prefs=null,view='map',demoXP=0,demoSeen=new Set(),lastXP=null,lastAccessory=null,lastUnlocked=null,undatedOpen=false;
+ let last=null,prefs=null,view='map',demoXP=0,demoSeen=new Set(),lastXP=null,lastAccessory=null,lastUnlocked=null;
  const launcher=document.getElementById('companion-launcher'),dialog=document.getElementById('companion-dialog');
  const motionToggle=document.getElementById('companion-motion-toggle'),motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
  const motionKey='skoleuka.child.companion-motion.v1';
@@ -89,9 +89,9 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const previousRoom=last?.room;
   const previousScroll=host.querySelector('.room-inventory-grid')?.scrollTop;
   if(previousScroll!=null)roomCollectionScroll=previousScroll;
-  if(!input?.child){stickyFeedback.clear();close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';roomPreview='';roomCollectionScroll=0;roomEditing=false;roomSelected='';roomUndo=null;roomDrag=null;layoutMessage='';lastRoomFigure='';host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;updateMotion();return;}
+  if(!input?.child){stickyFeedback.clear();close();if(launcher){launcher.hidden=true;launcher.replaceChildren();}launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';roomPreview='';roomCollectionScroll=0;roomEditing=false;roomSelected='';roomUndo=null;roomDrag=null;layoutMessage='';lastRoomFigure='';host.replaceChildren();last=null;prefs=null;view='map';lastXP=null;lastAccessory=null;lastUnlocked=null;updateMotion();return;}
   if(last?.child?.id!==input.child.id){stickyFeedback.clear();close();launcherKey='';nameDraft='';demoTestXP=0;roomDemo=null;collectionOpen=false;roomFilter='all';roomPreview='';roomCollectionScroll=0;roomEditing=false;roomSelected='';roomUndo=null;roomDrag=null;layoutMessage='';lastRoomFigure='';
-   prefs=readAdventurePrefs(store(),input.child.id);view='map';demoSeen=new Set();demoXP=0;lastXP=null;lastAccessory=null;lastUnlocked=null;undatedOpen=false;
+   prefs=readAdventurePrefs(store(),input.child.id);view='map';demoSeen=new Set();demoXP=0;lastXP=null;lastAccessory=null;lastUnlocked=null;
    if(demo&&input.companion?.exists){prefs={...input.companion};demoXP=input.companion.xp;
     const initial=adventureProgress(input);for(const m of [...(initial?.days.flatMap(d=>d.missions)||[]),...(initial?.undated||[])])if(m.done)demoSeen.add(m.key);}
   }
@@ -172,7 +172,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
    '<p class="adventure-note room-layout-status" role="status">'+esc(input.roomError||layoutMessage||(input.roomBusy?'Lagrer rommet …':''))+'</p>':'';
   const room=activeRoom?'<div class="adventure-room"><div class="companion-room-heading"><div><p class="companion-kicker">MITT MAGISKE HJEM</p><h3>'+character.home+'</h3></div><span class="companion-owned">'+activeRoom.items.length+' samlet</span></div><div class="adventure-room-scene" data-room-theme="'+character.id+'" data-room-editing="'+Boolean(roomEditing&&layout)+'">'+characterRoom(character.id)+'<button type="button" class="room-avatar-touch" data-room-avatar aria-label="Hils på '+displayName+'">'+characterArt(character.id,prefs.accessory,stage,'room-motion')+'</button>'+roomDecorLayers(character.id,activeRoom.items,layout,roomEditing,roomSelected)+'</div>'+layoutControls+roomCollectionMarkup({room:activeRoom,figure:character.id,open:collectionOpen,filter:roomFilter,previewId:roomPreview,busy:Boolean(input.roomBusy),error:input.roomError,demo})+'</div>':legacyRoom;
   const focus=document.activeElement?.closest('#child-adventure')?document.activeElement:null;
-  const selector=focus?.dataset.roomDecor?'[data-room-decor="'+CSS.escape(focus.dataset.roomDecor)+'"]':focus?.dataset.roomLayoutAction?'[data-room-layout-action="'+CSS.escape(focus.dataset.roomLayoutAction)+'"]':focus?.hasAttribute('data-room-collection')?'[data-room-collection]':focus?.dataset.roomPreview?'[data-room-preview="'+CSS.escape(focus.dataset.roomPreview)+'"]':focus?.dataset.roomEquip?'[data-room-equip="'+CSS.escape(focus.dataset.roomEquip)+'"]':focus?.dataset.roomFilter?'[data-room-filter="'+CSS.escape(focus.dataset.roomFilter)+'"]':focus?.dataset.demoXp?'[data-demo-xp="'+focus.dataset.demoXp+'"]':focus?.dataset.adventureFigure?'[data-adventure-figure="'+focus.dataset.adventureFigure+'"]':focus?.dataset.adventureMission?'[data-adventure-mission="'+CSS.escape(focus.dataset.adventureMission)+'"]':focus?.matches('summary')?'.adventure-undated summary':focus?.dataset.adventureDay!==undefined?'[data-adventure-day="'+focus.dataset.adventureDay+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
+  const selector=focus?.dataset.roomDecor?'[data-room-decor="'+CSS.escape(focus.dataset.roomDecor)+'"]':focus?.dataset.roomLayoutAction?'[data-room-layout-action="'+CSS.escape(focus.dataset.roomLayoutAction)+'"]':focus?.hasAttribute('data-room-collection')?'[data-room-collection]':focus?.dataset.roomPreview?'[data-room-preview="'+CSS.escape(focus.dataset.roomPreview)+'"]':focus?.dataset.roomEquip?'[data-room-equip="'+CSS.escape(focus.dataset.roomEquip)+'"]':focus?.dataset.roomFilter?'[data-room-filter="'+CSS.escape(focus.dataset.roomFilter)+'"]':focus?.dataset.demoXp?'[data-demo-xp="'+focus.dataset.demoXp+'"]':focus?.dataset.adventureFigure?'[data-adventure-figure="'+focus.dataset.adventureFigure+'"]':focus?.dataset.adventureMission?'[data-adventure-mission="'+CSS.escape(focus.dataset.adventureMission)+'"]':focus?.dataset.adventureAction?'[data-adventure-action="'+focus.dataset.adventureAction+'"]':focus?.dataset.adventureAccessory?'[data-adventure-accessory="'+focus.dataset.adventureAccessory+'"]':null;
 
   const gained=settled&&hasXP&&lastXP!==null&&xp>lastXP;
   const levelUp=gained&&companionLevel(xp)>companionLevel(lastXP);
@@ -246,7 +246,6 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   else if(directions[e.key]){e.preventDefault();roomSelected=obj.id;const [dx,dy]=directions[e.key];saveLayout(changeRoomObject(currentLayout().objects,obj.id,{x:obj.x+dx,y:obj.y+dy}));}
  });
  host.addEventListener('input',e=>{if(e.target.id==='companion-name')nameDraft=e.target.value;});
- host.addEventListener('toggle',e=>{if(e.target.matches?.('.adventure-undated'))undatedOpen=e.target.open;},true);
  host.addEventListener('click',e=>{
   const button=e.target.closest('button');
   if(!last?.child||!prefs)return;
@@ -299,7 +298,6 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   else if(action==='quiz-en'||action==='quiz-nb'){close();onQuiz(action.slice(5));}
   else if(action==='finale'&&!button.disabled)onFinale();
   else if(action==='homework'||action==='packing'){close();onOpenChecklist(action);}
-  else if(button.dataset.adventureDay!==undefined)onSelectDay(Number(button.dataset.adventureDay));
   else if(button.dataset.adventureMission&&!last.busy){
    const model=adventureProgress(last);
    const mission=allAdventureMissions(model).find(m=>m.key===button.dataset.adventureMission);
