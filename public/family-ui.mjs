@@ -35,8 +35,8 @@ import {buildTomorrowBriefing,selectBriefingDay} from './shared/tomorrow-briefin
 import {initFamilyMobileUI} from './family-mobile.mjs';
 import {firstRunGuideState} from './shared/first-run-guide.mjs';
 import {calendarDateModel} from './shared/family-calendar-v3.mjs';
-import {weekForDate,sameCalendarWeek,shiftCalendarDate,calendarMonthDays,calendarWeekLabel,calendarMonthLabel,browseCalendarWeek} from './shared/family-calendar-navigation.mjs';
-import {calendarV3Markup,calendarDetailMarkup} from './shared/family-calendar-v3-html.mjs';
+import {weekForDate,sameCalendarWeek,shiftCalendarDate,calendarMonthDays,calendarWeekLabel,calendarMonthLabel,browseCalendarWeek,calendarBrowseBounds,calendarCanShift,calendarVisibleWeeks} from './shared/family-calendar-navigation.mjs?v=20261210-31';
+import {calendarV3Markup,calendarDetailMarkup} from './shared/family-calendar-v3-html.mjs?v=20261210-31';
 import {familyAgendaMarkup,familyAgendaItemHtml} from './shared/family-week-agenda-html.mjs';
 import {routeFamilyOverview} from './shared/family-overview-routing.mjs';
 import {FAMILY_OVERVIEW_BATCH_MS,holdInitialHighlights,readCalendarCache,storeCalendarCache,cacheableCalendar,stableHighlightOrder,highlightIdentity} from './shared/family-overview-load.mjs';
@@ -122,6 +122,10 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
  let agendaChildId='',showWeekend=false,showAllTomorrow=false,lastTomorrowBriefing=null;
  let calendarEntries=new Map(),calendarReturnFocus=null;
  let calendarBrowseDate=null,calendarBrowseMode='week';
+ const browseMunicipal=new Map(),browseMunicipalRequests=new Map(),previewPlans=new Map();
+ let previewScope='',previewBusy=false,previewFetchedAt=0;
+ const browseKey=(school,w)=>school+'|'+weekKey(w);
+ const nextWeekOf=now=>weekForDate(dayDate(now.year,now.week,7));
  const calendarDetail=el('family-calendar-detail');
  let tomorrowDisplayedKey=null,importantDisplayedKey=null;
  // Do not publish an incomplete "tomorrow" list while the first PDF,
@@ -668,6 +672,49 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   more.hidden=pending||model.total<=model.insights.length;
   more.textContent='Flere punkter finner du i ukeplanene og kalenderen.';
  }
+ function fetchBrowseMunicipal(now,anchor){
+  // Only public school-calendar data; no PDF or AI calls for remote dates.
+  const weeks=calendarVisibleWeeks(anchor,calendarBrowseMode);
+  const schools=[...new Set(profiles.filter(p=>!agendaChildId||p.id===agendaChildId).map(p=>p.school))];
+  for(const target of weeks)for(const school of schools){
+   if(sameCalendarWeek(now,target))continue;
+   const key=browseKey(school,target),known=browseMunicipal.get(key);
+   if(browseMunicipalRequests.has(key)||known&&Date.now()-known.at<15*60_000)continue;
+   let cached=null;try{cached=readCalendarCache(sessionStorage,school,target.year,target.week);}catch{}
+   if(cached){browseMunicipal.set(key,{data:cached,at:Date.now()});continue;}
+   const pending=getJson('/api/school-calendar?school='+encodeURIComponent(school)+'&year='+target.year+'&week='+target.week,12500)
+    .then(data=>{
+     const valid=cacheableCalendar(data,school,target.year,target.week);
+     browseMunicipal.set(key,{data:valid?data:null,at:Date.now()});
+     if(valid)try{storeCalendarCache(sessionStorage,data,school,target.year,target.week);}catch{}
+    }).catch(()=>browseMunicipal.set(key,{data:null,at:Date.now()}))
+    .finally(()=>{browseMunicipalRequests.delete(key);if(active)render();});
+   browseMunicipalRequests.set(key,pending);
+  }
+ }
+ function previewIdentity(now){return [cloud?.familyId||'local',cloud?.client?.session?.user?.id||'',weekKey(now),profiles.map(p=>[p.id,p.school,p.grade].join(':')).sort().join(',')].join('|');}
+ function loadNextCalendarPlans(now){
+  if(now.upcoming)return; // the active plan is already next week on weekends
+  const scope=previewIdentity(now);
+  if(scope!==previewScope){previewScope=scope;previewPlans.clear();previewBusy=false;previewFetchedAt=0;}
+  if(previewBusy||previewFetchedAt&&Date.now()-previewFetchedAt<60000)return;
+  const account=cloud,target=nextWeekOf(now),children=[...profiles];
+  previewBusy=true;
+  // Read a published or already-interpreted next-week plan; do not trigger AI
+  // from browsing a calendar. The normal week-plan view owns AI generation.
+  const pairs=new Map();
+  for(const p of children){const key=pairOf(p);if(!pairs.has(key))pairs.set(key,(async()=>{
+   const scan=account?await readFamilyScan(account,p,target):null;
+   return scan||getJson('/api/plan?school='+encodeURIComponent(p.school)+'&grade='+encodeURIComponent(p.grade)+'&nextWeek=1&statusOnly=1',12500);
+  })().catch(()=>null));}
+  void Promise.all(children.map(async p=>[p.id,await pairs.get(pairOf(p))])).then(results=>{
+   if(!active||previewIdentity(calendar())!==scope||previewScope!==scope||account!==cloud)return;
+   previewPlans.clear();
+   for(const [id,plan] of results)if(plan?.year===target.year&&plan?.week===target.week&&
+    ['ok','partial'].includes(plan.status)&&plan.aiStatus==='ready'&&(plan.pdf||plan.sourceType==='family-upload'))previewPlans.set(id,plan);
+   previewFetchedAt=Date.now();
+  }).finally(()=>{if(previewScope===scope){previewBusy=false;if(active)render();}});
+ }
  function renderAgenda(now,summaries){
   const filter=el('family-agenda-child'),selected=agendaChildId;
   const option='<option value="">Alle i familien</option>'+
@@ -678,26 +725,35 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   const model=buildFamilyWeekAgenda({profiles,summaries,plans,calendars,
    activities:activityUI.getRows(),calendar:now,childId:agendaChildId});
   const activeDated=calendarDateModel(model,now);
+  const bounds=calendarBrowseBounds(now,calendarBrowseMode);
+  if(calendarBrowseDate){const date=calendarBrowseMode==='month'?calendarBrowseDate.slice(0,7)+'-01':dayDate(weekForDate(calendarBrowseDate).year,weekForDate(calendarBrowseDate).week,0);if(date<bounds.min||date>bounds.max)calendarBrowseDate=null;}
   const anchor=calendarBrowseDate||now.today;
   const selectedWeek=calendarBrowseDate?weekForDate(anchor):now;
+  if(mobileUI.view()==='calendar'&&(calendarBrowseDate||calendarBrowseMode==='month'))fetchBrowseMunicipal(now,anchor);
+  const nextTarget=nextWeekOf(now),nextSelected=!now.upcoming&&sameCalendarWeek(selectedWeek,nextTarget);
+  if(nextSelected&&mobileUI.view()==='calendar')loadNextCalendarPlans(now);
+  const previewValid=previewScope===previewIdentity(now);
   const isActiveWeek=sameCalendarWeek(now,selectedWeek);
   const weekModels=new Map();
   const modelAt=target=>{
    const key=weekKey(target);
    if(weekModels.has(key))return weekModels.get(key);
    if(sameCalendarWeek(now,target))return activeDated;
-   // Only verified, week-scoped municipal snapshots may be reused here.
-   // Never load or reinterpret school PDFs when browsing the calendar.
+   // Future school closures are loaded independently of week-plan availability.
    const knownCalendars=new Map();
    for(const p of profiles){
     try{
-     const cached=readCalendarCache(sessionStorage,p.school,target.year,target.week);
+     const cached=browseMunicipal.get(browseKey(p.school,target))?.data||readCalendarCache(sessionStorage,p.school,target.year,target.week);
      if(cached)knownCalendars.set(p.school,cached);
     }catch{}
    }
-   const other=buildFamilyWeekAgenda({profiles,calendars:knownCalendars,
+   const isNext=!now.upcoming&&sameCalendarWeek(target,nextTarget)&&previewValid;
+   const otherPlans=isNext?previewPlans:new Map();
+   // Preview next week's tasks without inferring completion from this week's data.
+   const otherSummaries=new Map(profiles.map(p=>[p.id,profileSummary(p,otherPlans.get(p.id),target,()=>null)]));
+   const other=buildFamilyWeekAgenda({profiles,calendars:knownCalendars,plans:otherPlans,summaries:otherSummaries,
     activities:activityUI.getRows(),calendar:target,childId:agendaChildId});
-   const result=browseCalendarWeek(activeDated,other,target,now);
+   const result=browseCalendarWeek(activeDated,calendarDateModel(other,target),target,now);
    weekModels.set(key,result);return result;
   };
   const dated=modelAt(selectedWeek);
@@ -706,14 +762,16 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    weekendCount:dated.days.slice(5).reduce((n,d)=>n+d.items.length,0),
    count:dated.days.reduce((n,d)=>n+d.items.length,dated.undated.length)}:focusedFamilyCalendar(dated,{showWeekend});
   const actualToday=schoolCalendar(new Date()).today;
-  const markup=calendarV3Markup(visible,{today:isActiveWeek&&!calendarBrowseDate?now.today:actualToday,profiles,selectedChildId:agendaChildId});
+  const hasWeekPlan=isActiveWeek||nextSelected&&previewValid&&profiles.some(p=>(!agendaChildId||p.id===agendaChildId)&&previewPlans.has(p.id));
+  const markup=calendarV3Markup(visible,{today:actualToday,profiles,selectedChildId:agendaChildId,showHomework:hasWeekPlan});
+  el('family-agenda-days').dataset.homework=String(hasWeekPlan);
   const nav=el('family-calendar-nav'),month=el('family-calendar-month'),coverage=el('family-calendar-coverage');
   if(nav&&month&&coverage){
    el('family-calendar-period').textContent=calendarBrowseMode==='month'?calendarMonthLabel(anchor):calendarWeekLabel(selectedWeek);
    for(const button of nav.querySelectorAll('[data-calendar-nav]')){
     const action=button.dataset.calendarNav;
     if(action==='week'||action==='month')button.setAttribute('aria-pressed',String(action===calendarBrowseMode));
-    if(action==='prev'||action==='next')button.setAttribute('aria-label',(action==='prev'?'Forrige ':'Neste ')+(calendarBrowseMode==='month'?'måned':'uke'));
+    if(action==='prev'||action==='next'){button.setAttribute('aria-label',(action==='prev'?'Forrige ':'Neste ')+(calendarBrowseMode==='month'?'måned':'uke'));button.disabled=!calendarCanShift(anchor,action==='prev'?-1:1,calendarBrowseMode,now);}
    }
    month.hidden=calendarBrowseMode!=='month';
    if(!month.hidden){
@@ -721,12 +779,18 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
     const cells=calendarMonthDays(anchor).map(d=>{
      const items=modelAt(weekForDate(d.date)).days.find(day=>day.date===d.date)?.items||[];
      const label=new Intl.DateTimeFormat('nb-NO',{dateStyle:'full',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z'));
-     return '<button type="button" class="sk-action sk-action--choice calendar-v3-month-day'+(d.inMonth?'':' outside')+'" data-calendar-date="'+d.date+'" aria-label="'+escape(label+', '+items.length+' kjente hendelser')+'" aria-pressed="'+String(d.date===anchor)+'"'+(d.date===actualToday?' aria-current="date"':'')+'><strong>'+Number(d.date.slice(-2))+'</strong><small>'+ (items.length?items.length+'':'–')+'</small></button>';
+     const closures=items.filter(i=>i.kind==='municipal');
+     const closureTitle=[...new Set(closures.map(i=>i.title))].join(' · ');
+     return '<button type="button" class="sk-action sk-action--choice calendar-v3-month-day'+(d.inMonth?'':' outside')+(closures.length?' has-school-closure':'')+'" data-calendar-date="'+d.date+'" aria-label="'+escape(label+', '+items.length+' kjente hendelser'+(closureTitle?', '+closureTitle:''))+'" aria-pressed="'+String(d.date===anchor)+'"'+(d.date===actualToday?' aria-current="date"':'')+(d.inMonth?'':' disabled')+'><strong>'+Number(d.date.slice(-2))+'</strong><small>'+ (closureTitle?escape(closureTitle):items.length?items.length+'':'–')+'</small></button>';
     }).join('');
     month.innerHTML=headers+cells;
    }
    coverage.hidden=isActiveWeek&&month.hidden;
-   coverage.textContent='Andre uker viser kjente daterte skolebeskjeder, tilgjengelig lagret skolerute og familieaktiviteter. Ukeplaner og lekseprogresjon for andre uker er ikke hentet.';
+   const schools=[...new Set(profiles.filter(p=>!agendaChildId||p.id===agendaChildId).map(p=>p.school))];
+   const keys=calendarVisibleWeeks(anchor,calendarBrowseMode).filter(w=>!sameCalendarWeek(w,now)).flatMap(w=>schools.map(s=>browseKey(s,w)));
+   const pending=keys.some(k=>browseMunicipalRequests.has(k)),unknown=keys.some(k=>!browseMunicipal.get(k)?.data);
+   const municipalInfo=pending?' Henter skoleruta …':unknown?' Skoleruta er ikke bekreftet for hele perioden.':' Skoleruta viser kommunale datoer; lokale avvik kan forekomme.';
+   coverage.textContent=(nextSelected?(previewBusy?'Sjekker om neste ukes ukeplan er klar …':hasWeekPlan?'Neste ukes tilgjengelige ukeplaner. Lekseprogresjon er ikke hentet.':'Neste ukes ukeplan er ikke klar. Viser kjente avtaler og skolefridager.'):'Månedsplanlegging: skolerute, kjente daterte beskjeder og familieaktiviteter. Ukeplaner vises bare for aktuell eller neste skoleuke.')+municipalInfo;
   }
   calendarEntries=markup.entries;
   el('family-agenda-days').dataset.weekend=String(visible.weekendVisible);
@@ -743,9 +807,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   mobileUI.refreshDays();
   el('family-agenda-undated').hidden=!dated.undated.length;
   const importantUndated=dated.undated.filter(item=>item.important).length;
-  el('family-agenda-undated-summary').textContent=dated.undated.length+
-   ' punkt uten bestemt dag · Vis'+
-   (importantUndated?' · ⚠ '+importantUndated+' viktig'+(importantUndated===1?'':'e'):'');
+  setHtml('family-agenda-undated-summary','<span>'+dated.undated.length+' '+(dated.undated.length===1?'beskjed':'beskjeder')+' uten bestemt dag</span>'+(importantUndated?'<span class="calendar-v31-important">'+importantUndated+' viktig'+(importantUndated===1?'':'e')+'</span>':''));
   el('family-agenda-status').textContent=
    visible.count+' hendelser'+(visible.weekendVisible?' mandag–søndag':' mandag–fredag')+
    ' i uke '+selectedWeek.week+
@@ -1535,20 +1597,21 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
   }
   render();
  });
+ el('family-mobile-nav')?.addEventListener('click',event=>{if(event.target.closest('[data-family-mobile-tab="calendar"]'))render();});
  el('family-calendar-nav')?.addEventListener('click',event=>{
   const action=event.target.closest('[data-calendar-nav]')?.dataset.calendarNav;
   if(!action)return;
-  const anchor=calendarBrowseDate||calendar().today;
+  const now=calendar(),anchor=calendarBrowseDate||now.today;
   if(action==='current'){calendarBrowseDate=null;calendarBrowseMode='week';}
-  else if(action==='week'||action==='month')calendarBrowseMode=action;
-  else if(action==='prev'||action==='next')calendarBrowseDate=shiftCalendarDate(anchor,action==='prev'?-1:1,calendarBrowseMode);
+  else if(action==='week'||action==='month'){calendarBrowseMode=action;if(action==='week'){const target=weekForDate(anchor),bounds=calendarBrowseBounds(now,'week'),start=dayDate(target.year,target.week,0);if(start<bounds.min||start>bounds.max)calendarBrowseDate=null;}}
+  else if(action==='prev'||action==='next'){const step=action==='prev'?-1:1;if(!calendarCanShift(anchor,step,calendarBrowseMode,now))return;calendarBrowseDate=shiftCalendarDate(anchor,step,calendarBrowseMode);}
   else return;
   showWeekend=false;render();
   mobileUI.selectCalendarDate(calendarBrowseDate||calendar().today);
  });
  el('family-calendar-month')?.addEventListener('click',event=>{
   const date=event.target.closest('[data-calendar-date]')?.dataset.calendarDate;
-  if(!date)return;
+  if(!date||event.target.closest('[data-calendar-date]')?.disabled)return;
   calendarBrowseDate=date;showWeekend=false;render();mobileUI.selectCalendarDate(date);
   el('family-calendar-month').querySelector('[data-calendar-date="'+date+'"]')?.focus({preventScroll:true});
  });
