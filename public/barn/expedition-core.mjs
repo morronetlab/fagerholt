@@ -56,7 +56,7 @@ export function expeditionTransition(previous,current,scope,busy=false){
  const snapshot={scope,signature:signature(current),model:current};
  const gained=Boolean(same&&current.done>previous.model.done);
  const revealed=gained?current.milestones.filter(m=>m.reached&&!previous.model.milestones.some(p=>p.id===m.id&&p.reached)).map(m=>m.id):[];
- return {snapshot,display:current,revealed,gained};
+ return {snapshot,display:current,revealed,gained,fromPercent:gained?previous.model.percent:current.percent};
 }
 export function expeditionFinale(model,calendar,bonus,{demo=false,busy=false,companionBusy=false,enabled=false}={}){
  const data=bonus?.finale,otherWeek=Boolean(data&&(data.week!==calendar.week||data.year!==calendar.year));
