@@ -5,8 +5,8 @@ import {dayDate} from '../shared/calendar.mjs';
 import {adventureProgress,readAdventurePrefs,saveAdventurePrefs,unlockAdventureDecor,companionLevel,companionLevelProgress,EVOLUTION_XP,missionXP,normalizeCompanionName,allAdventureMissions,finaleReady} from './child-adventure-core.mjs';
 
 import {destinationScene} from './adventure-art.mjs';
-import {expeditionModel,expeditionTransition,verifiedHoliday,expeditionFinale} from './expedition-core.mjs';
-import {expeditionScene} from './expedition-art.mjs';
+import {expeditionModel,expeditionTransition,verifiedHoliday,expeditionFinale} from './expedition-core.mjs?v=expedition51';
+import {expeditionScene} from './expedition-art.mjs?v=expedition51';
 import {quizMission} from './companion-bonus-core.mjs';
 import {wardrobe,characterArt,characterLandscape,characterRoom,accessoryArt} from './companion-art.mjs';
 import {characters,figureFor,validFigure} from './companion-characters.mjs';
