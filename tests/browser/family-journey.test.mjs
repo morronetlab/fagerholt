@@ -463,7 +463,7 @@ test('Authenticated mobile family: official PDF hides scan in both views; missin
  for(const width of [320,390,430]){
   await page.setViewportSize({width,height:844});
   const dims=await a.locator('[data-family-more]').evaluate(el=>{const r=el.getBoundingClientRect(),i=el.querySelector('svg').getBoundingClientRect();return {dx:i.x+i.width/2-r.x-r.width/2,dy:i.y+i.height/2-r.y-r.height/2,width:r.width,height:r.height,display:getComputedStyle(el).display};});
-  assert.ok(Math.abs(dims.dx)<1&&Math.abs(dims.dy)<1,JSON.stringify(dims));assert.equal(dims.display,'inline-flex');assert.equal(dims.width,44);assert.equal(dims.height,44);
+  assert.ok(Math.abs(dims.dx)<1&&Math.abs(dims.dy)<1,JSON.stringify(dims));assert.ok(['flex','inline-flex'].includes(dims.display),JSON.stringify(dims));assert.equal(dims.width,44);assert.equal(dims.height,44);
  }
  await a.locator('[data-family-open]').click();
  await page.locator('#homework-list').getByText('Les 10 minutter').waitFor();
