@@ -1,7 +1,7 @@
 /** Mock-isolated child app tests; optionally run in WebKit and Firefox in CI. */
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdirSync} from 'node:fs';
 import {chromium,firefox,webkit} from 'playwright';
 import {startStaticServer} from './static-server.mjs';
 import {measureIdleLift} from './companion-motion-helpers.mjs';
@@ -1332,5 +1332,23 @@ test('Unselected companion opens onboarding from compact week launcher on mobile
  assert.equal(await page.locator('#companion-dialog').evaluate(el=>el.matches(':modal')),true);
  await page.locator('#companion-dialog-close').click();
  assert.equal(await page.locator('#child-view-week').isVisible(),true);
+ assert.deepEqual(errors,[]);
+});
+
+test('QA 3.0 child QR session: responsive geometry and synthetic visual evidence',async t=>{
+ const {page,errors}=await open(t,'?pair='+pair);
+ await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor({state:'visible'});
+ const target=process.env.QA_VISUAL_DIR;
+ if(target)mkdirSync(target,{recursive:true});
+ for(const width of [320,390,768,1280]){
+  await page.setViewportSize({width,height:844});
+  for(const route of ['home','week','learn','quiz']){
+   await navigate(page,route);
+   await page.waitForFunction(route=>document.getElementById('child-ready')?.dataset.route===route,route);
+   const size=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+   assert.ok(size.scroll<=size.viewport+2,route+' '+width+' '+JSON.stringify(size));
+   if(target)await page.screenshot({path:target+'/child-'+route+'-'+width+'.png',animations:'disabled'});
+  }
+ }
  assert.deepEqual(errors,[]);
 });
