@@ -1,5 +1,6 @@
 /** Read-only smoke check of live deployment and official PDFs; log only counts. */
 import {checkProductionGuard} from './production-guard.mjs';
+import {checkFrontendAssets} from './qa-production-assets.mjs';
 import {schoolCalendar} from '../lib/calendar.mjs';
 import {pdfPages} from '../netlify/functions/plan.mjs';
 import {extractEnglishGlossaries} from '../lib/english-glossaries.mjs';
@@ -26,7 +27,8 @@ async function inspect(school,candidates){
  if(!grade){warnings.push(school+': requested classes not listed');return;}
  let plan;
  try{
-  plan=await getJson('/api/plan?school='+school+'&grade='+grade);
+  // Routine smoke must not dispatch AI interpretation or trigger repair.
+  plan=await getJson('/api/plan?school='+school+'&grade='+grade+'&statusOnly=1');
   // Poll only the signed read-only status endpoint; no repeated PDF parsing
   // and no extra AI-job dispatches.
   if(plan.aiStatus==='processing'&&plan.jobId){
@@ -114,6 +116,10 @@ try{
   privateApiDenied:guard.privateApiDenied,privateApiNoStore:guard.privateApiNoStore});
  errors.push(...guard.errors);
 }catch(e){errors.push('Operations guard unavailable: '+e.message);}
+try{
+ const assets=await checkFrontendAssets(base);
+ checks.push(...assets.checks);warnings.push(...assets.warnings);errors.push(...assets.errors);
+}catch(e){errors.push('Frontend asset check: '+e.message);}
 await inspect('fagerholt',['3','7']);
 await inspect('sjostrand',['5A']);
 await inspect('sjostrand',['2A','2B','2']);
