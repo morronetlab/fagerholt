@@ -4,7 +4,7 @@ import {frontendAssets,checkFrontendAssets} from '../scripts/qa-production-asset
 const origin='https://www.skoleuka.no';
 const link=path=>'<link rel="stylesheet" href="'+path+'">';
 const script=path=>'<script type="module" src="'+path+'"></script>';
-const html=path=>path==='/'?link('/action-system.css?v=1')+link('/landing-first-time.css?v=2')+link('/family-calendar-v3.css')+script('/app.js?v=1'):link('/action-system.css')+script('/barn/child.mjs');
+const html=path=>path==='/'?link('/action-system.css?v=1')+link('/landing-first-time.css?v=2')+link('/family-calendar-v3.css')+script('/app.js?v=1'):link('/action-system.css')+`<script type="module">import(demo?'/barn/child.mjs?guardian-preview=v22':'/barn/child.mjs')</script>`;
 function fixture(bad=false){
  const calls=[];
  const fetchImpl=async(input,options)=>{
