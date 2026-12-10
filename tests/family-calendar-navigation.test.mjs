@@ -28,3 +28,16 @@ test('browse uses only matching dates and never relocates active homework or und
  assert.deepEqual(active,before);assert.equal(browseCalendarWeek(active,other,now,now),active);
  assert.equal(sameCalendarWeek(now,target),false);
 });
+
+test('Calendar 3.1 limits weekly browsing, allows twelve months of planning, and enumerates month weeks',async()=>{
+ const {calendarBrowseBounds,calendarCanShift,calendarVisibleWeeks}=await import('../public/shared/family-calendar-navigation.mjs');
+ const now=weekForDate('2026-12-30');
+ assert.equal(calendarCanShift(now.today,-1,'week',now),false);
+ assert.equal(calendarCanShift(now.today,1,'week',now),true);
+ assert.equal(calendarCanShift('2027-01-04',1,'week',now),false);
+ assert.equal(calendarBrowseBounds(now,'month').max,'2027-12-01');
+ assert.equal(calendarCanShift('2027-12-01',1,'month',now),false);
+ assert.equal(calendarCanShift(now.today,-1,'month',now),false);
+ assert.equal(calendarCanShift(now.today,1,'week',{...now,upcoming:true}),false);
+ assert.equal(calendarVisibleWeeks('2027-02-01','month').length,4);
+});
