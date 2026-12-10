@@ -4,7 +4,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'
 const safeLink=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}};
 const dateLabel=date=>date?new Intl.DateTimeFormat('nb-NO',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z')):'Uten bestemt dag';
 const kindLabel=item=>contentCategoryLabel(item.kind);
-export function calendarV3Markup(model,{today='',profiles=[],selectedChildId=''}={}){
+export function calendarV3Markup(model,{today='',profiles=[],selectedChildId='',showHomework=true}={}){
  const entries=new Map();let id=0;
  const colors=new Map(profiles.map(p=>p.id).sort().map((id,i)=>[id,1+i%8]));
  const colorOf=id=>colors.get(id)??calendarColor(id);
@@ -30,7 +30,7 @@ export function calendarV3Markup(model,{today='',profiles=[],selectedChildId=''}
   const date=d.date.slice(-2).replace(/^0/,'');
   return '<section class="family-agenda-day calendar-v3-day'+(today===d.date?' today':'')+'" data-date="'+esc(d.date)+'" aria-label="'+esc(d.title)+'">'+
    '<h3><span>'+esc(d.weekday)+'</span><strong>'+esc(date)+'</strong>'+(today===d.date?'<small>I dag</small>':'')+'</h3>'+
-   calendarDayLanes(d).map(l=>'<section class="calendar-v3-lane" data-calendar-lane="'+l.id+'"><h4>'+l.label+'</h4><div class="calendar-v3-lane-items">'+
+   calendarDayLanes(d).filter(l=>showHomework||l.id!=='homework').map(l=>'<section class="calendar-v3-lane" data-calendar-lane="'+l.id+'"><h4>'+l.label+'</h4><div class="calendar-v3-lane-items">'+
     l.entries.map(card).join('')+(l.completed?completed(l.completed,d.date,l.total):'')+
     (!l.entries.length&&!l.completed?.length?'<span class="calendar-v3-empty" aria-hidden="true">–</span>':'')+
     '</div></section>').join('')+'</section>';
