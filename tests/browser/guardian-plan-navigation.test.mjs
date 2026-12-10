@@ -2,6 +2,7 @@
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {mkdir} from 'node:fs/promises';
 import {startStaticServer} from './static-server.mjs';
 
 const days=['Mandag','Tirsdag','Onsdag','Torsdag','Fredag'];
@@ -36,8 +37,8 @@ async function open(t,width){
   }
   window.Date=FixedDate;
   localStorage.setItem('ukeplanen.family.v2',JSON.stringify({version:2,profiles:[
-   {id:'nav-child-a',name:'Ailin',school:'sjostrand',grade:'2',group:''},
-   {id:'nav-child-b',name:'Maya',school:'sjostrand',grade:'5A',group:''}
+   {id:'nav-child-a',name:'Testbarn A',school:'sjostrand',grade:'2',group:''},
+   {id:'nav-child-b',name:'Testbarn B',school:'sjostrand',grade:'5A',group:''}
   ]}));
  },fixed);
  const errors=[],requests=[];
@@ -164,4 +165,30 @@ test('Actual mobile child card has centered ellipsis and retains its accessible 
  }
  await button.click();assert.equal(await button.getAttribute('aria-expanded'),'true');
  await button.click();assert.equal(await button.getAttribute('aria-expanded'),'false');
+});
+
+test('QA 3.0 guardian real markup: mobile, tablet and desktop geometry with synthetic visual evidence',async t=>{
+ const {page,errors}=await open(t,390);
+ const target=process.env.QA_VISUAL_DIR;
+ if(target)await mkdir(target,{recursive:true});
+ const check=async(width,view)=>{
+  const size=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+  assert.ok(size.scroll<=size.viewport+2,view+' '+width+' '+JSON.stringify(size));
+  if(target)await page.screenshot({path:target+'/guardian-'+view+'-'+width+'.png',animations:'disabled'});
+ };
+ for(const width of [320,390,768,1280]){
+  await page.setViewportSize({width,height:844});
+  for(const view of ['overview','calendar','activities']){
+   await page.locator('[data-family-mobile-tab="'+view+'"]').click();
+   await check(width,view);
+  }
+  await page.locator('[data-family-mobile-tab="overview"]').click();
+  await page.locator('#family-cards [data-family-open]').first().click();
+  await page.locator('#guardian-plan-toolbar').waitFor({state:'visible'});
+  await page.locator('#homework-list').getByText('Les for A').waitFor();
+  await check(width,'weekplan');
+  await page.locator('#plan-back-family').click();
+  await page.locator('#family-view').waitFor({state:'visible'});
+ }
+ assert.deepEqual(errors,[]);
 });
