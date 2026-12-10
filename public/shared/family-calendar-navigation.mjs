@@ -27,9 +27,10 @@ export function browseCalendarWeek(active,other,target,activeWeek){
  if(sameCalendarWeek(target,activeWeek))return active;
  const dated=active.upcoming||[];
  const days=other.days.map(day=>{
-  const items=[...day.items],seen=new Set(items.map(x=>x.key));
-  for(const item of dated)if(item.kind==='school'&&item.date===day.date&&!seen.has(item.key)){
-   items.push(item);seen.add(item.key);
+  const identity=x=>x.kind==='school'?JSON.stringify([x.kind,x.childId||x.scope,x.date,x.title]):x.key;
+  const items=[...day.items],seen=new Set(items.map(identity));
+  for(const item of dated)if(item.kind==='school'&&item.date===day.date&&!seen.has(identity(item))){
+   items.push(item);seen.add(identity(item));
   }
   return {...day,items};
  });
@@ -41,4 +42,21 @@ export function calendarWeekLabel(week){
 }
 export function calendarMonthLabel(date){
  return new Intl.DateTimeFormat('nb-NO',{month:'long',year:'numeric',timeZone:'UTC'}).format(parse(date));
+}
+
+/** Weekly detail stops at next school week; month planning spans the next 12
+ * months, not an invented archive. ISO week dates also work over New Year. */
+export function calendarBrowseBounds(now,mode='week'){
+ const first=dayDate(now.year,now.week,0);
+ if(mode==='month')return {min:now.today.slice(0,7)+'-01',max:shiftCalendarDate(now.today,12,'month').slice(0,7)+'-01'};
+ return {min:first,max:now.upcoming?first:shiftCalendarDate(first,1)};
+}
+export function calendarCanShift(anchor,step,mode,now){
+ const {min,max}=calendarBrowseBounds(now,mode);
+ const next=shiftCalendarDate(mode==='week'?dayDate(weekForDate(anchor).year,weekForDate(anchor).week,0):anchor,step,mode);
+ return next>=min&&next<=max;
+}
+export function calendarVisibleWeeks(anchor,mode){
+ const dates=mode==='month'?calendarMonthDays(anchor).map(d=>d.date):[anchor];
+ return [...new Map(dates.map(date=>{const w=weekForDate(date);return [w.year+'-'+w.week,w];})).values()];
 }

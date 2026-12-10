@@ -113,3 +113,41 @@ dialog.calendar-v3-detail::backdrop{background:#142d2266}
  text-align:left;white-space:normal;overflow-wrap:anywhere;
 }
 #family-view #family-agenda-undated-list{padding:8px 0 0}
+
+/* Calendar 3.1 — compact overview with source-aware month planning. */
+#family-view .calendar-v31-navigation{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 4px}
+#family-view .calendar-v31-period-controls,#family-view .calendar-v31-view-controls,#family-view .calendar-v31-segment{display:flex;align-items:center;gap:5px;min-width:0}
+#family-view .calendar-v31-period-controls{flex:0 1 auto}
+#family-view .calendar-v31-period-controls strong{flex:0 1 auto;min-width:0;padding:0 6px;text-align:center;font-size:14px;text-transform:none}
+#family-view .calendar-v31-navigation button.sk-action{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;font-weight:650;color:#205849;background:#fff;border:1px solid #d2e0d6;cursor:pointer}
+#family-view .calendar-v31-period-controls button{width:40px;flex:0 0 40px;padding:0}
+#family-view .calendar-v31-segment{background:#e9eee8;border-radius:11px;padding:3px;gap:3px}
+#family-view .calendar-v31-segment button.sk-action{border:0;background:transparent;min-height:34px}
+#family-view .calendar-v31-segment button[aria-pressed=true]{background:#205849;color:white}
+#family-view .calendar-v31-navigation button:disabled{opacity:.38;cursor:default}
+#family-view .calendar-v31-hint{font-size:12px;color:#64786b;line-height:1.5;margin:0 0 10px}
+#family-view #family-agenda-days.calendar-v3-grid[data-homework=false] .calendar-v3-day{grid-row:span 3}
+#family-view .calendar-v3-lane{padding:6px 6px}
+#family-view .calendar-v3-lane h4{font-size:10px;margin-bottom:4px}
+#family-view .calendar-v3-open strong{font-size:13px;line-height:1.4}
+#family-view .calendar-v3-completed .calendar-v3-open{min-height:32px;padding:5px 7px;border-left:2px solid #91b6a1}
+#family-view .calendar-v3-completed strong{font-size:11px}
+#family-view .calendar-v3-empty{padding:0 2px;font-size:12px}
+#family-view .calendar-v3-month-day.has-school-closure{background:#f8e8e4;border-color:#ddbbb1;color:#784b40}
+#family-view .calendar-v3-month-day.has-school-closure small{font-weight:650;max-width:100%;overflow-wrap:anywhere;line-height:1.2}
+#family-view .calendar-v3-month-day[aria-pressed=true]{background:#205849;color:white}
+#family-view .calendar-v31-important{margin-left:auto;color:#87571e;background:#f7ead0;border-radius:6px;padding:3px 7px;font-size:11px;white-space:nowrap}
+@media(max-width:700px){
+ #family-view .calendar-v31-navigation{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+ #family-view .calendar-v31-period-controls{justify-content:space-between;width:100%}
+ #family-view .calendar-v31-period-controls strong{flex:1;font-size:13px}
+ #family-view .calendar-v31-view-controls{justify-content:space-between;width:100%}
+ #family-view .calendar-v31-navigation button.sk-action{min-height:44px}
+ #family-view .calendar-v31-segment button.sk-action{min-height:38px}
+ #family-view .calendar-v3-month-day.has-school-closure small{font-size:9px;max-height:3em;overflow:hidden}
+ #family-view .calendar-v3-lane{padding:9px 10px}
+ #family-view .calendar-v3-open strong{font-size:14px}
+ #family-view .calendar-v3-completed strong{font-size:12px}
+}
+
+@media(max-width:700px){#family-view .calendar-v3-completed .calendar-v3-open{min-height:44px}}

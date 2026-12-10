@@ -223,6 +223,11 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  await parent.locator('#onboard-dashboard').click();
  await parent.locator('#family-cards .family-child').nth(1).waitFor();
  assert.equal(backend.state.children.length,2);
+ // Future month obtains municipal closures from the real public endpoint contract.
+ await parent.route('**/api/school-calendar?**',route=>{
+  const u=new URL(route.request().url()),schoolId=u.searchParams.get('school'),year=Number(u.searchParams.get('year')),week=Number(u.searchParams.get('week'));
+  return route.fulfill({json:{schoolId,year,week,sourceStatus:'live',events:week===52?[{date:'2026-12-23',label:'Juleferie',schoolFree:true,sfoClosed:false,sfoStatus:'unknown'}]:[]}});
+ });
  // Calendar 3.0 uses the real guardian rendering and native modal.
  await parent.locator('[data-family-mobile-tab="calendar"]').click();
  const calendarCard=parent.locator('#family-agenda-days .kind-homework [data-calendar-entry]').first();
@@ -236,7 +241,9 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  const activeWeekLabel=await parent.locator('#family-week').textContent();
  const activePeriod=await parent.locator('#family-calendar-period').textContent();
  const activeDate=await parent.locator('#family-agenda-days > [data-date]').first().getAttribute('data-date');
+ assert.equal(await parent.locator('[data-calendar-nav="prev"]').isDisabled(),true);
  await parent.locator('[data-calendar-nav="next"]').click();
+ assert.equal(await parent.locator('[data-calendar-nav="next"]').isDisabled(),true);
  assert.notEqual(await parent.locator('#family-calendar-period').textContent(),activePeriod);
  assert.equal(await parent.locator('#family-week').textContent(),activeWeekLabel);
  assert.equal(await parent.locator('#family-agenda-days .kind-homework').count(),0);
@@ -244,8 +251,18 @@ test('Two guardians, two children: OTP, invite, QR, install, shared homework and
  await parent.locator('[data-calendar-nav="month"]').click();
  assert.equal(await parent.locator('#family-calendar-month').isVisible(),true);
  assert.ok(await parent.locator('#family-calendar-month [data-calendar-date]').count()>=28);
- await parent.locator('#family-calendar-month [data-calendar-date]').first().click();
+ await parent.locator('#family-calendar-month [data-calendar-date]:not([disabled])').first().click();
  assert.equal(await parent.locator('#family-calendar-month [aria-pressed="true"]').count(),1);
+ // The selected next week is in November. Navigate exactly one month to December.
+ assert.match(await parent.locator('#family-calendar-period').innerText(),/november 2026/i);
+ await parent.locator('[data-calendar-nav="next"]').click();
+ assert.match(await parent.locator('#family-calendar-period').innerText(),/desember 2026/i);
+ const holiday=parent.locator('#family-calendar-month [data-calendar-date="2026-12-23"]');
+ await holiday.getByText('Juleferie',{exact:true}).waitFor();
+ await holiday.click();
+ assert.equal(await parent.locator('#family-agenda-days [data-calendar-lane="homework"]').count(),0);
+ assert.ok(await parent.locator('#family-agenda-days .kind-municipal').count()>0);
+ assert.equal(await parent.locator('#family-return').isVisible(),false);
  await parent.locator('[data-calendar-nav="current"]').click();
  assert.equal(await parent.locator('#family-calendar-period').textContent(),activePeriod);
  assert.equal(await parent.locator('#family-agenda-days > [data-date]').first().getAttribute('data-date'),activeDate);
