@@ -347,3 +347,34 @@ end;$$;
 reset role;
 delete from public.children where id='00000000-0000-4000-8000-000000000001';
 do $$begin if exists(select 1 from public.family_homework_schedule) then raise exception 'Schedule deletion cascade failed';end if;end;$$;
+
+-- QA 3.1: release contract against actual feature SQL in disposable Postgres.
+-- The minimal earlier fixture deliberately omitted the base RLS and auth/storage
+-- schemas; recreate only the base contract necessary for this isolated test.
+create table public.families(id uuid primary key);
+create schema auth;
+create table auth.users(id uuid primary key);
+create schema storage;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(name text,bucket_id text,created_at timestamptz);
+grant usage on schema storage to service_role;
+grant select on storage.buckets to service_role;
+\ir ../../supabase/family_scan_plans_v1.sql
+alter table public.child_device_sessions enable row level security;
+alter table public.homework_progress enable row level security;
+alter table public.packing_progress enable row level security;
+grant select on public.homework_progress,public.packing_progress to authenticated;
+\ir ../../supabase/qa_release_schema_v1.sql
+set role service_role;
+do $$declare r jsonb; begin
+ r:=public.qa_release_schema_v1();
+ if (select count(*) from jsonb_each(r->'checks'))<>20 or exists(select 1 from jsonb_each(r->'checks') where value<>'true'::jsonb) then raise exception 'Release contract failed: %',r;end if;
+end;$$;
+reset role;
+begin;
+alter table public.homework_progress disable trigger award_verified_child_checklist;
+set role service_role;
+do $$begin if public.qa_release_schema_v1()->'checks'->>'trigger:homework_progress.award_verified_child_checklist'<>'false' then raise exception 'Disabled trigger not detected';end if;end;$$;
+reset role;
+rollback;
+do $$begin if has_function_privilege('authenticated','public.qa_release_schema_v1()','EXECUTE') or has_function_privilege('anon','public.qa_release_schema_v1()','EXECUTE') then raise exception 'Unauthorized schema RPC access';end if;end;$$;
