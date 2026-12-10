@@ -473,7 +473,7 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 #child-adventure[data-expedition-motion=true] .expedition-hero[data-expedition-celebrate=true] .expedition-traveller{animation:expedition-hop .65s ease-out both}
 #child-adventure[data-expedition-motion=true] .expedition-hero[data-expedition-celebrate=true] .expedition-discovery{animation:expedition-appear .6s ease-out both}
 #child-adventure[data-expedition-motion=true] [data-new-discovery=true] .expedition-stop-icon{animation:expedition-unlock .65s ease-out both}
-@keyframes expedition-hop{0%,100%{transform:translateX(-50%)}40%{transform:translate(-50%,-12px)}}
+@keyframes expedition-hop{0%{left:clamp(42px,var(--journey-from),calc(100% - 42px));transform:translateX(-50%)}40%{transform:translate(-50%,-12px)}100%{left:clamp(42px,var(--journey-position),calc(100% - 42px));transform:translateX(-50%)}}
 @keyframes expedition-appear{from{opacity:.35}to{opacity:1}}
 @keyframes expedition-unlock{0%,100%{transform:scale(1)}40%{transform:scale(1.14)}}
 @media(prefers-reduced-motion:reduce){#child-adventure .expedition-traveller,#child-adventure .expedition-discovery,#child-adventure .expedition-stop-icon{animation:none!important}}
