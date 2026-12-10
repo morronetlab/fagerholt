@@ -753,7 +753,10 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    const otherSummaries=new Map(profiles.map(p=>[p.id,profileSummary(p,otherPlans.get(p.id),target,()=>null)]));
    const other=buildFamilyWeekAgenda({profiles,calendars:knownCalendars,plans:otherPlans,summaries:otherSummaries,
     activities:activityUI.getRows(),calendar:target,childId:agendaChildId});
-   const result=browseCalendarWeek(activeDated,calendarDateModel(other,target),target,now);
+   const datedOther=calendarDateModel(other,target);
+   if(isNext)for(const day of datedOther.days)for(const item of day.items)if(item.kind==='homework')item.preview=true;
+   const result=browseCalendarWeek(activeDated,datedOther,target,now);
+   if(isNext){result.undated=datedOther.undated;result.count+=result.undated.length;}
    weekModels.set(key,result);return result;
   };
   const dated=modelAt(selectedWeek);
@@ -788,7 +791,7 @@ export function initFamilyUI({onModeChange,onOpenProfile,onOpenSingle,onReportIs
    coverage.hidden=isActiveWeek&&month.hidden;
    const schools=[...new Set(profiles.filter(p=>!agendaChildId||p.id===agendaChildId).map(p=>p.school))];
    const keys=calendarVisibleWeeks(anchor,calendarBrowseMode).filter(w=>!sameCalendarWeek(w,now)).flatMap(w=>schools.map(s=>browseKey(s,w)));
-   const pending=keys.some(k=>browseMunicipalRequests.has(k)),unknown=keys.some(k=>!browseMunicipal.get(k)?.data);
+   const pending=keys.some(k=>browseMunicipalRequests.has(k)),unknown=keys.some(k=>!browseMunicipal.get(k)?.data)||calendarVisibleWeeks(anchor,calendarBrowseMode).some(w=>sameCalendarWeek(w,now)&&schools.some(s=>!cacheableCalendar(calendars.get(s),s,now.year,now.week)));
    const municipalInfo=pending?' Henter skoleruta …':unknown?' Skoleruta er ikke bekreftet for hele perioden.':' Skoleruta viser kommunale datoer; lokale avvik kan forekomme.';
    coverage.textContent=(nextSelected?(previewBusy?'Sjekker om neste ukes ukeplan er klar …':hasWeekPlan?'Neste ukes tilgjengelige ukeplaner. Lekseprogresjon er ikke hentet.':'Neste ukes ukeplan er ikke klar. Viser kjente avtaler og skolefridager.'):'Månedsplanlegging: skolerute, kjente daterte beskjeder og familieaktiviteter. Ukeplaner vises bare for aktuell eller neste skoleuke.')+municipalInfo;
   }
