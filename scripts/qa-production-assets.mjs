@@ -1,4 +1,5 @@
 /** QA 3.0 public asset smoke. No authentication, private responses or AI work. */
+import {schoolCalendar} from '../public/shared/calendar.mjs';
 const cleanOrigin=origin=>{
  const u=new URL(origin);
  if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('Expected clean HTTPS origin');
@@ -13,6 +14,11 @@ export function frontendAssets(html,base){
   const u=new URL(kind==='css'?attrs.href:attrs.src,base);
   if(u.origin!==new URL(base).origin||u.username||u.password)continue;
   urls.set(u.href,{url:u.href,kind});
+ }
+ // Child PWA uses an inline conditional module loader rather than a src.
+ for(const match of html.matchAll(/['"](\/barn\/child\.mjs(?:\?[^'"]*)?)['"]/g)){
+  const u=new URL(match[1],base);
+  urls.set(u.href,{url:u.href,kind:'js'});
  }
  return [...urls.values()];
 }
@@ -52,8 +58,9 @@ export async function checkFrontendAssets(origin,{fetchImpl=fetch,timeout=12000,
  }));
  // No body is read from the anonymous private route.
  try{
-  const {res}=await get(new URL('/api/scan-plan?action=list&childId=00000000-0000-4000-8000-000000000000&year=2026&week=50',base));
-  const denied=[400,401,403].includes(res.status),noStore=/\bno-store\b/i.test(res.headers.get('cache-control')||'');
+  const {year,week}=schoolCalendar();
+  const {res}=await get(new URL('/api/scan-plan?action=list&childId=00000000-0000-4000-8000-000000000000&year='+year+'&week='+week,base));
+  const denied=[401,403].includes(res.status),noStore=/\bno-store\b/i.test(res.headers.get('cache-control')||'');
   checks.push({type:'scan-anonymous-guard',denied,noStore});
   if(!denied||!noStore)errors.push('Private scan endpoint must deny anonymous access and use no-store');
  }catch(e){errors.push('Scan guard: '+e.message);}
