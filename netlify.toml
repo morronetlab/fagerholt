@@ -275,3 +275,29 @@
     Cache-Control = "private, no-store"
     Referrer-Policy = "no-referrer"
     X-Robots-Tag = "noindex, nofollow"
+
+# Guardian app entrypoints and final cascade: revalidate on every navigation.
+[[headers]]
+  for = "/app.js"
+  [headers.values]
+    Cache-Control = "public, no-cache, must-revalidate"
+
+[[headers]]
+  for = "/family-ui.mjs"
+  [headers.values]
+    Cache-Control = "public, no-cache, must-revalidate"
+
+[[headers]]
+  for = "/scan-plan-ui.mjs"
+  [headers.values]
+    Cache-Control = "public, no-cache, must-revalidate"
+
+[[headers]]
+  for = "/action-system.css"
+  [headers.values]
+    Cache-Control = "public, no-cache, must-revalidate"
+
+[[headers]]
+  for = "/landing-first-time.css"
+  [headers.values]
+    Cache-Control = "public, no-cache, must-revalidate"
