@@ -27,9 +27,10 @@ export function browseCalendarWeek(active,other,target,activeWeek){
  if(sameCalendarWeek(target,activeWeek))return active;
  const dated=active.upcoming||[];
  const days=other.days.map(day=>{
-  const items=[...day.items],seen=new Set(items.map(x=>x.key));
-  for(const item of dated)if(item.kind==='school'&&item.date===day.date&&!seen.has(item.key)){
-   items.push(item);seen.add(item.key);
+  const identity=x=>x.kind==='school'?JSON.stringify([x.kind,x.childId||x.scope,x.date,x.title]):x.key;
+  const items=[...day.items],seen=new Set(items.map(identity));
+  for(const item of dated)if(item.kind==='school'&&item.date===day.date&&!seen.has(identity(item))){
+   items.push(item);seen.add(identity(item));
   }
   return {...day,items};
  });
@@ -48,7 +49,7 @@ export function calendarMonthLabel(date){
 export function calendarBrowseBounds(now,mode='week'){
  const first=dayDate(now.year,now.week,0);
  if(mode==='month')return {min:now.today.slice(0,7)+'-01',max:shiftCalendarDate(now.today,12,'month').slice(0,7)+'-01'};
- return {min:first,max:shiftCalendarDate(first,1)};
+ return {min:first,max:now.upcoming?first:shiftCalendarDate(first,1)};
 }
 export function calendarCanShift(anchor,step,mode,now){
  const {min,max}=calendarBrowseBounds(now,mode);
