@@ -24,7 +24,7 @@ export function calendarV3Markup(model,{today='',profiles=[],selectedChildId=''}
   const key=String(++id);entries.set(key,{kind:'homework-group',date,title:'Fullførte lekser',items});
   return '<article class="family-agenda-item kind-homework content-kind-homework calendar-v3-completed" data-calendar-count="'+items.length+'">'+
    '<button type="button" class="calendar-v3-open sk-action sk-action--card" data-calendar-entry="'+key+'" aria-haspopup="dialog" aria-controls="family-calendar-detail">'+
-   '<strong>✓ '+items.length+' av '+total+' ferdig</strong><span class="calendar-v3-person">Se fullførte lekser</span></button></article>';
+   '<strong>✓ '+(items.length===total?'Alle ferdig':items.length+' av '+total+' ferdig')+'</strong></button></article>';
  }
  const days=model.days.map(d=>{
   const date=d.date.slice(-2).replace(/^0/,'');
