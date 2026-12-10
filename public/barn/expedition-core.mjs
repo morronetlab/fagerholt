@@ -36,7 +36,7 @@ export function expeditionModel(model,calendar,{holiday=false,incomplete=false}=
 /** Only an exact school/week source can establish a full school holiday. */
 export function verifiedHoliday(child,calendar,municipal){
  if(!child||!calendar||municipal?.schoolId!==child.school||municipal?.year!==calendar.year||
-  municipal?.week!==calendar.week||!['live','snapshot'].includes(municipal.sourceStatus))return false;
+  municipal?.week!==calendar.week||!['live','snapshot'].includes(municipal.sourceStatus)||!Array.isArray(municipal.events))return false;
  const jan4=new Date(Date.UTC(calendar.year,0,4));
  const monday=jan4.getTime()-((jan4.getUTCDay()+6)%7)*86400000+(calendar.week-1)*604800000;
  return Array.from({length:5},(_,i)=>new Date(monday+i*86400000).toISOString().slice(0,10))
