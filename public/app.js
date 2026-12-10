@@ -1,5 +1,5 @@
 import {siteConfig} from './site-config.mjs';
-import {initFamilyUI} from './family-ui.mjs?v=20261210-3';
+import {initFamilyUI} from './family-ui.mjs?v=20261210-31';
 import {shouldShowScan} from './scan-plan-ui.mjs?v=20261210-3';
 import {initSchoolWeather} from './shared/school-weather-ui.mjs';
 import {childSetupInfo} from './shared/child-setup-state.mjs';
