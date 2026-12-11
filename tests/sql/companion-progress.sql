@@ -420,3 +420,25 @@ do $weekly_v2_test$begin
  exception when check_violation then null;end;
 end;$weekly_v2_test$;
 reset role;
+
+-- 5.2.2: single extra image repair is restricted to 2026-W51.
+\ir ../../supabase/weekly_expedition_content_v3.sql
+set role service_role;
+do $weekly_v3_test$begin
+ if public.qa_weekly_expedition_v3() is distinct from true then raise exception 'Weekly v3 release gate failed';end if;
+ update public.weekly_expedition_content set status='generated',text_status='generated',image_status='failed',content='{"title":"Retained"}',published_at=now() where year=2026 and week=51;
+ update public.weekly_expedition_content set manual_image_retry_count=1,image_status='generating' where year=2026 and week=51 and manual_image_retry_count=0 and image_status='failed';
+ if not found then raise exception 'Repair claim missing';end if;
+ update public.weekly_expedition_content set manual_image_retry_count=1 where year=2026 and week=51 and manual_image_retry_count=0;
+ if found then raise exception 'Duplicate image repair';end if;
+ begin
+  update public.weekly_expedition_content set manual_image_retry_count=2 where year=2026 and week=51;
+  raise exception 'Image repair budget not enforced';
+ exception when check_violation then null;end;
+ begin
+  update public.weekly_expedition_content set manual_image_retry_count=1 where year=2026 and week=50;
+  raise exception 'Unapproved repair scope';
+ exception when check_violation then null;end;
+ if not exists(select 1 from public.weekly_expedition_content where year=2026 and week=51 and content->>'title'='Retained' and attempt_count=2) then raise exception 'Existing story changed';end if;
+end;$weekly_v3_test$;
+reset role;
