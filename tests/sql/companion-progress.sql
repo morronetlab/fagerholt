@@ -378,3 +378,23 @@ do $$begin if public.qa_release_schema_v1()->'checks'->>'trigger:homework_progre
 reset role;
 rollback;
 do $$begin if has_function_privilege('authenticated','public.qa_release_schema_v1()','EXECUTE') or has_function_privilege('anon','public.qa_release_schema_v1()','EXECUTE') then raise exception 'Unauthorized schema RPC access';end if;end;$$;
+
+-- 5.2: the weekly claim is permanent, unique and service-only.
+\ir ../../supabase/weekly_expedition_content_v1.sql
+set role service_role;
+insert into public.weekly_expedition_content(year,week) values(2026,50);
+insert into public.weekly_expedition_content(year,week) values(2026,50) on conflict(year,week) do nothing;
+do $$begin
+ if (select count(*) from public.weekly_expedition_content)<>1 then raise exception 'Weekly claim not unique';end if;
+ begin
+  update public.weekly_expedition_content set status='generated' where year=2026 and week=50;
+  raise exception 'Incomplete publication allowed';
+ exception when check_violation then null;end;
+end;$$;
+update public.weekly_expedition_content set status='generated',content='{"title":"Test"}',published_at=now() where year=2026 and week=50;
+reset role;
+do $$begin
+ if has_table_privilege('anon','public.weekly_expedition_content','SELECT,INSERT,UPDATE,DELETE') or has_table_privilege('authenticated','public.weekly_expedition_content','SELECT,INSERT,UPDATE,DELETE') then raise exception 'Public direct weekly table access';end if;
+ if not (select relrowsecurity from pg_class where oid='public.weekly_expedition_content'::regclass) then raise exception 'Weekly RLS disabled';end if;
+ if not exists(select 1 from storage.buckets where id='weekly-expedition-scenes' and not public and file_size_limit=2000000) then raise exception 'Weekly private bucket absent';end if;
+end;$$;
