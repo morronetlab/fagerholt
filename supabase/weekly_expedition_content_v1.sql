@@ -17,5 +17,20 @@ grant select,insert,update on public.weekly_expedition_content to service_role;
 -- Private object storage: public content served only by the read endpoint.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('weekly-expedition-scenes','weekly-expedition-scenes',false,2000000,array['image/jpeg']);
+create function public.qa_weekly_expedition_v1() returns boolean
+language sql stable security invoker set search_path='' as $
+ select coalesce((select relrowsecurity from pg_catalog.pg_class where oid=pg_catalog.to_regclass('public.weekly_expedition_content')),false)
+ and not pg_catalog.has_table_privilege('anon','public.weekly_expedition_content','SELECT,INSERT,UPDATE,DELETE')
+ and not pg_catalog.has_table_privilege('authenticated','public.weekly_expedition_content','SELECT,INSERT,UPDATE,DELETE')
+ and pg_catalog.has_table_privilege('service_role','public.weekly_expedition_content','SELECT')
+ and pg_catalog.has_table_privilege('service_role','public.weekly_expedition_content','INSERT')
+ and pg_catalog.has_table_privilege('service_role','public.weekly_expedition_content','UPDATE')
+ and exists(select 1 from pg_catalog.pg_constraint where conrelid=pg_catalog.to_regclass('public.weekly_expedition_content') and contype='p' and pg_catalog.pg_get_constraintdef(oid)='PRIMARY KEY (year, week)')
+ and exists(select 1 from storage.buckets where id='weekly-expedition-scenes' and not public and file_size_limit=2000000)
+ and not pg_catalog.has_function_privilege('anon','public.qa_weekly_expedition_v1()','EXECUTE')
+ and not pg_catalog.has_function_privilege('authenticated','public.qa_weekly_expedition_v1()','EXECUTE');
+$;
+revoke all on function public.qa_weekly_expedition_v1() from public,anon,authenticated;
+grant execute on function public.qa_weekly_expedition_v1() to service_role;
 notify pgrst,'reload schema';
 commit;
