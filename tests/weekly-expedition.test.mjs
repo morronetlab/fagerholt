@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {localExpeditionPack,normalizeWeeklyPack,expeditionSeason,validExpeditionWeek,expeditionPresentation} from '../public/barn/expedition-content.mjs';
 import {expeditionModel} from '../public/barn/expedition-core.mjs';
-import {generateWeek,targetWeek,generateText,generateImage} from '../lib/weekly-expedition.mjs';
+import {generateWeek,targetWeek,generateText,generateImage,retryKind,schema} from '../lib/weekly-expedition.mjs';
 import {createWorker} from '../netlify/functions/weekly-expedition-background.mjs';
 import {createRead} from '../netlify/functions/expedition-content.mjs';
 import {signJob} from '../lib/ai-runtime.mjs';
@@ -27,8 +27,13 @@ function dbFixture(){
   const u=new URL(input);calls.push([u.pathname,opts.method]);
   if(u.pathname.includes('storage/v1')){uploads++;return Response.json({Key:'test'});}
   if(opts.method==='POST'){if(row)return Response.json([]);row=JSON.parse(opts.body);return Response.json([row]);}
-  if(opts.method==='PATCH'){Object.assign(row,JSON.parse(opts.body));return new Response(null,{status:204});}
-  return Response.json(row?.status==='generated'?[row]:[]);
+  if(opts.method==='PATCH'){
+   if(u.searchParams.has('attempt_count')&&u.searchParams.get('attempt_count')!=='eq.'+row?.attempt_count)return Response.json([]);
+   if(u.searchParams.has('status')&&u.searchParams.get('status')!=='eq.'+row?.status)return Response.json([]);
+   Object.assign(row,JSON.parse(opts.body));
+   return opts.headers.Prefer==='return=representation'?Response.json([structuredClone(row)]):new Response(null,{status:204});
+  }
+  return Response.json(row&&(!u.searchParams.has('status')||u.searchParams.get('status')==='eq.'+row.status)?[structuredClone(row)]:[]);
  };
  return {fetchImpl,calls,get row(){return row;},get uploads(){return uploads;}};
 }
@@ -72,7 +77,35 @@ test('AI request is bounded, uses structured response, and fails closed on moder
  const calls=[];
  const fake=async(url,opts)=>{calls.push(JSON.parse(opts.body));return Response.json(url.endsWith('/responses')?{output:[{content:[{type:'output_text',text:JSON.stringify(content)}]}]}:{results:[{flagged:true}]});};
  await assert.rejects(generateText(env,fake,cal),/moderation/);
- assert.equal(calls[0].store,false);assert.equal(calls[0].max_output_tokens,1800);assert.equal(calls[0].text.format.strict,true);
+ assert.equal(calls[0].store,false);assert.equal(calls[0].max_output_tokens,2200);assert.equal(calls[0].text.format.strict,true);
  assert.equal(calls.length,2);
  let count=0;await assert.rejects(generateImage(env,async()=>{count++;return Response.json({data:[{b64_json:'bad'}]});},cal),/JPEG|image/);assert.equal(count,1);
+});
+
+test('Explicit retry is atomic and only one additional attempt is allowed',async()=>{
+ const f=dbFixture();let calls=0;
+ await generateWeek(env,f.fetchImpl,cal,{now,text:async()=>{throw Error('failure');}});
+ assert.equal(retryKind(f.row,env),'full');
+ const opts={now,retry:'full',text:async()=>{calls++;return content;},image:async()=>Buffer.from('fake')};
+ const results=await Promise.all(Array.from({length:5},()=>generateWeek(env,f.fetchImpl,cal,opts)));
+ assert.equal(results.filter(x=>x==='generated').length,1);assert.equal(calls,1);
+ assert.equal(f.row.attempt_count,2);assert.equal(f.row.attempts.length,2);
+ assert.equal(await generateWeek(env,f.fetchImpl,cal,opts),'already-claimed');
+});
+test('Manual image retry preserves approved story and never regenerates text',async()=>{
+ const f=dbFixture();await generateWeek(env,f.fetchImpl,cal,{now,text:async()=>content,image:async()=>{throw Error('image');}});
+ const previous=structuredClone(f.row.content);
+ assert.equal(retryKind(f.row,env),'image');
+ assert.equal(await generateWeek(env,f.fetchImpl,cal,{now,retry:'image',text:async()=>{throw Error('must not call');},image:async()=>Buffer.from('fake')}),'generated');
+ assert.deepEqual(f.row.content,previous);assert.equal(f.row.image_status,'generated');assert.equal(f.row.attempt_count,2);
+});
+test('Error diagnostics expose only safe stage, code and request ID; token usage retained',async()=>{
+ const f=dbFixture();
+ const fetchImpl=async(url,opts)=>url.startsWith('https://api.openai.com/')?new Response(JSON.stringify({error:{code:'model_not_found',message:'SECRET provider detail'}}),{status:404,headers:{'x-request-id':'req_test'}}):f.fetchImpl(url,opts);
+ assert.equal(await generateWeek(env,fetchImpl,cal,{now}),'failed');
+ const a=f.row.attempts[0];assert.equal(a.errors[0].providerCode,'model_not_found');assert.equal(a.errors[0].httpStatus,404);assert.equal(a.errors[0].stage,'text');assert.equal(a.errors[0].requestId,'req_test');
+ assert.ok(!JSON.stringify(a).includes('SECRET'));assert.equal(a.calls[0].outcome,'started');
+ const events=[];await generateText(env,async(url)=>Response.json(url.endsWith('/responses')?{output:[{content:[{type:'output_text',text:JSON.stringify(content)}]}],usage:{input_tokens:100,output_tokens:200,total_tokens:300}}:{results:[{flagged:false}]}),cal,async e=>events.push(e));
+ assert.equal(events.find(e=>e.stage==='text'&&e.outcome==='response').totalTokens,300);
+ assert.equal(schema.properties.title.maxLength,65);assert.equal(schema.properties.milestoneTitles.minItems,5);
 });
