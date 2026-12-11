@@ -30,11 +30,37 @@ export function localExpeditionPack(calendar){
 const safeText=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&!/[<>\u0000-\u001f\u007f]/u.test(v)&&!/(?:https?:|www\.|mailto:)/iu.test(v);
 export const packFields={title:65,intro:180,freeWeekText:150,holidayText:150,completedText:150};
 export const packLists={milestoneTitles:[5,30],milestoneStoryBeats:[5,130],discoveryTexts:[3,110]};
+/** Versioned data-only scene vocabulary. No arbitrary CSS, markup, URLs or code. */
+export const VISUAL_EFFECTS=Object.freeze(['fireflies','starlight','embers','bubbles','snow','clouds','sparks','dust','mist','rain','lightbeams','waterfall','spores','petals','aurora','crystals','lanterns','ripples']);
+export const VISUAL_MOODS=Object.freeze(['warm','cool','dreamy','bright','twilight']);
+const pointSchema={type:'object',additionalProperties:false,properties:{x:{type:'integer',minimum:15,maximum:85},y:{type:'integer',minimum:12,maximum:30}},required:['x','y']};
+export const visualSchema={type:'object',additionalProperties:false,properties:{
+ version:{type:'integer',enum:[1]},effects:{type:'array',minItems:1,maxItems:3,items:{type:'string',enum:[...VISUAL_EFFECTS]}},
+ mood:{type:'string',enum:[...VISUAL_MOODS]},particleColor:{type:'string',pattern:'^#[0-9A-Fa-f]{6}$'},lightColor:{type:'string',pattern:'^#[0-9A-Fa-f]{6}$'},
+ route:{type:'array',minItems:3,maxItems:3,items:pointSchema}
+},required:['version','effects','mood','particleColor','lightColor','route']};
+const isColor=v=>typeof v==='string'&&/^#[0-9A-Fa-f]{6}$/.test(v);
+const isInt=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+export function validateExpeditionVisual(v){
+ if(!v||typeof v!=='object'||Array.isArray(v)||v.version!==1||!VISUAL_MOODS.includes(v.mood)||!isColor(v.particleColor)||!isColor(v.lightColor))return null;
+ if(!Array.isArray(v.effects)||v.effects.length<1||v.effects.length>3||new Set(v.effects).size!==v.effects.length||!v.effects.every(e=>VISUAL_EFFECTS.includes(e)))return null;
+ if(!Array.isArray(v.route)||v.route.length!==3||!v.route.every(p=>p&&typeof p==='object'&&isInt(p.x,15,85)&&isInt(p.y,12,30)))return null;
+ return {version:1,effects:[...v.effects],mood:v.mood,particleColor:v.particleColor,lightColor:v.lightColor,route:v.route.map(p=>({x:p.x,y:p.y}))};
+}
+export const neutralExpeditionVisual=()=>({version:1,effects:['starlight'],mood:'dreamy',particleColor:'#fff2b5',lightColor:'#ffe4a4',route:[{x:15,y:13},{x:50,y:16},{x:85,y:13}]});
+export function expeditionJourneyPosition(visual,percent){
+ const route=(validateExpeditionVisual(visual)||neutralExpeditionVisual()).route;
+ const n=Math.max(0,Math.min(100,Number.isFinite(percent)?percent:0))/50;
+ const i=Math.min(1,Math.floor(n)),f=n-i;
+ return {x:Math.round(route[i].x+(route[i+1].x-route[i].x)*f),y:Math.round(route[i].y+(route[i+1].y-route[i].y)*f)};
+}
+
 export function validatePackContent(input){
  if(!input||typeof input!=='object'||Array.isArray(input))return null;
  const output={};
  for(const [key,max] of Object.entries(packFields)){if(!safeText(input[key],max))return null;output[key]=input[key].trim();}
  for(const [key,[count,max]] of Object.entries(packLists)){const a=input[key];if(!Array.isArray(a)||a.length!==count||!a.every(v=>safeText(v,max)))return null;output[key]=a.map(v=>v.trim());}
+ const visual=validateExpeditionVisual(input.visual);if(visual)output.visual=visual;
  return output;
 }
 export function normalizeWeeklyPack(input,calendar){

@@ -10,7 +10,8 @@ import {signJob} from '../lib/ai-runtime.mjs';
 const cal={year:2026,week:50},now=()=>Date.parse('2026-12-10T12:00:00Z');
 const env={CONTEXT:'production',SUPABASE_URL:'https://test.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_'+ 'x'.repeat(40),AI_JOB_SECRET:'x'.repeat(32),OPENAI_API_KEY:'mock-only',SKOLEUKA_EXPEDITION_AI_ENABLED:'true'};
 const local=localExpeditionPack(cal);
-const content={...local,title:'Mysteriet ved stjernene'};
+const visual={version:1,effects:['aurora','snow','lanterns'],mood:'twilight',particleColor:'#ffffff',lightColor:'#91ccff',route:[{x:20,y:14},{x:52,y:22},{x:80,y:14}]};
+const content={...local,title:'Mysteriet ved stjernene',visual};
 const valid={...content,source:'ai',hasImage:true};
 test('Weekly content is validated, scoped, sanitized and only changes presentation',()=>{
  assert.equal(validExpeditionWeek(2026,53),true);assert.equal(validExpeditionWeek(2027,53),false);
@@ -79,7 +80,7 @@ test('AI request is bounded, uses structured response, and fails closed on moder
  const calls=[];
  const fake=async(url,opts)=>{calls.push(JSON.parse(opts.body));return Response.json(url.endsWith('/responses')?{output:[{content:[{type:'output_text',text:JSON.stringify(content)}]}]}:{results:[{flagged:true}]});};
  await assert.rejects(generateText(env,fake,cal),/moderation/);
- assert.equal(calls[0].store,false);assert.equal(calls[0].max_output_tokens,2200);assert.equal(calls[0].text.format.strict,true);
+ assert.equal(calls[0].store,false);assert.equal(calls[0].max_output_tokens,2200);assert.equal(calls[0].text.format.strict,true);assert.ok(calls[0].text.format.schema.required.includes('visual'));assert.ok(!calls[0].input.includes('verden '+local.title));
  assert.equal(calls.length,2);
  let count=0;await assert.rejects(generateImage(env,async()=>{count++;return Response.json({data:[{b64_json:'bad'}]});},cal,content),/JPEG|image/);assert.equal(count,1);
 });
@@ -164,4 +165,15 @@ test('Week 51 repair is one atomic image-only claim; original text and prior his
  const results=await Promise.all(Array.from({length:5},()=>generateWeek(env,f.fetchImpl,week,opts)));
  assert.equal(results.filter(x=>x==='generated').length,1);assert.equal(images,1);assert.equal(f.row.attempt_count,2);assert.equal(f.row.manual_image_retry_count,1);assert.deepEqual(f.row.attempts,seed.attempts);assert.deepEqual(f.row.content,seed.content);assert.equal(f.row.published_at,seed.published_at);assert.equal(f.row.image_repair.kind,'image-repair');
  assert.equal(await generateWeek(env,f.fetchImpl,week,opts),'already-claimed');
+});
+
+test('New visual configuration survives generation and public reads without changing legacy data',async()=>{
+ const fake=async(url)=>Response.json(url.endsWith('/responses')?{output:[{content:[{type:'output_text',text:JSON.stringify(content)}]}]}:{results:[{flagged:false}]});
+ assert.deepEqual((await generateText(env,fake,cal)).visual,visual);
+ const f=dbFixture();await generateWeek({...env,SKOLEUKA_EXPEDITION_AI_IMAGE:'false'},f.fetchImpl,cal,{text:async()=>content,now});
+ const response=await createRead({env,fetchImpl:f.fetchImpl,now})(new Request('https://www.skoleuka.no/api/expedition-content?year=2026&week=50'),{});
+ assert.equal(response.status,200);assert.deepEqual((await response.json()).visual,visual);
+ const legacy={...content};delete legacy.visual;assert.equal(readableStory(legacy,cal).visual,undefined);
+ const bad={...content,visual:{...visual,effects:['<script>']}};
+ await assert.rejects(generateText(env,async()=>Response.json({output:[{content:[{type:'output_text',text:JSON.stringify(bad)}]}]}),cal),/invalid_visual/);
 });

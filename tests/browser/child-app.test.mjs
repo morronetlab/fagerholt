@@ -1459,3 +1459,40 @@ test('Weekly shared story overlays original missions; broken image keeps local l
  assert.equal(calls.filter(c=>c.body?.action==='companion-bonus').length,0);
  assert.deepEqual(errors,[]);
 });
+
+
+test('Cinematic weekly image, progress layers and reduced motion preserve original missions',async t=>{
+ const {page,calls,errors}=await open(t,'?pair='+pair);
+ const pack={...localExpeditionPack({year:plan.year,week:plan.week}),source:'ai',hasImage:true,visual:{version:1,effects:['aurora','bubbles','spores'],mood:'cool',particleColor:'#ffffff',lightColor:'#91ccff',route:[{x:80,y:14},{x:50,y:22},{x:20,y:14}]}};
+ let imageReads=0;
+ await page.route('**/api/expedition-content?**',route=>route.fulfill({json:pack}));
+ await page.route('**/api/expedition-image?**',route=>{imageReads++;return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#4477aa"/></svg>'});});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.locator('#companion-launcher').click();
+ const host=page.locator('#child-adventure');
+ await host.locator('[data-adventure-onboard="birk"]').click();
+ await host.locator('[data-image-ready="true"]').waitFor();
+ const atmosphere=host.locator('.expedition-atmosphere');
+ assert.equal(await atmosphere.locator('i').count(),10);
+ assert.equal(await atmosphere.getAttribute('aria-hidden'),'true');
+ assert.equal(await atmosphere.getAttribute('data-visual-mode'),'configured');
+ assert.ok(await atmosphere.locator('[data-effect="aurora"]').count()>0);
+ assert.equal(await host.locator('.expedition-traveller').evaluate(el=>el.style.getPropertyValue('--journey-position')),'80%');
+ assert.equal(await atmosphere.getAttribute('data-journey-stage'),'0');
+ assert.equal(await host.locator('.expedition-journey-hud').innerText(),'0 %');
+ assert.equal(await atmosphere.locator('i').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+ assert.equal(await host.locator('.expedition-base').isVisible(),false);
+ assert.equal(await host.locator('[data-adventure-mission]').count(),3);
+ const mission=host.locator('[data-adventure-mission^="homework:"]').first();
+ await mission.click();
+ await page.waitForFunction(()=>Number(document.querySelector('.expedition-scene')?.dataset.sceneProgress)>0);
+ assert.notEqual(await host.locator('.expedition-journey-hud').innerText(),'0 %');
+ assert.equal(await host.locator('.expedition-traveller').evaluate(el=>getComputedStyle(el).animationName),'none');
+ for(const width of [320,390,768,1280]){
+  await page.setViewportSize({width,height:844});
+  assert.ok(await host.locator('.expedition-world').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'cinematic overflow '+width);
+ }
+ assert.ok(imageReads>=1);
+ assert.equal(calls.filter(c=>c.body?.action==='companion-bonus').length,0);
+ assert.deepEqual(errors,[]);
+});

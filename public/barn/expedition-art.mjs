@@ -1,3 +1,4 @@
+import {validateExpeditionVisual,neutralExpeditionVisual} from './expedition-content.mjs';
 /** Locally drawn, static expedition scenes; no remote images or AI calls. */
 const palettes={
  forest:['#dcebc9','#b7d3a2','#719d75','#8ecbd5','#f4e6b6'],
@@ -37,4 +38,21 @@ const seasonArt={julelys:'<g fill="#fff3cc"><circle cx="42" cy="18" r="2"/><circ
 export function expeditionScene(world,percent=0,season=''){
  const id=Object.hasOwn(palettes,world?.id)?world.id:'forest',p=palettes[id],n=Math.max(0,Math.min(100,Number(percent)||0));
  return '<svg class="expedition-scene" data-scene-progress="'+n+'" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><g class="expedition-base"><rect width="320" height="120" fill="'+p[0]+'"/><circle cx="222" cy="25" r="19" fill="'+p[4]+'" opacity=".75"/><path d="M0 78Q80 27 160 78T320 66V120H0Z" fill="'+p[1]+'"/><path d="M0 99Q90 69 180 99T320 93V120H0Z" fill="'+p[2]+'"/>'+motifs[id]+(seasonArt[season]||'')+'</g><path d="M-8 113Q70 75 124 99T230 81T328 102" stroke="'+p[3]+'" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M-8 113Q70 75 124 99T230 81T328 102" pathLength="100" stroke="'+p[4]+'" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="'+n+' 100"/>' +expeditionDiscoveries(id,n)+(n>=100?'<g fill="#fff5bb"><path d="M158 20l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/><circle cx="130" cy="41" r="3"/><circle cx="185" cy="24" r="3"/></g>':'')+'</svg>';
+}
+
+
+// 5.3: scenario-specific, bounded decorative layers.
+const fallbackEffects=Object.freeze({forest:'fireflies',stars:'starlight',dragon:'embers',ocean:'bubbles',winter:'snow',sky:'clouds',robots:'sparks',desert:'dust'});
+export function expeditionAtmosphere(world,season,percent=0,pack=null){
+ const fallback=Object.hasOwn(fallbackEffects,world?.id)?fallbackEffects[world.id]:'fireflies';
+ const configured=validateExpeditionVisual(pack?.visual);
+ const visual=configured||(pack?.source==='ai'?neutralExpeditionVisual():{...neutralExpeditionVisual(),effects:[fallback]});
+ const progress=Math.round(Math.max(0,Math.min(100,Number.isFinite(percent)?percent:0)));
+ return {type:visual.effects[0],visual,mode:configured?'configured':pack?.source==='ai'?'legacy':'local',seasonal:pack?.source!=='ai'&&(season==='julelys'||season==='vinter'),progress,stage:Math.floor(progress/25)};
+}
+export function expeditionAtmosphereMarkup(world,season,percent,pack){
+ const {type,visual,mode,seasonal,progress,stage}=expeditionAtmosphere(world,season,percent,pack);
+ const particles=Array.from({length:10},(_,i)=>'<i data-effect="'+visual.effects[i%visual.effects.length]+'" style="--x:'+((i*37+11)%96+2)+'%;--y:'+((i*23+7)%78+4)+'%;--size:'+(3+i%4*2)+'px;--delay:'+(-i*.71).toFixed(2)+'s;--drift:'+(i%2?12:-12)+'px"></i>').join('');
+ const colors=mode==='local'?'':' style="--particle:'+visual.particleColor+';--ambient:'+visual.lightColor+'"';
+ return '<div class="expedition-atmosphere" data-atmosphere="'+type+'" data-visual-mode="'+mode+'" data-mood="'+visual.mood+'" data-seasonal="'+seasonal+'" data-journey-stage="'+stage+'"'+colors+' aria-hidden="true"><div class="expedition-depth"></div><div class="expedition-particles">'+particles+'</div><div class="expedition-horizon"></div></div><div class="expedition-journey-hud" aria-hidden="true"><div class="expedition-journey-track"><span style="--journey-fill:'+progress+'%"></span></div><span>'+progress+' %</span></div>';
 }
