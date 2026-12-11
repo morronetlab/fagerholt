@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {localExpeditionPack,normalizeWeeklyPack,expeditionSeason,validExpeditionWeek,expeditionPresentation} from '../public/barn/expedition-content.mjs';
 import {expeditionModel} from '../public/barn/expedition-core.mjs';
-import {generateWeek,targetWeek,generateText,generateImage,retryKind,schema} from '../lib/weekly-expedition.mjs';
+import {generateWeek,targetWeek,generateText,generateImage,retryKind,schema,completeNarrative,readableStory,IMAGE_MODEL} from '../lib/weekly-expedition.mjs';
 import {createExpeditionAdmin} from '../netlify/functions/weekly-expedition-admin.mjs';
 import {createWorker} from '../netlify/functions/weekly-expedition-background.mjs';
 import {createRead} from '../netlify/functions/expedition-content.mjs';
@@ -22,15 +22,16 @@ test('Weekly content is validated, scoped, sanitized and only changes presentati
  assert.equal(result.next.name,'E');assert.equal(result.milestones.at(-1).threshold,1);
  assert.deepEqual(result.missions,model.missions);assert.equal(result.done,0);
 });
-function dbFixture(){
- let row=null,uploads=0;const calls=[];
+function dbFixture(seed=null){
+ let row=seed?structuredClone(seed):null,uploads=0;const calls=[];
  const fetchImpl=async(input,opts)=>{
   const u=new URL(input);calls.push([u.pathname,opts.method]);
   if(u.pathname.includes('storage/v1')){uploads++;return Response.json({Key:'test'});}
-  if(opts.method==='POST'){if(row)return Response.json([]);row=JSON.parse(opts.body);return Response.json([row]);}
+  if(opts.method==='POST'){if(row)return Response.json([]);row={manual_image_retry_count:0,...JSON.parse(opts.body)};return Response.json([row]);}
   if(opts.method==='PATCH'){
    if(u.searchParams.has('attempt_count')&&u.searchParams.get('attempt_count')!=='eq.'+row?.attempt_count)return Response.json([]);
    if(u.searchParams.has('status')&&u.searchParams.get('status')!=='eq.'+row?.status)return Response.json([]);
+   for(const k of ['manual_image_retry_count','image_status','text_status','has_image'])if(u.searchParams.has(k)&&u.searchParams.get(k)!=='eq.'+row?.[k])return Response.json([]);
    Object.assign(row,JSON.parse(opts.body));
    return opts.headers.Prefer==='return=representation'?Response.json([structuredClone(row)]):new Response(null,{status:204});
   }
@@ -80,7 +81,7 @@ test('AI request is bounded, uses structured response, and fails closed on moder
  await assert.rejects(generateText(env,fake,cal),/moderation/);
  assert.equal(calls[0].store,false);assert.equal(calls[0].max_output_tokens,2200);assert.equal(calls[0].text.format.strict,true);
  assert.equal(calls.length,2);
- let count=0;await assert.rejects(generateImage(env,async()=>{count++;return Response.json({data:[{b64_json:'bad'}]});},cal),/JPEG|image/);assert.equal(count,1);
+ let count=0;await assert.rejects(generateImage(env,async()=>{count++;return Response.json({data:[{b64_json:'bad'}]});},cal,content),/JPEG|image/);assert.equal(count,1);
 });
 
 test('Explicit retry is atomic and only one additional attempt is allowed',async()=>{
@@ -136,4 +137,31 @@ test('Only authorized production operations may dispatch a signed, explicitly co
  assert.equal(dispatched,0);
  assert.equal((await handler(req(valid),{})).status,202);assert.equal(dispatched,1);
  assert.equal(f.row.attempt_count,1,'dispatch does not reset the existing claim');
+});
+
+test('Incomplete narrative rejected before moderation and legacy rendering does not rewrite stored content',async()=>{
+ const bad={...content,intro:'Et lys glitret. Det viste vei til en'};
+ assert.equal(completeNarrative(content),true);
+ assert.equal(completeNarrative(bad),false);
+ assert.equal(readableStory(bad,cal).intro,'Et lys glitret.');
+ assert.equal(bad.intro,'Et lys glitret. Det viste vei til en');
+ let calls=0;
+ await assert.rejects(generateText(env,async()=>{calls++;return Response.json({output:[{content:[{type:'output_text',text:JSON.stringify(bad)}]}]});},cal),/incomplete_sentence/);
+ assert.equal(calls,1);
+});
+test('Sunburst prompt is based on the approved story; reported image usage priced by tokens',async()=>{
+ const events=[],requests=[];const bytes=Buffer.alloc(120);bytes[0]=255;bytes[1]=216;bytes[118]=255;bytes[119]=217;
+ const result=await generateImage(env,async(url,opts)=>{requests.push(JSON.parse(opts.body));return Response.json(url.endsWith('/generations')?{data:[{b64_json:bytes.toString('base64')}],usage:{input_tokens:200,output_tokens:1000,total_tokens:1200}}:{results:[{flagged:false}]});},cal,content,async e=>events.push(e));
+ assert.deepEqual(result,bytes);assert.equal(requests[0].model,IMAGE_MODEL);assert.equal(IMAGE_MODEL,'gpt-image-2.6-sunburst');assert.equal(requests[0].n,1);assert.ok(requests[0].prompt.includes(content.title));assert.ok(requests[0].prompt.includes(content.milestoneTitles[2]));assert.equal(events.find(e=>e.stage==='image'&&e.outcome==='response').estimatedUsd,.031);
+});
+test('Week 51 repair is one atomic image-only claim; original text and prior history remain unchanged',async()=>{
+ const week={year:2026,week:51},story={...localExpeditionPack(week),intro:'Et lys glitret. Så fant de en'};
+ const seed={...week,status:'generated',text_status:'generated',image_status:'failed',has_image:false,attempt_count:2,manual_image_retry_count:0,attempts:[{attempt:1},{attempt:2}],content:story,published_at:'2026-12-11T10:10:10Z'};
+ const f=dbFixture(seed);let images=0;
+ assert.equal(retryKind(f.row,env),'image-repair');assert.equal(retryKind({...f.row,week:52},env),null);assert.equal(retryKind({...f.row,year:2027},env),null);
+ assert.equal(await generateWeek(env,f.fetchImpl,cal,{retry:'image-repair'}),'disabled');
+ const opts={now,retry:'image-repair',text:async()=>{throw Error('text must never run');},image:async(_e,_f,_c,s)=>{images++;assert.equal(s.intro,story.intro);return Buffer.from('fake');}};
+ const results=await Promise.all(Array.from({length:5},()=>generateWeek(env,f.fetchImpl,week,opts)));
+ assert.equal(results.filter(x=>x==='generated').length,1);assert.equal(images,1);assert.equal(f.row.attempt_count,2);assert.equal(f.row.manual_image_retry_count,1);assert.deepEqual(f.row.attempts,seed.attempts);assert.deepEqual(f.row.content,seed.content);assert.equal(f.row.published_at,seed.published_at);assert.equal(f.row.image_repair.kind,'image-repair');
+ assert.equal(await generateWeek(env,f.fetchImpl,week,opts),'already-claimed');
 });

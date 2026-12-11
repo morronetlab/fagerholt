@@ -27,7 +27,7 @@ export async function verifyReleaseSchema(env=process.env,fetchImpl=fetch){
  catch{throw Error('Production schema verification unavailable; apply reviewed migrations and verify access before releasing');}
  const result=validateSchemaReport(report);
  if(env.SKOLEUKA_EXPEDITION_AI_ENABLED==='true'){
-  let weekly;try{weekly=await scanDb(env,fetchImpl,'/rest/v1/rpc/qa_weekly_expedition_v2',{method:'POST',body:{}});}catch{throw Error('Weekly expedition migration verification unavailable');}
+  let weekly;try{weekly=await scanDb(env,fetchImpl,'/rest/v1/rpc/qa_weekly_expedition_v3',{method:'POST',body:{}});}catch{throw Error('Weekly expedition migration verification unavailable');}
   if(weekly!==true)throw Error('Weekly expedition database contract failed');
   result.checked++;
  }

@@ -34,9 +34,9 @@ function renderExpedition(){
  p.textContent='Uke '+info.week+' / '+info.year+' · '+(!info.enabled?'AI deaktivert':info.unavailable?'Status utilgjengelig':row?row.status:'Ikke startet');box.append(p);
  if(!row)return;
  const states={unknown:'Ukjent',pending:'Venter',generating:'Pågår',generated:'Ferdig',failed:'Feilet',disabled:'Deaktivert',not_started:'Ikke startet'};
- const line=document.createElement('p');line.textContent='Fortelling: '+(states[row.text_status]||'Ukjent')+' · Illustrasjon: '+(states[row.image_status]||'Ukjent')+' · Forsøk '+row.attempt_count+'/2 · Sist oppdatert: '+time(row.updated_at);box.append(line);
+ const line=document.createElement('p');line.textContent='Fortelling: '+(states[row.text_status]||'Ukjent')+' · Illustrasjon: '+(states[row.image_status]||'Ukjent')+' · Forsøk '+row.attempt_count+'/2'+(row.year===2026&&row.week===51?' · Ekstra bildereparasjon '+(row.manual_image_retry_count??0)+'/1':'')+' · Sist oppdatert: '+time(row.updated_at);box.append(line);
  if((row.status==='generating'||row.image_status==='generating')&&row.updated_at&&Date.now()-Date.parse(row.updated_at)>15*60000){const warn=document.createElement('p');warn.textContent='Jobben kan ha stoppet. Ingen automatisk omkjøring; undersøk funksjonsloggen.';box.append(warn);}
- for(const a of Array.isArray(row.attempts)?row.attempts:[]){
+ for(const a of [...(Array.isArray(row.attempts)?row.attempts:[]),...(row.image_repair?[row.image_repair]:[])]){
   const details=document.createElement('details'),label=document.createElement('summary');
   const calls=Array.isArray(a.calls)?a.calls:[],responses=calls.filter(e=>e.outcome==='response'),started=calls.filter(e=>e.outcome==='started');
   const known=responses.filter(e=>typeof e.estimatedUsd==='number'),usd=known.reduce((sum,e)=>sum+e.estimatedUsd,0);
@@ -48,10 +48,10 @@ function renderExpedition(){
  const note=document.createElement('p');note.className='hint';note.textContent='Estimat fra rapportert API-bruk, ikke faktura. Feil, timeout og eldre forsøk kan ha ukjent kostnad.';box.append(note);
  if(!info.retry)return;
  const b=document.createElement('button'),status=document.createElement('p'),current=session;
- b.type='button';b.className='sk-action sk-action--utility';b.textContent=info.retry==='image'?'Regenerer illustrasjon (ett betalt forsøk)':'Regenerer eventyr (ett betalt forsøk)';
+ b.type='button';b.className='sk-action sk-action--utility';b.textContent=info.retry==='image-repair'?'Reparer illustrasjon (siste bildeforsøk)':info.retry==='image'?'Regenerer illustrasjon (ett betalt forsøk)':'Regenerer eventyr (ett betalt forsøk)';
  status.setAttribute('role','status');
  b.addEventListener('click',async()=>{
-  if(!secret||current!==session||!window.confirm('Start ett ekstra betalt forsøk for uke '+info.week+'?'))return;
+  if(!secret||current!==session||!window.confirm('Start ett ekstra betalt '+(info.retry==='image-repair'?'bildeforsøk uten å endre fortellingen':'forsøk')+' for uke '+info.week+'?'))return;
   b.disabled=true;
   try{const r=await fetch('/.netlify/functions/weekly-expedition-admin',{method:'POST',headers:{...operationsHeaders(),'Content-Type':'application/json'},body:JSON.stringify({year:info.year,week:info.week,retry:info.retry,confirmPaid:true}),cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
    if(current!==session)return;
