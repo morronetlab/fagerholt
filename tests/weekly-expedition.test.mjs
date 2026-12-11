@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {localExpeditionPack,normalizeWeeklyPack,expeditionSeason,validExpeditionWeek,expeditionPresentation} from '../public/barn/expedition-content.mjs';
 import {expeditionModel} from '../public/barn/expedition-core.mjs';
 import {generateWeek,targetWeek,generateText,generateImage,retryKind,schema} from '../lib/weekly-expedition.mjs';
+import {createExpeditionAdmin} from '../netlify/functions/weekly-expedition-admin.mjs';
 import {createWorker} from '../netlify/functions/weekly-expedition-background.mjs';
 import {createRead} from '../netlify/functions/expedition-content.mjs';
 import {signJob} from '../lib/ai-runtime.mjs';
@@ -108,4 +109,31 @@ test('Error diagnostics expose only safe stage, code and request ID; token usage
  const events=[];await generateText(env,async(url)=>Response.json(url.endsWith('/responses')?{output:[{content:[{type:'output_text',text:JSON.stringify(content)}]}],usage:{input_tokens:100,output_tokens:200,total_tokens:300}}:{results:[{flagged:false}]}),cal,async e=>events.push(e));
  assert.equal(events.find(e=>e.stage==='text'&&e.outcome==='response').totalTokens,300);
  assert.equal(schema.properties.title.maxLength,65);assert.equal(schema.properties.milestoneTitles.minItems,5);
+});
+
+test('Only authorized production operations may dispatch a signed, explicitly confirmed retry',async()=>{
+ const f=dbFixture();await generateWeek(env,f.fetchImpl,cal,{now,text:async()=>{throw Error('failure');}});
+ const configured={...env,OPS_DASHBOARD_TOKEN:'o'.repeat(32)};
+ let dispatched=0;
+ const fetchImpl=async(url,opts)=>{
+  if(url.includes('weekly-expedition-background')){
+   dispatched++;
+   assert.equal(opts.headers['X-Expedition-Signature'],signJob(opts.body,configured.AI_JOB_SECRET));
+   assert.deepEqual(JSON.parse(opts.body),{...cal,retry:'full',expiresAt:now()+300000});
+   return new Response(null,{status:202});
+  }
+  return f.fetchImpl(url,opts);
+ };
+ const handler=createExpeditionAdmin({env:configured,fetchImpl,now});
+ const req=(body,auth=true,origin='https://www.skoleuka.no')=>new Request('https://www.skoleuka.no/.netlify/functions/weekly-expedition-admin',{method:'POST',headers:{Origin:origin,...(auth?{Authorization:'Bearer '+configured.OPS_DASHBOARD_TOKEN}:{}),'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const valid={...cal,retry:'full',confirmPaid:true};
+ assert.equal((await handler(req(valid,false),{})).status,403);
+ assert.equal((await handler(req(valid,true,'https://example.org'),{})).status,403);
+ assert.equal((await handler(req(valid),{deploy:{context:'deploy-preview'}})).status,403);
+ assert.equal((await handler(req({...valid,confirmPaid:false}),{})).status,400);
+ assert.equal((await handler(req({...valid,week:49}),{})).status,400);
+ assert.equal((await handler(req({...valid,retry:'image'}),{})).status,409);
+ assert.equal(dispatched,0);
+ assert.equal((await handler(req(valid),{})).status,202);assert.equal(dispatched,1);
+ assert.equal(f.row.attempt_count,1,'dispatch does not reset the existing claim');
 });
