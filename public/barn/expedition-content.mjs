@@ -30,53 +30,13 @@ export function localExpeditionPack(calendar){
 const safeText=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&!/[<>\u0000-\u001f\u007f]/u.test(v)&&!/(?:https?:|www\.|mailto:)/iu.test(v);
 export const packFields={title:65,intro:180,freeWeekText:150,holidayText:150,completedText:150};
 export const packLists={milestoneTitles:[5,30],milestoneStoryBeats:[5,130],discoveryTexts:[3,110]};
-
 /** Versioned data-only scene vocabulary. No arbitrary CSS, markup, URLs or code. */
 export const VISUAL_EFFECTS=Object.freeze(['fireflies','starlight','embers','bubbles','snow','clouds','sparks','dust','mist','rain','lightbeams','waterfall','spores','petals','aurora','crystals','lanterns','ripples']);
 export const VISUAL_MOODS=Object.freeze(['warm','cool','dreamy','bright','twilight']);
 const pointSchema={type:'object',additionalProperties:false,properties:{x:{type:'integer',minimum:15,maximum:85},y:{type:'integer',minimum:12,maximum:30}},required:['x','y']};
 export const visualSchema={type:'object',additionalProperties:false,properties:{
  version:{type:'integer',enum:[1]},effects:{type:'array',minItems:1,maxItems:3,items:{type:'string',enum:[...VISUAL_EFFECTS]}},
- mood:{type:'string',enum:[...VISUAL_MOODS]},particleColor:{type:'string',pattern:'^#[0-9A-Fa-f]{6}
- if(!input||typeof input!=='object'||Array.isArray(input))return null;
- const output={};
- for(const [key,max] of Object.entries(packFields)){if(!safeText(input[key],max))return null;output[key]=input[key].trim();}
- for(const [key,[count,max]] of Object.entries(packLists)){const a=input[key];if(!Array.isArray(a)||a.length!==count||!a.every(v=>safeText(v,max)))return null;output[key]=a.map(v=>v.trim());}
- const visual=validateExpeditionVisual(input.visual);if(visual)output.visual=visual;
- return output;
-}
-export function normalizeWeeklyPack(input,calendar){
- if(!validExpeditionWeek(calendar?.year,calendar?.week)||!input||input.year!==calendar.year||input.week!==calendar.week)return null;
- const local=localExpeditionPack(calendar),content=validatePackContent(input);
- if(!content||input.themeId!==local.themeId||input.season!==local.season||input.source!=='ai')return null;
- return {...local,...content,hasImage:input.hasImage===true,source:'ai'};
-}
-export function expeditionImagePath(calendar){return '/api/expedition-image?year='+calendar.year+'&week='+calendar.week;}
-export function expeditionPresentation(expedition,pack){
- const milestones=expedition.milestones.map(m=>({...m,name:pack.milestoneTitles[m.art],story:pack.milestoneStoryBeats[m.art]}));
- const discovery=Math.min(3,Math.floor(expedition.percent/25));
- return {...expedition,milestones,next:milestones.find(m=>!m.reached)||null,discovery:discovery?pack.discoveryTexts[discovery-1]:null};
-}
-},lightColor:{type:'string',pattern:'^#[0-9A-Fa-f]{6}
- if(!input||typeof input!=='object'||Array.isArray(input))return null;
- const output={};
- for(const [key,max] of Object.entries(packFields)){if(!safeText(input[key],max))return null;output[key]=input[key].trim();}
- for(const [key,[count,max]] of Object.entries(packLists)){const a=input[key];if(!Array.isArray(a)||a.length!==count||!a.every(v=>safeText(v,max)))return null;output[key]=a.map(v=>v.trim());}
- return output;
-}
-export function normalizeWeeklyPack(input,calendar){
- if(!validExpeditionWeek(calendar?.year,calendar?.week)||!input||input.year!==calendar.year||input.week!==calendar.week)return null;
- const local=localExpeditionPack(calendar),content=validatePackContent(input);
- if(!content||input.themeId!==local.themeId||input.season!==local.season||input.source!=='ai')return null;
- return {...local,...content,hasImage:input.hasImage===true,source:'ai'};
-}
-export function expeditionImagePath(calendar){return '/api/expedition-image?year='+calendar.year+'&week='+calendar.week;}
-export function expeditionPresentation(expedition,pack){
- const milestones=expedition.milestones.map(m=>({...m,name:pack.milestoneTitles[m.art],story:pack.milestoneStoryBeats[m.art]}));
- const discovery=Math.min(3,Math.floor(expedition.percent/25));
- return {...expedition,milestones,next:milestones.find(m=>!m.reached)||null,discovery:discovery?pack.discoveryTexts[discovery-1]:null};
-}
-},
+ mood:{type:'string',enum:[...VISUAL_MOODS]},particleColor:{type:'string',pattern:'^#[0-9A-Fa-f]{6}$'},lightColor:{type:'string',pattern:'^#[0-9A-Fa-f]{6}$'},
  route:{type:'array',minItems:3,maxItems:3,items:pointSchema}
 },required:['version','effects','mood','particleColor','lightColor','route']};
 const isColor=v=>typeof v==='string'&&/^#[0-9A-Fa-f]{6}$/.test(v);
@@ -100,6 +60,7 @@ export function validatePackContent(input){
  const output={};
  for(const [key,max] of Object.entries(packFields)){if(!safeText(input[key],max))return null;output[key]=input[key].trim();}
  for(const [key,[count,max]] of Object.entries(packLists)){const a=input[key];if(!Array.isArray(a)||a.length!==count||!a.every(v=>safeText(v,max)))return null;output[key]=a.map(v=>v.trim());}
+ const visual=validateExpeditionVisual(input.visual);if(visual)output.visual=visual;
  return output;
 }
 export function normalizeWeeklyPack(input,calendar){
