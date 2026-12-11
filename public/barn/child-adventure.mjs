@@ -5,8 +5,9 @@ import {dayDate} from '../shared/calendar.mjs';
 import {adventureProgress,readAdventurePrefs,saveAdventurePrefs,unlockAdventureDecor,companionLevel,companionLevelProgress,EVOLUTION_XP,missionXP,normalizeCompanionName,allAdventureMissions,finaleReady} from './child-adventure-core.mjs';
 
 import {destinationScene} from './adventure-art.mjs';
-import {expeditionModel,expeditionTransition,verifiedHoliday,expeditionFinale} from './expedition-core.mjs?v=expedition51';
-import {expeditionScene} from './expedition-art.mjs?v=expedition51';
+import {expeditionModel,expeditionTransition,verifiedHoliday,expeditionFinale} from './expedition-core.mjs?v=expedition52';
+import {expeditionScene} from './expedition-art.mjs?v=expedition52';
+import {localExpeditionPack,normalizeWeeklyPack,expeditionPresentation,expeditionImagePath} from './expedition-content.mjs?v=expedition52';
 import {quizMission} from './companion-bonus-core.mjs';
 import {wardrobe,characterArt,characterLandscape,characterRoom,accessoryArt} from './companion-art.mjs';
 import {characters,figureFor,validFigure} from './companion-characters.mjs';
@@ -26,6 +27,23 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
  const motionToggle=document.getElementById('companion-motion-toggle'),motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
  const motionKey='skoleuka.child.companion-motion.v1';
  let motionAllowed=true,expeditionSnapshot=null;
+ let packWeek='',weeklyPack=null,packRequest=null,packFailedAt=0,imageFailedWeek='';
+ const packKey=c=>c?.year+':'+c?.week;
+ function loadPack(input){
+  if(demo||!input?.calendar||!dialog?.open||view!=='map')return;
+  const calendar=input.calendar,key=packKey(calendar);
+  if(packWeek!==key){packWeek=key;weeklyPack=null;packRequest=null;packFailedAt=0;imageFailedWeek='';}
+  if(weeklyPack||packRequest||packFailedAt&&Date.now()-packFailedAt<300000)return;
+  const request=fetch('/api/expedition-content?year='+calendar.year+'&week='+calendar.week,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)})
+   .then(r=>r.ok?r.json():null).then(value=>{
+    if(packRequest!==request||packWeek!==key)return;
+    const pack=normalizeWeeklyPack(value,calendar);
+    if(!pack){packFailedAt=Date.now();return;}
+    weeklyPack=pack;
+    if(last?.child&&packKey(last.calendar)===key&&dialog.open&&view==='map')render(last);
+   }).catch(()=>{if(packRequest===request)packFailedAt=Date.now();}).finally(()=>{if(packRequest===request)packRequest=null;});
+  packRequest=request;
+ }
  // Local device preference, never a child profile or network write.
  if(!demo){try{motionAllowed=(storage??window.localStorage).getItem(motionKey)!=='off';}catch{}}
  function updateMotion(){
@@ -76,7 +94,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   if(!dialog||!last?.child)return;
   if(section==='map'||section==='room'){view=section;roomEditing=false;roomSelected='';render(last);}
   if(!dialog.open)dialog.showModal();
-  launcher?.setAttribute('aria-expanded','true');updateMotion();
+  launcher?.setAttribute('aria-expanded','true');updateMotion();loadPack(last);
  }
  window.addEventListener('pagehide',()=>previewVoice.stop());document.addEventListener('visibilitychange',()=>{if(document.hidden)previewVoice.stop();});
  launcher?.addEventListener('click',()=>openSection());
@@ -97,6 +115,7 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
     const initial=adventureProgress(input);for(const m of [...(initial?.days.flatMap(d=>d.missions)||[]),...(initial?.undated||[])])if(m.done)demoSeen.add(m.key);}
   }
   last=input;
+  loadPack(input);
   if(demo&&input.room&&!roomDemo)roomDemo=roomSnapshot({...input.room,layouts:input.room.layouts||{}});
   const activeRoom=demo?roomDemo:input.room;
   const model=adventureProgress(input),remote=!demo&&Boolean(input.companion);
@@ -136,7 +155,10 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const scope=[input.child.id,input.calendar.year,input.calendar.week].join(':');
   const transition=expeditionTransition(expeditionSnapshot,currentExpedition,scope,Boolean(input.busy));
   expeditionSnapshot=transition.snapshot;
-  const expedition=transition.display||expeditionModel(null,input.calendar);
+  const baseExpedition=transition.display||expeditionModel(null,input.calendar);
+  const pack=packWeek===packKey(input.calendar)&&weeklyPack?weeklyPack:localExpeditionPack(input.calendar);
+  const expedition=expeditionPresentation(baseExpedition,pack);
+  const sceneImage=pack.hasImage&&imageFailedWeek!==packKey(input.calendar)?'<img class="expedition-weekly-image" src="'+esc(expeditionImagePath(input.calendar))+'" alt="" decoding="async" referrerpolicy="no-referrer">':'';
   const percent=expedition.percent;
   const allMissions=currentExpedition.missions;
   const celebrateProgress=Boolean(transition.gained&&dialog?.open&&view==='map');
@@ -148,8 +170,8 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   const waiting=expedition.state==='waiting';
   const freePractice=rest||waiting||expedition.state==='complete';
   const nextStop=expedition.next;
-  const map=!waiting?'<section class="expedition-world" data-expedition-state="'+expedition.state+'" data-expedition-world="'+expedition.world.id+'"><div class="expedition-hero" data-expedition-celebrate="'+celebrateProgress+'"><div class="expedition-landscape-wrap">'+expeditionScene(expedition.world,expedition.percent)+'<div class="expedition-traveller" style="--journey-position:'+Math.round(15+expedition.percent*.70)+'%;--journey-from:'+Math.round(15+(transition.fromPercent??expedition.percent)*.70)+'%" aria-hidden="true">'+characterArt(character.id,prefs.accessory,stage,'scene')+'</div></div><div class="expedition-copy"><p class="companion-kicker">UKE '+esc(input.calendar.week)+' · UKENS EKSPEDISJON</p><h3>'+esc(rest?(expedition.state==='holiday'?'Ferieeventyr':'En rolig uke'):expedition.world.name)+'</h3><p>'+esc(rest?(expedition.state==='holiday'?'Skolen har fri. Nyt ferien – ingen oppdrag er nødvendige.':'Ingen skoleoppdrag registrert. Du kan hvile eller øve hvis du har lyst.'):expedition.world.story)+'</p></div>'+
-   (rest?'':'<ol class="expedition-milestones" aria-label="Ekspedisjonens milepæler">'+expedition.milestones.map(m=>'<li data-expedition-stop="'+m.id+'" data-reached="'+m.reached+'" data-new-discovery="'+revealed.includes(m.id)+'" '+(nextStop?.id===m.id?'aria-current="step"':'')+'><span class="expedition-stop-icon" aria-hidden="true">'+(m.reached?symbols[expedition.world.id][m.art]:'🔒')+'</span><strong>'+esc(m.name)+'</strong><small>'+ (m.reached?'✓ Oppdaget':m.threshold+' oppdrag')+'</small></li>').join('')+'</ol><p class="expedition-next" role="status">'+(input.busy?'Lagrer oppdrag …':nextStop?(revealed.length?'✨ '+esc(expedition.milestones.filter(m=>revealed.includes(m.id)).at(-1).name)+' oppdaget! ':'')+'Neste: '+esc(nextStop.name)+' · '+(nextStop.threshold-expedition.done)+' oppdrag igjen':'✨ Ekspedisjonen er fullført!')+'</p>')+'</div>'+
+  const map=!waiting?'<section class="expedition-world" data-expedition-state="'+expedition.state+'" data-expedition-world="'+expedition.world.id+'" data-expedition-source="'+pack.source+'" data-season="'+pack.season+'"><div class="expedition-hero" data-expedition-celebrate="'+celebrateProgress+'"><div class="expedition-landscape-wrap">'+sceneImage+expeditionScene(expedition.world,expedition.percent,pack.season)+'<div class="expedition-traveller" style="--journey-position:'+Math.round(15+expedition.percent*.70)+'%;--journey-from:'+Math.round(15+(transition.fromPercent??expedition.percent)*.70)+'%" aria-hidden="true">'+characterArt(character.id,prefs.accessory,stage,'scene')+'</div></div><div class="expedition-copy"><p class="companion-kicker">UKE '+esc(input.calendar.week)+' · UKENS EKSPEDISJON</p><h3>'+esc(rest?(expedition.state==='holiday'?'Ferieeventyr':'En rolig uke'):pack.title)+'</h3><p>'+esc(rest?(expedition.state==='holiday'?'Skolen har fri. '+pack.holidayText:'Ingen skoleoppdrag registrert. '+pack.freeWeekText):pack.intro)+'</p></div>'+
+   (rest?'':'<ol class="expedition-milestones" aria-label="Ekspedisjonens milepæler">'+expedition.milestones.map(m=>'<li data-expedition-stop="'+m.id+'" data-reached="'+m.reached+'" data-new-discovery="'+revealed.includes(m.id)+'" '+(nextStop?.id===m.id?'aria-current="step"':'')+'><span class="expedition-stop-icon" aria-hidden="true">'+(m.reached?symbols[expedition.world.id][m.art]:'✦')+'</span><strong>'+esc(m.name)+'</strong><small>'+ (m.reached?'✓ Oppdaget':m.threshold+' oppdrag')+'</small>'+(m.reached?'<span class="expedition-chapter">'+esc(m.story)+'</span>':'')+'</li>').join('')+'</ol><p class="expedition-next" role="status">'+(input.busy?'Lagrer oppdrag …':nextStop?(revealed.length?'✨ '+esc(expedition.milestones.filter(m=>revealed.includes(m.id)).at(-1).name)+' oppdaget! ':'')+'Neste: '+esc(nextStop.name)+' · '+(nextStop.threshold-expedition.done)+' oppdrag igjen':'✨ Ekspedisjonen er fullført!')+'</p>')+(expedition.discovery&&!rest?'<div class="expedition-story-beat"><span aria-hidden="true">✧</span><div><strong>'+ (expedition.state==='complete'?'Eventyrets avslutning':'En liten oppdagelse')+'</strong><p>'+esc(expedition.state==='complete'?pack.completedText:expedition.discovery)+'</p></div></div>':'')+'</div>'+
    (!rest?'<div class="adventure-missions expedition-board"><div class="expedition-board-title"><h3>Dine oppdrag</h3><span>'+expedition.done+' av '+expedition.total+' ferdig</span></div><p>Velg et oppdrag. Frister står på oppgavene.</p><p class="adventure-note">Lekser gir 5 XP og pakkeoppgaver 2 XP første gang de belønnes. Du får ikke nye XP ved å krysse av samme oppdrag igjen.</p>'+group('homework','Lekser')+group('packing','Pakkeliste')+(input.missionError?'<p class="adventure-note" role="status">'+esc(input.missionError)+'</p>':'')+'<div class="adventure-actions">'+(allMissions.some(m=>m.kind==='homework')?'<button type="button" class="child-outline sk-action sk-action--navigate" data-adventure-action="homework">Vis lekser</button>':'')+'</div></div>':'')+'</section>':'<section class="expedition-world" data-expedition-state="waiting"><p class="adventure-note" role="status">Eventyret vises når ukeplanen og synkroniseringen er tilgjengelige.</p></section>';
 
   const quizzes=['en','nb'].filter(lang=>quizMission(input.vocabulary,lang));
@@ -194,6 +216,8 @@ export function initChildAdventure({host,onSelectDay,onOpenChecklist,storage,dem
   host.innerHTML='<div data-companion-theme="'+character.id+'" data-companion-busy="'+Boolean(input.companionBusy)+'" class="adventure-card'+(gained||changedAccessory||newUnlock?' companion-celebrate':'')+(levelUp?' companion-evolution':'')+'">'+'<div class="adventure-tabs"><button type="button" class="child-outline" data-adventure-action="map" aria-pressed="'+(view==='map')+'"><span aria-hidden="true">🗺️ </span>Ukens eventyr</button><button type="button" class="child-outline" data-adventure-action="room" aria-pressed="'+(view==='room')+'"><span aria-hidden="true">🏡 </span>Rommet mitt</button></div>'+'<div class="adventure-header"><div class="companion-hero-copy"><p class="companion-kicker">DIN SKOLEKOMPIS</p><h2>Hei, jeg er '+displayName+'!</h2><p>'+message+'</p>'+'</div><div class="companion-portrait">'+portrait()+(feedback?'<span class="companion-feedback" role="status">'+feedback+'</span>':'')+'</div></div>'+level+demoControls+
    (expedition.total>0?'<div class="adventure-meter"><div class="companion-week-line"><strong>🗺️ Ukens eventyr</strong><span>'+expedition.done+' av '+expedition.total+' oppdrag</span></div><progress max="100" value="'+percent+'" aria-label="Ukens fullførte oppdrag"></progress></div>':'')+
    (view==='room'?room:plannedPanel+map+freePanel+quizCards+(finaleState.visible?finale:''))+'</div>';
+  const art=host.querySelector('.expedition-weekly-image');
+  if(art){const ready=()=>{if(art.naturalWidth>0)art.parentElement?.setAttribute('data-image-ready','true');};const failed=()=>{imageFailedWeek=packKey(input.calendar);art.remove();};art.addEventListener('load',ready,{once:true});art.addEventListener('error',failed,{once:true});if(art.complete){if(art.naturalWidth)ready();else failed();}}
   host.querySelectorAll('.room-free-decor').forEach(el=>paintRoomObject(el));
   const inventory=host.querySelector('.room-inventory-grid');if(inventory)inventory.scrollTop=roomCollectionScroll;
   if(!demo&&previousRoom&&input.room&&!input.roomBusy&&((previousRoom.layouts&&layout&&roomLayoutFor(previousRoom,character.id).objects.length<layout.objects.length)||previousRoom.items.some(i=>!i.equipped&&input.room.items.some(n=>n.item_id===i.item_id&&n.equipped)))&&motionAllowed&&!motionQuery.matches)host.querySelector('[data-room-avatar]')?.classList.add('room-avatar-wave');

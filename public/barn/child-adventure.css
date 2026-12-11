@@ -477,3 +477,27 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 @keyframes expedition-appear{from{opacity:.35}to{opacity:1}}
 @keyframes expedition-unlock{0%,100%{transform:scale(1)}40%{transform:scale(1.14)}}
 @media(prefers-reduced-motion:reduce){#child-adventure .expedition-traveller,#child-adventure .expedition-discovery,#child-adventure .expedition-stop-icon{animation:none!important}}
+
+/* 5.2 — illustrated storybook with a resilient local backdrop. */
+#child-adventure .expedition-hero{border-radius:20px;background:linear-gradient(180deg,#fffdf6,#edf5e9);box-shadow:0 5px 18px #315e4210}
+#child-adventure .expedition-landscape-wrap{background:#d8e6d3}
+#child-adventure .expedition-scene{position:relative;height:clamp(160px,43vw,280px)}
+#child-adventure .expedition-weekly-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%;opacity:0}
+#child-adventure [data-image-ready=true] .expedition-weekly-image{opacity:1}
+#child-adventure [data-image-ready=true] .expedition-base{visibility:hidden}
+#child-adventure [data-image-ready=true] .expedition-scene>path{opacity:.65}
+#child-adventure .expedition-copy{position:relative;margin:-14px 10px 0;padding:15px 14px 9px;background:#fffdf5;border-radius:13px;box-shadow:0 3px 12px #183f3a13}
+#child-adventure .expedition-copy h3{font-size:clamp(20px,4.8vw,27px);letter-spacing:-.025em}
+#child-adventure .expedition-copy p:not(.companion-kicker){font-size:14px;line-height:1.5}
+#child-adventure .expedition-milestones{grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:7px;padding:10px}
+#child-adventure .expedition-milestones li{padding:9px 6px;background:#f3f4ee;border-radius:13px}
+#child-adventure .expedition-milestones li[aria-current=step]{padding:8px 5px;background:#fff7df}
+#child-adventure .expedition-milestones li[data-reached=true]{background:linear-gradient(#fafff3,#e2efda)}
+#child-adventure .expedition-milestones strong{font-size:12px;line-height:1.35}
+#child-adventure .expedition-milestones small{font-size:11px}
+#child-adventure .expedition-chapter{font-size:11px;line-height:1.4;color:#365c44;overflow-wrap:anywhere}
+#child-adventure .expedition-story-beat{display:flex;align-items:flex-start;gap:10px;margin:10px;padding:10px 12px;border:1px solid #dfd0a4;background:#fff6df;border-radius:12px;color:#5e4c26}
+#child-adventure .expedition-story-beat>span{font-size:24px;line-height:1.2}
+#child-adventure .expedition-story-beat strong{font-size:13px}
+#child-adventure .expedition-story-beat p{font-size:13px;line-height:1.5;margin:2px 0 0}
+@media(max-width:420px){#child-adventure .expedition-milestones{grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr))}#child-adventure .expedition-copy{margin-inline:8px}}
