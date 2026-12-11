@@ -17,10 +17,10 @@ test('production gate requests only the read-only RPC, never runs in previews',a
  await assert.rejects(verifyReleaseSchema(env,async()=>new Response('',{status:404})),/unavailable/);
 });
 
-test('expedition-enabled production requires the v2 schema',async()=>{
+test('expedition-enabled production requires the v3 schema',async()=>{
  const active={...env,SKOLEUKA_EXPEDITION_AI_ENABLED:'true'};
  const calls=[];const fetchImpl=async(url)=>{const path=new URL(url).pathname;calls.push(path);return Response.json(path.endsWith('qa_release_schema_v1')?good():true);};
  assert.equal((await verifyReleaseSchema(active,fetchImpl)).checked,21);
- assert.equal(calls[1],'/rest/v1/rpc/qa_weekly_expedition_v2');
+ assert.equal(calls[1],'/rest/v1/rpc/qa_weekly_expedition_v3');
  await assert.rejects(verifyReleaseSchema(active,async(url)=>Response.json(new URL(url).pathname.endsWith('qa_release_schema_v1')?good():false)),/Weekly expedition database contract failed/);
 });
