@@ -6,6 +6,7 @@ import {chromium,firefox,webkit} from 'playwright';
 import {startStaticServer} from './static-server.mjs';
 import {measureIdleLift} from './companion-motion-helpers.mjs';
 import {frameMotionPath} from '../../public/barn/companion-frame-motion.mjs';
+import {localExpeditionPack} from '../../public/barn/expedition-content.mjs';
 import {taskFingerprint} from '../../public/shared/task-fingerprint.mjs';
 const engine={chromium,firefox,webkit}[process.env.QA_BROWSER||'chromium'];
 if(!engine)throw Error('Unsupported QA_BROWSER');
@@ -1431,4 +1432,30 @@ test('Expedition progress and earned XP agree across child devices and checklist
  assert.equal(sharedCompanion.earned.size,1);
  assert.equal([...a.calls,...b.calls].filter(c=>c.body?.action==='companion-bonus').length,0);
  assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
+});
+
+test('Weekly shared story overlays original missions; broken image keeps local landscape and responsive geometry',async t=>{
+ const {page,calls,errors}=await open(t,'?pair='+pair);
+ const pack={...localExpeditionPack({year:plan.year,week:plan.week}),source:'ai',title:'Mysteriet ved lyset',hasImage:true,milestoneTitles:['Kartet','Broen','Grotten','Fossen','Skatten']};
+ let reads=0;
+ await page.route('**/api/expedition-content?**',route=>{reads++;const url=new URL(route.request().url());assert.deepEqual([...url.searchParams.keys()],['year','week']);return route.fulfill({json:pack});});
+ await page.route('**/api/expedition-image?**',route=>route.fulfill({status:503,body:''}));
+ await page.locator('#companion-launcher').click();
+ const host=page.locator('#child-adventure');
+ await host.locator('[data-adventure-onboard="birk"]').click();
+ await host.locator('[data-expedition-source="ai"]').waitFor();
+ await host.getByRole('heading',{name:'Mysteriet ved lyset'}).waitFor();
+ await host.locator('.expedition-weekly-image').waitFor({state:'detached'});
+ assert.equal(await host.locator('.expedition-base').isVisible(),true);
+ assert.equal(await host.locator('[data-adventure-mission]').count(),3);
+ assert.equal(await host.locator('[data-expedition-stop]').count(),4);
+ const target=process.env.QA_VISUAL_DIR;if(target)mkdirSync(target,{recursive:true});
+ for(const width of [320,390,768,1280]){
+  await page.setViewportSize({width,height:844});
+  assert.ok(await host.locator('.expedition-world').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'expedition overflow '+width);
+  if(target)await host.locator('.expedition-world').screenshot({path:target+'/expedition52-'+width+'.png',animations:'disabled'});
+ }
+ assert.equal(reads,1);
+ assert.equal(calls.filter(c=>c.body?.action==='companion-bonus').length,0);
+ assert.deepEqual(errors,[]);
 });
