@@ -402,3 +402,21 @@ end;$$;
 set role service_role;
 do $$begin if public.qa_weekly_expedition_v1() is distinct from true then raise exception 'Weekly expedition release gate failed';end if;end;$$;
 reset role;
+
+-- 5.2.1 additive operational diagnostics and bounded retry.
+insert into public.weekly_expedition_content(year,week,status) values(2026,51,'failed');
+\ir ../../supabase/weekly_expedition_content_v2.sql
+set role service_role;
+do $weekly_v2_test$begin
+ if public.qa_weekly_expedition_v2() is distinct from true then raise exception 'Weekly v2 release gate failed';end if;
+ if not exists(select 1 from public.weekly_expedition_content where year=2026 and week=51 and text_status='failed' and attempts->0->>'kind'='legacy') then raise exception 'Legacy failure not retained';end if;
+ update public.weekly_expedition_content set attempt_count=2,status='generating' where year=2026 and week=51 and attempt_count=1 and status='failed';
+ if not found then raise exception 'Retry not claimed';end if;
+ update public.weekly_expedition_content set attempt_count=2,status='generating' where year=2026 and week=51 and attempt_count=1 and status='failed';
+ if found then raise exception 'Duplicate retry';end if;
+ begin
+  update public.weekly_expedition_content set attempt_count=3 where year=2026 and week=51;
+  raise exception 'Retry limit not enforced';
+ exception when check_violation then null;end;
+end;$weekly_v2_test$;
+reset role;
