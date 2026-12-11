@@ -398,3 +398,7 @@ do $$begin
  if not (select relrowsecurity from pg_class where oid='public.weekly_expedition_content'::regclass) then raise exception 'Weekly RLS disabled';end if;
  if not exists(select 1 from storage.buckets where id='weekly-expedition-scenes' and not public and file_size_limit=2000000) then raise exception 'Weekly private bucket absent';end if;
 end;$$;
+
+set role service_role;
+do $$begin if public.qa_weekly_expedition_v1() is distinct from true then raise exception 'Weekly expedition release gate failed';end if;end;$$;
+reset role;
