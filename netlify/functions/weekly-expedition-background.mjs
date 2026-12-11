@@ -8,7 +8,7 @@ export function createWorker({env=process.env,fetchImpl=fetch,now=Date.now,gener
   if(raw.length>500||!validSignature(raw,request.headers.get('X-Expedition-Signature'),env.AI_JOB_SECRET))return new Response(null,{status:401});
   let job;try{job=JSON.parse(raw);}catch{return new Response(null,{status:400});}
   const target=targetWeek(now());
-  if(job.retry!==undefined&&!['full','image'].includes(job.retry))return new Response(null,{status:400});
+  if(job.retry!==undefined&&!['full','image','image-repair'].includes(job.retry))return new Response(null,{status:400});
   if(job.year!==target.year||job.week!==target.week||!Number.isFinite(job.expiresAt)||job.expiresAt<now()||job.expiresAt>now()+300000)return new Response(null,{status:400});
   try{const result=await generate(env,fetchImpl,target,{retry:job.retry??null});console.info('weekly_expedition',JSON.stringify({year:target.year,week:target.week,result}));}
   catch{console.warn('weekly_expedition_database_failed');}
