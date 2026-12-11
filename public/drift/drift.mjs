@@ -26,8 +26,42 @@ function indicator(kind){
   kind==='processing'?'Pågår':kind==='stale'?'Utdatert':'Kontrollert';
  return chip;
 }
+function renderExpedition(){
+ const box=$('expedition-status');if(!box)return;box.replaceChildren();
+ const info=summary?.weeklyExpedition;
+ if(!info){box.textContent='Tilgjengelig i produksjon.';return;}
+ const p=document.createElement('p'),row=info.row;
+ p.textContent='Uke '+info.week+' / '+info.year+' · '+(!info.enabled?'AI deaktivert':info.unavailable?'Status utilgjengelig':row?row.status:'Ikke startet');box.append(p);
+ if(!row)return;
+ const states={unknown:'Ukjent',pending:'Venter',generating:'Pågår',generated:'Ferdig',failed:'Feilet',disabled:'Deaktivert',not_started:'Ikke startet'};
+ const line=document.createElement('p');line.textContent='Fortelling: '+(states[row.text_status]||'Ukjent')+' · Illustrasjon: '+(states[row.image_status]||'Ukjent')+' · Forsøk '+row.attempt_count+'/2 · Sist oppdatert: '+time(row.updated_at);box.append(line);
+ if((row.status==='generating'||row.image_status==='generating')&&row.updated_at&&Date.now()-Date.parse(row.updated_at)>15*60000){const warn=document.createElement('p');warn.textContent='Jobben kan ha stoppet. Ingen automatisk omkjøring; undersøk funksjonsloggen.';box.append(warn);}
+ for(const a of Array.isArray(row.attempts)?row.attempts:[]){
+  const details=document.createElement('details'),label=document.createElement('summary');
+  const calls=Array.isArray(a.calls)?a.calls:[],responses=calls.filter(e=>e.outcome==='response'),started=calls.filter(e=>e.outcome==='started');
+  const known=responses.filter(e=>typeof e.estimatedUsd==='number'),usd=known.reduce((sum,e)=>sum+e.estimatedUsd,0);
+  const tokenResponses=responses.filter(e=>Number.isInteger(e.inputTokens)&&Number.isInteger(e.outputTokens));
+  const input=tokenResponses.reduce((sum,e)=>sum+e.inputTokens,0),output=tokenResponses.reduce((sum,e)=>sum+e.outputTokens,0);
+  label.textContent='Forsøk '+a.attempt+' · '+started.length+' registrerte API-kall · '+(tokenResponses.length?input+' inn / '+output+' ut tokens':'tokenbruk ukjent')+' · '+(known.length?usd.toFixed(5)+' USD (delestimat)':'kostnad ukjent')+(a.kind==='legacy'?' · eldre kjøring uten måling':'');details.append(label);
+  const pre=document.createElement('pre');pre.textContent=JSON.stringify({startedAt:a.startedAt,finishedAt:a.finishedAt,errors:a.errors,calls},null,2);details.append(pre);box.append(details);
+ }
+ const note=document.createElement('p');note.className='hint';note.textContent='Estimat fra rapportert API-bruk, ikke faktura. Feil, timeout og eldre forsøk kan ha ukjent kostnad.';box.append(note);
+ if(!info.retry)return;
+ const b=document.createElement('button'),status=document.createElement('p'),current=session;
+ b.type='button';b.className='sk-action sk-action--utility';b.textContent=info.retry==='image'?'Regenerer illustrasjon (ett betalt forsøk)':'Regenerer eventyr (ett betalt forsøk)';
+ status.setAttribute('role','status');
+ b.addEventListener('click',async()=>{
+  if(!secret||current!==session||!window.confirm('Start ett ekstra betalt forsøk for uke '+info.week+'?'))return;
+  b.disabled=true;
+  try{const r=await fetch('/.netlify/functions/weekly-expedition-admin',{method:'POST',headers:{...operationsHeaders(),'Content-Type':'application/json'},body:JSON.stringify({year:info.year,week:info.week,retry:info.retry,confirmPaid:true}),cache:'no-store',credentials:previewCredentials,referrerPolicy:'no-referrer'});
+   if(current!==session)return;
+   status.textContent=r.status===202?'Jobben er akseptert. Oppdater driftsstatus for resultat.':'Kunne ikke starte jobben (HTTP '+r.status+'). Oppdater status.';
+  }catch{if(current===session)status.textContent='Kunne ikke bekrefte oppstart. Oppdater driftsstatus før nytt forsøk.';}
+ });box.append(b,status);
+}
 function render(){
  if(!summary)return;
+ renderExpedition();
  text('last-update','Sist hentet: '+time(summary.checkedAt));
  const current=session;
  const count=renderQualityCases({target:$('quality-list'),summary,active:()=>Boolean(secret)&&current===session,request:qualityRequest});
@@ -210,5 +244,5 @@ $('refresh').addEventListener('click',async()=>{
 $('school-search').addEventListener('input',render);
 $('logout').addEventListener('click',()=>{
  session++;secret='';summary=null;clearExport();$('quality-list').replaceChildren();$('dashboard').hidden=true;$('login').hidden=false;
- $('school-list').replaceChildren();$('beta-comparisons')?.replaceChildren();clearBetaReview();text('beta-status','Ikke hentet');$('ops-token').focus();
+ $('school-list').replaceChildren();$('expedition-status')?.replaceChildren();$('beta-comparisons')?.replaceChildren();clearBetaReview();text('beta-status','Ikke hentet');$('ops-token').focus();
 });
