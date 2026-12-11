@@ -519,12 +519,12 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 #child-adventure [data-atmosphere=starlight]{--particle:#f2ddff;--ambient:#bda6ff;--flow:-12px}
 #child-adventure [data-atmosphere=embers]{--particle:#ffc17b;--ambient:#ff8c63}
 #child-adventure [data-atmosphere=bubbles]{--particle:#bbf3ff;--ambient:#a6f6fa;--flow:-34px}
-#child-adventure [data-atmosphere=bubbles] i{background:transparent;border:1px solid var(--particle);box-shadow:none}
+#child-adventure [data-atmosphere=bubbles] i[data-effect=bubbles]{background:transparent;border:1px solid var(--particle);box-shadow:none}
 #child-adventure [data-atmosphere=snow]{--particle:#fff;--ambient:#c9eaff;--flow:30px}
 #child-adventure [data-atmosphere=clouds]{--particle:#fff;--ambient:#dfdbff;--flow:-8px}
-#child-adventure [data-atmosphere=clouds] i{width:calc(var(--size) * 3);border-radius:50%;opacity:.4;box-shadow:0 0 10px #fff}
+#child-adventure [data-atmosphere=clouds] i[data-effect=clouds]{width:calc(var(--size) * 3);border-radius:50%;opacity:.4;box-shadow:0 0 10px #fff}
 #child-adventure [data-atmosphere=sparks]{--particle:#a9fce9;--ambient:#6fdfed}
-#child-adventure [data-atmosphere=sparks] i{border-radius:1px}
+#child-adventure [data-atmosphere=sparks] i[data-effect=sparks]{border-radius:1px}
 #child-adventure [data-atmosphere=dust]{--particle:#ffe0a8;--ambient:#ffc77d;--flow:-8px}
 #child-adventure [data-seasonal=true] i:nth-child(3n){background:#fff;box-shadow:0 0 6px #fff;--flow:24px}
 #child-adventure [data-journey-stage="0"] .expedition-particles i:nth-child(n+5),#child-adventure [data-journey-stage="1"] .expedition-particles i:nth-child(n+7),#child-adventure [data-journey-stage="2"] .expedition-particles i:nth-child(n+9){display:none}
@@ -554,3 +554,26 @@ body:has(dialog[open]) #companion-launcher,body:has(input:not([type=checkbox]):f
 @media(prefers-reduced-motion:reduce){
  #child-adventure .expedition-atmosphere *,#child-adventure .expedition-weekly-image,#child-adventure .expedition-story-beat,#child-adventure .expedition-chapter{animation:none!important;transition:none!important}
 }
+
+/* 5.3 revised: generic visual vocabulary selected per AI story, not world ID. */
+#child-adventure [data-expedition-source=ai] [data-image-ready=true] .expedition-scene>g{visibility:hidden}
+#child-adventure .expedition-traveller{bottom:var(--journey-y,13%)}
+#child-adventure[data-expedition-motion=true] .expedition-hero[data-expedition-celebrate=true] .expedition-traveller{animation:expedition-route-hop .65s ease-out both}
+@keyframes expedition-route-hop{0%{left:clamp(42px,var(--journey-from),calc(100% - 42px));bottom:var(--journey-from-y,13%);transform:translateX(-50%)}40%{transform:translate(-50%,-12px)}100%{left:clamp(42px,var(--journey-position),calc(100% - 42px));bottom:var(--journey-y,13%);transform:translateX(-50%)}}
+#child-adventure .expedition-particles i[data-effect=snow]{--flow:30px}
+#child-adventure .expedition-particles i[data-effect=bubbles]{background:transparent;border:1px solid var(--particle);box-shadow:none;--flow:-34px}
+#child-adventure .expedition-particles i[data-effect=embers]{--flow:-32px}
+#child-adventure .expedition-particles i[data-effect=starlight],#child-adventure .expedition-particles i[data-effect=crystals]{border-radius:1px;transform:rotate(45deg)}
+#child-adventure .expedition-particles i[data-effect=sparks]{border-radius:1px;--flow:-18px}
+#child-adventure .expedition-particles i[data-effect=dust],#child-adventure .expedition-particles i[data-effect=spores]{--flow:-8px;opacity:.5}
+#child-adventure .expedition-particles i[data-effect=mist],#child-adventure .expedition-particles i[data-effect=clouds]{width:calc(var(--size)*6);height:calc(var(--size)*2);opacity:.28;box-shadow:0 0 12px var(--particle);--flow:-5px}
+#child-adventure .expedition-particles i[data-effect=rain],#child-adventure .expedition-particles i[data-effect=waterfall]{width:2px;height:calc(var(--size)*3);border-radius:2px;--flow:45px}
+#child-adventure .expedition-particles i[data-effect=lightbeams],#child-adventure .expedition-particles i[data-effect=aurora]{width:calc(var(--size)*8);height:calc(var(--size)*3);opacity:.25;box-shadow:0 0 20px var(--particle);--flow:-10px}
+#child-adventure .expedition-particles i[data-effect=petals]{border-radius:80% 10%;--flow:26px}
+#child-adventure .expedition-particles i[data-effect=lanterns]{border-radius:30%;box-shadow:0 0 12px var(--particle);--flow:-10px}
+#child-adventure .expedition-particles i[data-effect=ripples]{width:calc(var(--size)*4);height:calc(var(--size)*1.5);background:transparent;border:1px solid var(--particle);box-shadow:none;--flow:2px}
+#child-adventure [data-mood=twilight] .expedition-depth{background:radial-gradient(ellipse at 65% 15%,color-mix(in srgb,var(--ambient) 32%,transparent),transparent 65%),linear-gradient(180deg,#17283c50,transparent 60%,#17283c50)}
+#child-adventure [data-mood=bright] .expedition-depth{opacity:.4}
+#child-adventure [data-mood=cool] .expedition-horizon{height:37%}
+#child-adventure [data-mood=warm] .expedition-horizon{height:56%}
+#child-adventure [data-mood=dreamy] .expedition-depth{opacity:.58}

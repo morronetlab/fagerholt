@@ -1463,7 +1463,7 @@ test('Weekly shared story overlays original missions; broken image keeps local l
 
 test('Cinematic weekly image, progress layers and reduced motion preserve original missions',async t=>{
  const {page,calls,errors}=await open(t,'?pair='+pair);
- const pack={...localExpeditionPack({year:plan.year,week:plan.week}),source:'ai',hasImage:true};
+ const pack={...localExpeditionPack({year:plan.year,week:plan.week}),source:'ai',hasImage:true,visual:{version:1,effects:['aurora','bubbles','spores'],mood:'cool',particleColor:'#ffffff',lightColor:'#91ccff',route:[{x:80,y:14},{x:50,y:22},{x:20,y:14}]}};
  let imageReads=0;
  await page.route('**/api/expedition-content?**',route=>route.fulfill({json:pack}));
  await page.route('**/api/expedition-image?**',route=>{imageReads++;return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#4477aa"/></svg>'});});
@@ -1475,6 +1475,9 @@ test('Cinematic weekly image, progress layers and reduced motion preserve origin
  const atmosphere=host.locator('.expedition-atmosphere');
  assert.equal(await atmosphere.locator('i').count(),10);
  assert.equal(await atmosphere.getAttribute('aria-hidden'),'true');
+ assert.equal(await atmosphere.getAttribute('data-visual-mode'),'configured');
+ assert.ok(await atmosphere.locator('[data-effect="aurora"]').count()>0);
+ assert.equal(await host.locator('.expedition-traveller').evaluate(el=>el.style.getPropertyValue('--journey-position')),'80%');
  assert.equal(await atmosphere.getAttribute('data-journey-stage'),'0');
  assert.equal(await host.locator('.expedition-journey-hud').innerText(),'0 %');
  assert.equal(await atmosphere.locator('i').first().evaluate(el=>getComputedStyle(el).animationName),'none');
