@@ -9,7 +9,7 @@ export function createExpeditionAdmin({env=process.env,fetchImpl=fetch,now=Date.
   if(!enabled(env)||!aiConfigured(env))return response({error:'AI er ikke aktivert'},409);
   let data;try{const raw=await request.text();if(raw.length>500)return response({error:'Ugyldig forespørsel'},400);data=JSON.parse(raw);}catch{return response({error:'Ugyldig forespørsel'},400);}
   const target=targetWeek(now());
-  if(data?.confirmPaid!==true||data.year!==target.year||data.week!==target.week||!['full','image'].includes(data.retry))return response({error:'Ugyldig uke eller bekreftelse'},400);
+  if(data?.confirmPaid!==true||data.year!==target.year||data.week!==target.week||!['full','image','image-repair'].includes(data.retry))return response({error:'Ugyldig uke eller bekreftelse'},400);
   try{
    const row=await expeditionStatus(env,fetchImpl,target);
    if(retryKind(row,env)!==data.retry)return response({error:'Nytt forsøk er ikke tilgjengelig'},409);
