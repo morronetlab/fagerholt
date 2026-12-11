@@ -29,7 +29,7 @@ const plan={status:'ok',parser:'ai',aiStatus:'ready',year:2026,week:44,
   {category:'norske øveord',text:'skole, sol'}],notices:[]};
 async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false,readReject=false,
  planResponse=plan,planHttpStatus=200,standalone=false,transferCookie=false,
- childHttpStatus=200,sharedCompanion=null,saveGate=null,packReject=false,sharedRoom=null,mockLocalVoice=false}={}){
+ childHttpStatus=200,sharedCompanion=null,saveGate=null,packReject=false,sharedRoom=null,mockLocalVoice=false,municipalResponse=null}={}){
  const context=await browser.newContext({viewport:{width:390,height:790},locale:'nb-NO',timezoneId:'Europe/Oslo',serviceWorkers:'block'});
  t.after(()=>context.close());
  const page=await context.newPage(),errors=[];
@@ -126,6 +126,7 @@ async function open(t,query='',{redeem=true,sharedProgress=null,saveReject=false
   return route.fulfill({status:planHttpStatus,contentType:'application/json',
    body:JSON.stringify(planHttpStatus===200?planResponse:{error:'Skolens kilde kunne ikke hentes'})});
  });
+ if(municipalResponse)await page.route('**/api/school-calendar?**',route=>route.fulfill({json:municipalResponse}));
  await page.goto(server.baseURL+'/barn/index.html'+query,{waitUntil:'domcontentloaded'});
  return {page,calls,errors,progress,packing};
 }
@@ -510,13 +511,12 @@ test('Optional Skolekompisen and adventure reuse the existing synced checklist',
  await page.locator('#companion-launcher').click();
  await host.locator('[data-adventure-onboard="birk"]').click();
  await host.getByRole('heading',{name:'Hei, jeg er Birk!'}).waitFor();
- assert.equal(await host.locator('[data-adventure-day]').count(),5);
- await host.locator('[data-adventure-day="0"]').click();
- assert.equal(await host.locator('.adventure-mission-list[aria-label="Ukens oppdrag"] li').count(),3);
+ assert.equal(await host.locator('[data-expedition-stop]').count(),4);
+ assert.equal(await host.locator('[data-adventure-day]').count(),0);
+ assert.equal(await host.locator('.expedition-board [data-adventure-mission]').count(),3);
  assert.equal(await host.getByRole('button',{name:'Vis pakkeliste'}).count(),0);
  assert.equal(await host.locator('.adventure-card').evaluate(el=>el.firstElementChild.classList.contains('adventure-tabs')),true);
  assert.equal(await page.locator('.companion-launcher-new').count(),0);
- await host.locator('[data-adventure-day="4"]').click();
  assert.match(await host.locator('.adventure-missions').innerText(),/Les en bok/);
  assert.doesNotMatch(await host.innerText(),/hemmelige lekse/);
  await host.getByRole('button',{name:'Vis lekser'}).click();
@@ -606,12 +606,10 @@ test('Guardian demo uses a disposable snapshot and never alters existing QR, qui
  await demo.locator('#companion-launcher').click();
  await demo.locator('[data-adventure-onboard="birk"]').click();
  assert.equal(await demo.locator('[data-adventure-action="finale"]').isDisabled(),true);
- await demo.locator('[data-adventure-day="4"]').click();
  const demoTask=demo.locator('[data-adventure-mission^="homework:"]').first();
  await demoTask.click();
  assert.equal(await demoTask.getAttribute('aria-checked'),'true');
  assert.equal(await demo.locator('#companion-launcher').getAttribute('data-feedback'),'homework');
- await demo.locator('[data-adventure-day="2"]').click();
  const demoBag=demo.locator('[data-adventure-mission^="packing:"]').first();
  await demoBag.click();
  assert.equal(await demoBag.getAttribute('aria-checked'),'true');
@@ -776,26 +774,24 @@ test('Illustrated companion and wardrobe remain usable at mobile and desktop wid
  assert.deepEqual(errors,[]);
 });
 
-test('Illustrated destinations navigate all five days and toggle the original checklists',async t=>{
+test('Expedition milestones follow verified progress and toggle the original checklists',async t=>{
  const {page,calls,errors,progress,packing}=await open(t,'?pair='+pair);
  const host=page.locator('#child-adventure');
  await page.locator('#companion-launcher').click();
  await host.locator('[data-adventure-onboard="birk"]').click();
- assert.equal(await host.locator('.adventure-landscape').count(),1);
- for(let i=0;i<5;i++){
-  const stop=host.locator('[data-adventure-day="'+i+'"]');
-  await stop.click();
-  assert.equal(await stop.getAttribute('aria-pressed'),'true');
-  assert.equal(await host.locator('.adventure-destination-banner .adventure-destination-scene').count(),1);
- }
+ assert.equal(await host.locator('.expedition-scene').count(),1);
+ assert.equal(await host.locator('[data-expedition-stop]').count(),4);
+ assert.equal(await host.locator('[data-expedition-stop][data-reached="true"]').count(),1);
+ assert.match(await host.locator('.expedition-board').innerText(),/Frist fredag/i);
  const task=host.locator('[data-adventure-mission^="homework:"]').first();
  await task.click();await page.waitForFunction(()=>document.querySelector('[data-adventure-mission^="homework:"]')?.getAttribute('aria-disabled')==='false');
  assert.equal(await task.getAttribute('aria-checked'),'true');
  assert.equal([...progress.values()].filter(Boolean).length,1);
+ assert.equal(await host.locator('[data-expedition-stop][data-reached="true"]').count(),2);
  assert.equal(await page.locator('#child-homework input:checked').count(),1);
  await task.click();await page.waitForFunction(()=>document.querySelector('[data-adventure-mission^="homework:"]')?.getAttribute('aria-disabled')==='false');
  assert.equal(await task.getAttribute('aria-checked'),'false');
- await host.locator('[data-adventure-day="2"]').click();
+ assert.equal(await host.locator('[data-expedition-stop][data-reached="true"]').count(),1);
  const bag=host.locator('[data-adventure-mission^="packing:"]').first();
  await bag.click();await page.waitForFunction(()=>document.querySelector('[data-adventure-mission^="packing:"]')?.getAttribute('aria-disabled')==='false');
  assert.equal(await bag.getAttribute('aria-checked'),'true');
@@ -805,15 +801,12 @@ test('Illustrated destinations navigate all five days and toggle the original ch
  assert.equal(calls.filter(c=>c.body?.action==='set-packing').length,1);
  for(const width of [320,390,768,1064]){
   await page.setViewportSize({width,height:790});
-  const bounds=await host.locator('.adventure-map').evaluate(el=>{
-   const box=el.getBoundingClientRect();
-   return {overflow:el.scrollWidth>el.clientWidth+1,buttons:[...el.querySelectorAll('button')].map(b=>{
-    const r=b.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom,inside:r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom};
-   })};
-  });
+  const bounds=await host.locator('.expedition-world').evaluate(el=>({
+   overflow:el.scrollWidth>el.clientWidth+1,
+   buttons:[...el.querySelectorAll('[data-adventure-mission]')].map(b=>({height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width}))
+  }));
   assert.equal(bounds.overflow,false);
-  assert.ok(bounds.buttons.every(b=>b.width>=44&&b.height>=44&&b.inside),'usable map stops at '+width);
-  for(let i=1;i<bounds.buttons.length;i++)assert.ok(bounds.buttons[i].top>=bounds.buttons[i-1].bottom,'stops do not overlap at '+width);
+  assert.ok(bounds.buttons.every(b=>b.width>=44&&b.height>=44),'usable mission controls at '+width);
  }
  assert.deepEqual(errors,[]);
 });
@@ -823,12 +816,13 @@ test('Rejected mission update restores both map and original checklist',async t=
  const host=page.locator('#child-adventure');
  await page.locator('#companion-launcher').click();
  await host.locator('[data-adventure-onboard="birk"]').click();
- await host.locator('[data-adventure-day="4"]').click();
  const mission=host.locator('[data-adventure-mission^="homework:"]').first();
  await mission.click();
  await host.getByText('Endringen ble ikke lagret i familiekontoen. Prøv igjen.',{exact:true}).waitFor();
  assert.equal(await mission.getAttribute('aria-checked'),'false');
  assert.equal(await page.locator('#child-homework input:checked').count(),0);
+ assert.equal(await host.locator('.expedition-scene').getAttribute('data-scene-progress'),'0');
+ assert.equal(await host.locator('[data-new-discovery="true"]').count(),0);
  assert.equal(progress.size,0);assert.deepEqual(errors,[]);
 });
 
@@ -1351,4 +1345,90 @@ test('QA 3.0 child QR session: responsive geometry and synthetic visual evidence
   }
  }
  assert.deepEqual(errors,[]);
+});
+
+test('Expedition: undated-only, one-task and empty weeks use their actual task count',async t=>{
+ for(const scenario of [
+  {homework:[{text:'Les når det passer',subject:'Norsk'}],count:1,state:'active',closed:false},
+  {homework:[],count:0,state:'rest',closed:false},
+  {homework:[],count:0,state:'holiday',closed:true}
+ ]){
+  const days=Object.fromEntries(['Mandag','Tirsdag','Onsdag','Torsdag','Fredag'].map(day=>[day,{closed:scenario.closed,events:[],bring:[]}]));
+  const {page,errors}=await open(t,'?pair='+pair,{planResponse:{...plan,days,homework:scenario.homework}});
+  await page.locator('#child-greeting').getByText('Hei, Barn A!').waitFor({state:'visible'});
+  await page.locator('#companion-launcher').click();
+  const host=page.locator('#child-adventure');
+  await host.locator('[data-adventure-onboard="birk"]').click();
+  await host.locator('[data-expedition-state="'+scenario.state+'"]').waitFor();
+  assert.equal(await host.locator('[data-expedition-stop]').count(),scenario.count?2:0);
+  assert.equal(await host.locator('[data-adventure-mission]').count(),scenario.count);
+  if(scenario.count){
+   assert.match(await host.locator('.expedition-board').innerText(),/Uten oppgitt frist/);
+   await host.locator('[data-adventure-mission]').click();
+   await host.locator('[data-expedition-state="complete"]').waitFor();
+   assert.equal(await host.locator('[data-reached="true"]').count(),2);
+  }else assert.equal(await host.locator('[data-adventure-action="finale"]').count(),0);
+  assert.deepEqual(errors,[]);
+ }
+});
+
+test('Expedition reveals the next milestone only after the original checklist write is confirmed',async t=>{
+ let release;const gate=new Promise(resolve=>{release=resolve;});t.after(()=>release());
+ const {page,calls,errors}=await open(t,'?pair='+pair,{saveGate:gate});
+ await page.locator('#companion-launcher').click();
+ const host=page.locator('#child-adventure');await host.locator('[data-adventure-onboard="birk"]').click();
+ const scene=host.locator('.expedition-scene'),mission=host.locator('[data-adventure-mission^="homework:"]').first();
+ await mission.click();
+ await host.getByText('Lagrer oppdrag …',{exact:true}).waitFor();
+ assert.equal(await scene.getAttribute('data-scene-progress'),'0');
+ assert.equal(await host.locator('[data-reached="true"]').count(),1);
+ assert.equal(await host.locator('.expedition-hero').getAttribute('data-expedition-celebrate'),'false');
+ release();
+ await page.waitForFunction(()=>Number(document.querySelector('.expedition-scene')?.dataset.sceneProgress)>0);
+ assert.equal(await host.locator('[data-reached="true"]').count(),2);
+ assert.equal(await host.locator('[data-discovery]').count(),1);
+ assert.equal(calls.filter(c=>c.body?.action==='set-progress').length,1);
+ assert.equal(calls.filter(c=>c.body?.action==='companion-bonus').length,0);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ assert.equal(await host.locator('.expedition-traveller').evaluate(el=>getComputedStyle(el).animationName),'none');
+ assert.deepEqual(errors,[]);
+});
+test('Official full school holiday without a published plan offers optional exploration, not fictional XP',async t=>{
+ const municipalResponse={schoolId:'fagerholt',year:plan.year,week:plan.week,sourceStatus:'live',
+  events:Array.from({length:5},(_,i)=>({date:'2026-10-'+String(26+i),schoolFree:true,label:'Skolefri'}))};
+ const {page,calls,errors}=await open(t,'?pair='+pair,{planResponse:{...plan,status:'unpublished',aiStatus:null,homework:[],days:{}},municipalResponse});
+ await page.locator('#companion-launcher').click();
+ const host=page.locator('#child-adventure');await host.locator('[data-adventure-onboard="birk"]').click();
+ await host.locator('[data-expedition-state="holiday"]').waitFor();
+ assert.equal(await host.locator('[data-expedition-stop]').count(),0);
+ assert.equal(await host.locator('[data-adventure-action="finale"]').count(),0);
+ await host.getByRole('button',{name:'Utforsk hjemmet ditt'}).click();
+ assert.equal(await host.locator('.adventure-room').isVisible(),true);
+ assert.equal(calls.filter(c=>['set-progress','set-packing','companion-bonus'].includes(c.body?.action)).length,0);
+ assert.deepEqual(errors,[]);
+});
+
+test('Expedition progress and earned XP agree across child devices and checklist replay cannot mint new XP',async t=>{
+ const sharedProgress=new Map(),sharedCompanion={profile:{exists:true,enabled:true,figure:'pixel',accessory:'scarf',unlocked:['scarf'],xp:0},earned:new Set()};
+ const a=await open(t,'?pair='+pair,{sharedProgress,sharedCompanion});
+ const host=a.page.locator('#child-adventure');
+ await a.page.locator('#companion-launcher').click();
+ const mission=host.locator('[data-adventure-mission^="homework:"]').first();
+ await mission.click();await host.getByText(/Nivå 1 · 5 XP/).waitFor();
+ const world=await host.locator('.expedition-world').getAttribute('data-expedition-world');
+ const percent=await host.locator('.expedition-scene').getAttribute('data-scene-progress');
+ const b=await open(t,'?pair='+pair,{sharedProgress,sharedCompanion});
+ await b.page.locator('#companion-launcher').click();
+ const other=b.page.locator('#child-adventure');
+ await other.getByText(/Nivå 1 · 5 XP/).waitFor();
+ assert.equal(await other.locator('.expedition-world').getAttribute('data-expedition-world'),world);
+ assert.equal(await other.locator('.expedition-scene').getAttribute('data-scene-progress'),percent);
+ assert.equal(await other.locator('[data-new-discovery="true"]').count(),0,'Initial load does not replay milestone');
+ const same=other.locator('[data-adventure-mission^="homework:"]').first();
+ await same.click();await b.page.waitForFunction(()=>document.querySelector('.adventure-card')?.dataset.companionBusy==='false'&&document.querySelector('.expedition-scene')?.dataset.sceneProgress==='0');
+ await same.click();await b.page.waitForFunction(()=>document.querySelector('.adventure-card')?.dataset.companionBusy==='false'&&Number(document.querySelector('.expedition-scene')?.dataset.sceneProgress)>0);
+ assert.equal(sharedCompanion.profile.xp,5);
+ assert.equal(sharedCompanion.earned.size,1);
+ assert.equal([...a.calls,...b.calls].filter(c=>c.body?.action==='companion-bonus').length,0);
+ assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
 });

@@ -23,7 +23,7 @@ const demo=new URL(location.href).searchParams.get('demo')==='1';
 const [{renderChildQuiz,initChildQuiz,startAdventureQuiz,refreshQuizCompanion,setQuizMotion,leaveQuizView},{initChildHelper,openChildHelper},{initChildAdventure}]=await Promise.all([
  import(demo?'./child-quiz.mjs?guardian-preview=v3':'./child-quiz.mjs'),
  import(demo?'./child-helper.mjs?guardian-preview=v1':'./child-helper.mjs'),
- import(demo?'./child-adventure.mjs?guardian-preview=v26':'./child-adventure.mjs')
+ import(demo?'./child-adventure.mjs?guardian-preview=v28':'./child-adventure.mjs?v=expedition51')
 ]);
 const demoData=new Map();
 const demoStorage={getItem:key=>demoData.get(key)??null,setItem:(key,value)=>demoData.set(key,String(value)),
@@ -400,7 +400,7 @@ function render(){
     (needsHomeworkHelp(item)?'<button class="child-outline child-help-button sk-action sk-action--modal" data-child-help-task="'+item.index+
      '" type="button" aria-haspopup="dialog" aria-controls="child-helper">✨ Få leksehjelp</button>':'')+'</article>';
   }).join('')+'</div>':empty('Ingen lekser registrert for denne uka.');
- adventure.render({child,calendar,plan:ok?plan:null,progress:state.progress,packing:state.packing,
+ adventure.render({child,calendar,plan:ok?plan:null,progress:state.progress,packing:state.packing,municipal:state.municipal,
   day:state.day,plannedHomework:planned,busy:state.progressBusy||state.packingBusy,missionError:state.progressError||state.packingError,companion:state.companion,
   companionBusy:state.companionBusy,companionError:state.companionError,bonus:state.bonus,demoBonusXP:state.demoBonusXP,room:state.room,roomBusy:state.roomBusy,roomError:state.roomError,
   vocabulary:ok?vocabularyForProfile(plan?.vocabulary,child):[]});
