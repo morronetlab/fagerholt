@@ -18,7 +18,7 @@ grant select,insert,update on public.weekly_expedition_content to service_role;
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('weekly-expedition-scenes','weekly-expedition-scenes',false,2000000,array['image/jpeg']);
 create function public.qa_weekly_expedition_v1() returns boolean
-language sql stable security invoker set search_path='' as $
+language sql stable security invoker set search_path='' as $weekly_check$
  select coalesce((select relrowsecurity from pg_catalog.pg_class where oid=pg_catalog.to_regclass('public.weekly_expedition_content')),false)
  and not pg_catalog.has_table_privilege('anon','public.weekly_expedition_content','SELECT,INSERT,UPDATE,DELETE')
  and not pg_catalog.has_table_privilege('authenticated','public.weekly_expedition_content','SELECT,INSERT,UPDATE,DELETE')
@@ -29,7 +29,7 @@ language sql stable security invoker set search_path='' as $
  and exists(select 1 from storage.buckets where id='weekly-expedition-scenes' and not public and file_size_limit=2000000)
  and not pg_catalog.has_function_privilege('anon','public.qa_weekly_expedition_v1()','EXECUTE')
  and not pg_catalog.has_function_privilege('authenticated','public.qa_weekly_expedition_v1()','EXECUTE');
-$;
+$weekly_check$;
 revoke all on function public.qa_weekly_expedition_v1() from public,anon,authenticated;
 grant execute on function public.qa_weekly_expedition_v1() to service_role;
 notify pgrst,'reload schema';
