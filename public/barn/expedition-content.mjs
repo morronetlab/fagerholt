@@ -27,7 +27,7 @@ export function localExpeditionPack(calendar){
  milestoneTitles:[...w.stops],milestoneStoryBeats:stories[w.id],discoveryTexts:[stories[w.id][1],stories[w.id][2],stories[w.id][3]],
  freeWeekText:'Utforsk verdenen i ditt eget tempo, eller ta en god pause.',holidayText:'Nyt ferien. Eventyrverdenen er åpen hvis du har lyst til å utforske.',completedText:stories[w.id][4],hasImage:false,source:'local'};
 }
-const safeText=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&!/[<>\u0000-\u001f\u007f]/u.test(v);
+const safeText=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&!/[<>\u0000-\u001f\u007f]/u.test(v)&&!/(?:https?:|www\.|mailto:)/iu.test(v);
 export const packFields={title:65,intro:180,freeWeekText:150,holidayText:150,completedText:150};
 export const packLists={milestoneTitles:[5,30],milestoneStoryBeats:[5,130],discoveryTexts:[3,110]};
 export function validatePackContent(input){
